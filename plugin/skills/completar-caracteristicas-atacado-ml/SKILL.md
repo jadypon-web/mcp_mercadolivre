@@ -12,7 +12,7 @@ Rode **automaticamente, logo depois de cada `create_item`**, sem o usuário pedi
 - Use o Chrome logado em jadypon@gmail.com (Claude in Chrome). Carregue as ferramentas do Chrome numa única busca (ToolSearch). Abra uma aba nova e feche ao terminar. A Parte 2 sempre precisa do Chrome (a exclamação vermelha só aparece na tela).
 - Economize tokens: use `find` e cliques por referência (`ref`); print só quando precisar (escala 0.6). Várias ações seguidas no mesmo `browser_batch`.
 - Vários anúncios no mesmo pedido: faça um depois do outro na mesma aba.
-- Nunca invente valor. O que a IA do ML não preencher, pesquise (ficha do UpSeller, descrição do anúncio, pesquisa pelo modelo exato). Sem confirmação, não preencha e avise no relatório.
+- Nunca invente valor. O que a IA do ML não preencher, pesquise (ficha do UpSeller, descrição do anúncio, pesquisa pelo modelo exato). Não desista na primeira busca: pergunte ao Gemini (escada da skill `cadastrar-produto-upseller-formulario`, seção "Nunca desistir") e, se ainda faltar, use o de produto muito semelhante antes de deixar vazio. Só deixe em branco o que realmente não existe, e avise.
 
 ## Parte 1: características
 
