@@ -12,4 +12,4 @@ Use quando Khalil mandar um produto (nome e, de preferência, código da Eletrol
 3. **Anúncio:** skill `anunciar-mercado-livre`, usando as fotos salvas (`pictures` com os nomes dos arquivos) e o SKU do UpSeller.
 4. **Finalização:** skill `completar-caracteristicas-atacado-ml`.
 
-Só abra a página da Eletroleste se Khalil mandar só o código, sem o nome (e nunca com `get_page_text`). Resposta final: pasta das fotos, SKU, link do anúncio, preço e pendências.
+Eletroleste: só leia o item como a skill do UpSeller manda (`javascript_tool`), nunca `get_page_text` nem screenshot; se Khalil já mandou nome, custo e Emb., nem abra a página. Resposta final: pasta das fotos, SKU, link do anúncio, preço e pendências.

@@ -9,12 +9,14 @@ Rode **automaticamente, logo depois de cada `create_item`**, sem o usuário pedi
 
 ## Regras
 
-- Use o Chrome logado em jadypon@gmail.com (Claude in Chrome). Carregue as ferramentas do Chrome numa única busca (ToolSearch). Abra uma aba nova e feche ao terminar.
+- Use o Chrome logado em jadypon@gmail.com (Claude in Chrome). Carregue as ferramentas do Chrome numa única busca (ToolSearch). Abra uma aba nova e feche ao terminar. A Parte 2 sempre precisa do Chrome (a exclamação vermelha só aparece na tela).
 - Economize tokens: use `find` e cliques por referência (`ref`); print só quando precisar (escala 0.6). Várias ações seguidas no mesmo `browser_batch`.
 - Vários anúncios no mesmo pedido: faça um depois do outro na mesma aba.
 - Nunca invente valor. O que a IA do ML não preencher, pesquise (ficha do UpSeller, descrição do anúncio, pesquisa pelo modelo exato). Sem confirmação, não preencha e avise no relatório.
 
 ## Parte 1: características
+
+0. Pule o editor se der: `quality.complete = true` no retorno do `create_item`/`update_item` (ou `check_listing_quality`), sem característica vazia, nem obrigatória nem opcional. Então vá direto à Parte 2 e não carregue o Chrome para isto. Se houver vazias, preencha o que der por pesquisa com `update_item` (passo 5) e só abra o editor para o que sobrar.
 
 1. Abra `https://vendedores.mercadolivre.com.br/anuncios/<ID, ex. MLB123>/modificar`. O ML redireciona para o editor (`...user_product_item_detail_form?item_id=<ID>`). Espere 3 s.
 2. As seções ficam recolhidas. Há dois botões "Sugerir características": **Características principais** (costuma já vir completo) e **Características secundárias** (opcionais, geralmente vazio). Use `find` com "Sugerir características".
