@@ -33,6 +33,14 @@ return 'sem campo: '+(falta.join(', ')||'nenhum');
 - **NCM e CEST:** NCM na ficha do fornecedor ("Class. Fiscal"); CEST pesquisando pelo NCM (ex.: NCM 82055900 → CEST 08.010.00). CEST sem pontos. Nenhum campo em branco.
 - **SKU:** SOMENTE NÚMEROS (sem letras) e que NÃO exista no UpSeller; essa é a única regra. Pode usar o código da Eletroleste se for numérico e ainda não estiver no sistema; senão, qualquer número livre. O UpSeller avisa se for duplicado: então some 1 e tente de novo. Não precisa ler a lista.
 
+## Nunca desistir de um dado (peso, medidas, NCM, CEST, material, características)
+Não pare na primeira busca que falhar. Escada, nesta ordem, sem perguntar ao Khalil:
+1. Pesquisas em paralelo (já descritas acima).
+2. **Pergunte ao Gemini (Google)**: nova aba em `https://gemini.google.com/app` (Chrome do jadypon@gmail.com). Mande UMA mensagem só, com o nome exato do produto, marca, código e TODOS os dados que faltam de uma vez (EAN, peso embalado em g, medidas da embalagem C x L x A, NCM, CEST, material, cor, demais características). Peça: "se não achar o exato, diga o produto mais parecido da mesma marca/linha e o que muda". Leia só a última resposta, nunca a página inteira. Feche a aba.
+3. Faltou algo? Segunda mensagem ao Gemini, outro ângulo (nome popular, código do fabricante, loja que vende).
+4. Ainda faltou: use o de **produto muito semelhante** (mesma marca e linha, tamanho vizinho; peso e medidas arredondados para cima) e preencha.
+Exceção: o **EAN** nunca vem de produto parecido. EAN do Gemini só vale se ele citar a loja/fonte ou se uma busca pelo número achar o MESMO produto; senão, não salve e avise. Na resposta final, diga o que veio do Gemini e o que veio de produto semelhante.
+
 ## Salvar
 Não preencher: fotos, preço de varejo, estoque inicial, fornecedores. Antes de salvar: Código de Barras com 8, 12, 13 ou 14 dígitos. Salvar (canto superior direito); sucesso = aviso verde "Com sucesso". Feche a aba.
 
