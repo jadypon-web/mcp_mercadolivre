@@ -16,7 +16,8 @@ Sem planilha. Sem perguntar. Recebe nome do produto (e código ou print do forne
 const setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change','blur'].forEach(k=>el.dispatchEvent(new Event(k,{bubbles:true})));};
 const fi=l=>[...document.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));
 const campos={'SKU':['...'],'Nome do Produto':['...'],'Custo de Compra':['12,34'],'Descrição':['...'],'Marca':['...'],'Peso do Pacote':['350'],'Tamanho da Embalagem':['22','12','5'],'NCM':['82055900'],'CEST':['0801000']};
-for(const [l,vs] of Object.entries(campos)){[...fi(l).querySelectorAll('input:not([type=checkbox]),textarea')].forEach((e,i)=>setv(e,vs[i]));}
+const falta=[];for(const [l,vs] of Object.entries(campos)){const f=fi(l);if(!f){falta.push(l);continue;}[...f.querySelectorAll('input:not([type=checkbox]),textarea')].forEach((e,i)=>{if(vs[i]!=null)setv(e,vs[i]);});}
+return 'sem campo: '+(falta.join(', ')||'nenhum');
 ```
 - NÃO funciona por JavaScript: **Código de Barras** (recusa o valor) e **Categoria** (lista suspensa). Esses dois: `read_page` (interactive) e `form_input`/clique por referência. Confira o NCM/CEST na tela (sugestão abaixo do campo) e o código de barras antes de salvar.
 - Screenshot só no fim, para conferir. Não leia a lista inteira de produtos.

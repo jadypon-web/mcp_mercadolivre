@@ -28,11 +28,11 @@ preço = (custo + lucro + custo fixo ML + envio) / (1 − tarifa% − 0,06). Tar
 **Conferir depois de publicar (obrigatório):** abra `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, leia "Você recebe". lucro = Você recebe − custo − 6% do preço − R$ 3 (Flex). Se não bater: refaça com o envio real, `update_item` (passando o atacado de novo) e confira de novo. Só diga que está certo depois disso e informe o "Você recebe".
 
 ## Passo a passo
+0. O produto precisa estar no UpSeller ANTES (o `seller_sku` vem de lá). Se ainda não estiver, rode a skill `cadastrar-produto-upseller-formulario` primeiro e siga com o SKU dela.
 1. `predict_category` + `get_category`. Categoria já usada: `preset` no `create_item` e nada de `get_category_attributes`; nova: leia uma vez (`value_filter`) e grave com `save_category_preset`.
 2. Preencha TODAS as características `fillable: true`. Listas fechadas por `value_id`.
 3. `create_item` uma vez, com tudo. A ferramenta recusa se faltar obrigatória e lista o que falta.
-4. Rode a skill `completar-caracteristicas-atacado-ml` (sem o usuário pedir). Se `complete` for falso, corrija `missing` com `update_item`.
-5. Todo produto precisa estar no UpSeller também: use `cadastrar-produto-upseller-formulario`.
-6. Resposta final: link, preço, "Você recebe", atacado e pendências. Não repita o anúncio no chat. Não rode `check_listing_quality` depois de criar.
+4. Olhe `quality` no retorno do `create_item`: se `complete` for falso, corrija `missing_required_attributes` e `empty_optional_attributes` com `update_item` (um só). Depois rode a skill `completar-caracteristicas-atacado-ml` (sem o usuário pedir).
+5. Resposta final: link, preço, "Você recebe", atacado e pendências. Não repita o anúncio no chat. Não rode `check_listing_quality` depois de criar.
 
 Conta desconectada: `connect_account` (página local pede App ID e Client Secret; nunca peça no chat).
