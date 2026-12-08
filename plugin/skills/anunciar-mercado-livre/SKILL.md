@@ -20,7 +20,7 @@ Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência fi
 2. Preencha TODAS as `vazias`, nenhuma em branco:
    - O que a ficha/descrição já diz e o que é óbvio do produto: direto.
    - `sugestoes_ml` que estiverem certas: use.
-   - O resto: UMA chamada `perguntar_gemini` com nome, marca, modelo, código e TODAS as que faltam. Ainda faltou: uma pesquisa (WebSearch) pelo modelo exato; depois, valor de produto muito parecido (mesma marca/linha, arredonde medidas para cima).
+   - O resto: WebSearch pelo modelo exato (todas as buscas em paralelo). Ainda faltou: Gemini no Chrome, aba nova em `https://gemini.google.com/app`, UMA mensagem com nome, marca, modelo e TODAS as que faltam (vários anúncios: uma mensagem com todos); leia só a última resposta, sem print, e feche a aba. Ainda faltou: valor de produto muito parecido (mesma marca/linha, arredonde medidas para cima). `perguntar_gemini` (API) só se Khalil disser que ativou o faturamento.
    - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. Número com unidade ("30 cm"). `value_id: "-1"` só quando a característica não existe no produto.
 3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = só as que você preencheu no passo 2. A ficha já põe título, descrição, EAN, marca, modelo, embalagem, SKU, fotos, garantia de fábrica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.
    - Kit/caixa fechada: título começa pela quantidade total ("Kit 10 Joelhos…", "1500 Pregos…"); custo da ficha já é do kit.
