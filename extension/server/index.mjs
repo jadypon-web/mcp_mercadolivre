@@ -22543,7 +22543,7 @@ function apiKey() {
 function models() {
   const env = (process.env.GEMINI_MODELS ?? "").trim();
   if (env && !env.startsWith("${")) return env.split(",").map((m) => m.trim()).filter(Boolean);
-  return ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+  return ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"];
 }
 async function call(model, prompt, search) {
   const body = {
@@ -22583,17 +22583,24 @@ async function perguntarGemini(pergunta) {
   }
   const prompt = "Responda em portugu\xEAs do Brasil, curto e direto, s\xF3 com dados que voc\xEA achou na pesquisa. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto parecido (mesma marca/linha) usou e o que muda. Nunca invente c\xF3digo de barras (EAN/GTIN).\n\n" + pergunta;
   const errors = [];
-  for (const m of models()) {
-    try {
-      return await call(m, prompt, true);
-    } catch (err) {
-      const e = err;
-      errors.push(`${m}: ${e.message}`);
-      if (e.status === 400 && /api key/i.test(e.message)) break;
-      if (e.status === 401 || e.status === 403) break;
+  const dead = /* @__PURE__ */ new Set();
+  for (const search of [true, false]) {
+    for (const m of models()) {
+      if (dead.has(m)) continue;
+      try {
+        const r = await call(m, search ? prompt : prompt + "\n\n(Sem pesquisa na internet: responda s\xF3 o que voc\xEA sabe com seguran\xE7a e diga 'n\xE3o sei' no resto. N\xE3o d\xEA EAN.)", search);
+        if (!r.resposta) throw new Error("resposta vazia");
+        return search ? r : { ...r, aviso: "Sem pesquisa no Google (plano gr\xE1tis): use como estimativa; EAN daqui N\xC3O vale." };
+      } catch (err) {
+        const e = err;
+        errors.push(`${m}${search ? "+google" : ""}: ${e.message.slice(0, 90)}`);
+        if (e.status === 404) dead.add(m);
+        if (e.status === 400 && /api key/i.test(e.message)) throw new Error(`Chave do Gemini inv\xE1lida. ${e.message}`);
+        if (e.status === 401) throw new Error(`Chave do Gemini recusada. ${e.message}`);
+      }
     }
   }
-  throw new Error(`Gemini n\xE3o respondeu com pesquisa no Google. ${errors.join(" | ")}`);
+  throw new Error(`Gemini n\xE3o respondeu. ${errors.join(" | ")}`);
 }
 
 // src/presets.ts
@@ -22980,7 +22987,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.1"
+  version: "2.0.2"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
