@@ -22410,8 +22410,10 @@ async function fee(price, categoryId, listingType, logistic, weightG) {
   feeCache.set(key, info);
   return info;
 }
+var shipCache = /* @__PURE__ */ new Map();
 async function sellerShipping(price, pkg, listingType, logistic, categoryId) {
-  if (price < FREE_SHIPPING_MIN) return 0;
+  const key = [price, pkg.height_cm, pkg.width_cm, pkg.length_cm, pkg.weight_g, listingType, logistic].join("|");
+  if (shipCache.has(key)) return shipCache.get(key);
   const uid = await userId();
   const dims = `${Math.ceil(pkg.height_cm)}x${Math.ceil(pkg.width_cm)}x${Math.ceil(pkg.length_cm)},${Math.ceil(pkg.weight_g)}`;
   const data = await meliGet(`/users/${uid}/shipping_options/free`, {
@@ -22422,16 +22424,35 @@ async function sellerShipping(price, pkg, listingType, logistic, categoryId) {
     mode: "me2",
     condition: "new",
     logistic_type: logistic,
-    free_shipping: "true",
+    free_shipping: price >= FREE_SHIPPING_MIN ? "true" : "false",
     category_id: categoryId
-  });
+  }).catch(() => ({}));
   const cov = data.coverage?.all_country ?? {};
-  return Number(cov.list_cost ?? cov.cost ?? data.cost ?? 0);
+  const raw = cov.list_cost ?? cov.cost ?? data.cost;
+  const value = raw === void 0 || raw === null || Number.isNaN(Number(raw)) ? null : Number(raw);
+  shipCache.set(key, value);
+  return value;
 }
 var round2 = (n) => Math.round(n * 100) / 100;
-async function breakdown(price, custo, categoryId, listingType, logistic, pkg, flex) {
+async function breakdown(price, custo, categoryId, listingType, logistic, pkg, flex, freteManual) {
   const f = await fee(price, categoryId, listingType, logistic, pkg?.weight_g);
-  const frete = pkg ? await sellerShipping(price, pkg, listingType, logistic, categoryId) : 0;
+  let frete = 0;
+  let fonte = "sem embalagem: n\xE3o calculado";
+  if (freteManual !== void 0) {
+    frete = freteManual;
+    fonte = "informado (tela do ML)";
+  } else if (pkg) {
+    const api = await sellerShipping(price, pkg, listingType, logistic, categoryId);
+    if (api !== null && (api > 0 || price >= FREE_SHIPPING_MIN)) {
+      frete = api;
+      fonte = "API do ML";
+    } else if (price < FREE_SHIPPING_MIN) {
+      frete = price < 19 ? 5.65 : price < 49 ? 6.55 : 7.75;
+      fonte = "API n\xE3o informou: piso da tabela de 2026, CONFERIR na tela";
+    } else {
+      fonte = "API n\xE3o informou: CONFERIR na tela";
+    }
+  }
   const recebe = price - f.total - frete;
   const nf = price * NF;
   const flexCost = flex ? FLEX_COST : 0;
@@ -22441,6 +22462,7 @@ async function breakdown(price, custo, categoryId, listingType, logistic, pkg, f
     tarifa_total: round2(f.total),
     taxa_fixa: round2(f.fixed),
     frete_vendedor: round2(frete),
+    frete_fonte: fonte,
     voce_recebe: round2(recebe),
     nf: round2(nf),
     flex: flexCost,
@@ -22459,7 +22481,7 @@ async function calcularPreco(input) {
   const flex = input.flex ?? true;
   const lucro = input.lucro ?? {};
   const logistic = await sellerLogisticType();
-  const calc = (p) => breakdown(p, input.custo, input.category_id, listingType, logistic, input.embalagem, flex);
+  const calc = (p) => breakdown(p, input.custo, input.category_id, listingType, logistic, input.embalagem, flex, input.frete_vendedor);
   let price;
   if (input.preco !== void 0) {
     price = input.preco;
@@ -22508,7 +22530,7 @@ async function calcularPreco(input) {
     logistica: logistic,
     atacado,
     atacado_removido: removidas.length ? removidas : void 0,
-    obs: input.embalagem ? void 0 : "Sem embalagem: frete acima de R$ 79 n\xE3o calculado"
+    obs: input.embalagem || input.frete_vendedor !== void 0 ? void 0 : "Sem embalagem: custo de envio n\xE3o calculado"
   };
 }
 
@@ -22958,7 +22980,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.0"
+  version: "2.0.1"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -24500,7 +24522,7 @@ registerTool(
 registerTool(
   "calcular_preco",
   {
-    description: "Selling price from the API (no browser): ML fee for the real logistics, seller shipping above R$ 79, 6% invoice and R$ 3 Flex, so the requested profit is left. Returns price, fee, 'Voc\xEA recebe', profit and wholesale tiers that still profit. Without lucro: R$ 5 below R$ 60, 10% of price above. With preco: only checks that price.",
+    description: "Selling price from the API (no browser): ML fee for the real logistics, seller shipping cost (every sale since 03/2026), 6% invoice and R$ 3 Flex, so the requested profit is left. Returns price, fee, 'Voc\xEA recebe', profit and wholesale tiers that still profit. Without lucro: R$ 5 below R$ 60, 10% of price above. With preco: only checks that price.",
     inputSchema: {
       custo: external_exports.number().positive().optional().describe("Cost of the whole listing (kit: unit \xD7 qty); default: ficha"),
       category_id: external_exports.string(),
@@ -24512,7 +24534,8 @@ registerTool(
       ficha: external_exports.string().optional().describe("SKU: takes cost and package from the sheet"),
       flex: external_exports.boolean().optional().default(true),
       atacado: external_exports.array(external_exports.object({ min_quantity: external_exports.number().int().min(2), discount_percent: external_exports.number().gt(0).lt(100) })).optional().describe("Default 3+ = 5%, 6+ = 8%"),
-      preco: external_exports.number().optional().describe("Check this price instead of computing one")
+      preco: external_exports.number().optional().describe("Check this price instead of computing one"),
+      frete_vendedor: external_exports.number().min(0).optional().describe("Shipping cost read on the ML screen (pre\xE7o \u2212 tarifa \u2212 Voc\xEA recebe); overrides the API")
     }
   },
   async (i) => {
@@ -24529,7 +24552,8 @@ registerTool(
           embalagem: i.embalagem ?? (f ? fichaPackage(f) : void 0),
           flex: i.flex,
           atacado: i.atacado,
-          preco: i.preco
+          preco: i.preco,
+          frete_vendedor: i.frete_vendedor
         })
       );
     } catch (err) {

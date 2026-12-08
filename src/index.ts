@@ -60,7 +60,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.0",
+  version: "2.0.1",
 });
 
 const safety = resolveSafety();
@@ -2260,7 +2260,7 @@ registerTool(
   "calcular_preco",
   {
     description:
-      "Selling price from the API (no browser): ML fee for the real logistics, seller shipping above R$ 79, 6% invoice and R$ 3 Flex, so the requested profit is left. Returns price, fee, 'Você recebe', profit and wholesale tiers that still profit. Without lucro: R$ 5 below R$ 60, 10% of price above. With preco: only checks that price.",
+      "Selling price from the API (no browser): ML fee for the real logistics, seller shipping cost (every sale since 03/2026), 6% invoice and R$ 3 Flex, so the requested profit is left. Returns price, fee, 'Você recebe', profit and wholesale tiers that still profit. Without lucro: R$ 5 below R$ 60, 10% of price above. With preco: only checks that price.",
     inputSchema: {
       custo: z.number().positive().optional().describe("Cost of the whole listing (kit: unit × qty); default: ficha"),
       category_id: z.string(),
@@ -2278,6 +2278,11 @@ registerTool(
         .optional()
         .describe("Default 3+ = 5%, 6+ = 8%"),
       preco: z.number().optional().describe("Check this price instead of computing one"),
+      frete_vendedor: z
+        .number()
+        .min(0)
+        .optional()
+        .describe("Shipping cost read on the ML screen (preço − tarifa − Você recebe); overrides the API"),
     },
   },
   async (i) => {
@@ -2295,6 +2300,7 @@ registerTool(
           flex: i.flex,
           atacado: i.atacado,
           preco: i.preco,
+          frete_vendedor: i.frete_vendedor,
         })
       );
     } catch (err) {
