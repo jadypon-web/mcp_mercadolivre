@@ -98,15 +98,19 @@ async function fee(
   return info;
 }
 
-// Frete que o vendedor paga quando o frete grátis é obrigatório (preço ≥ R$ 79).
+// Custo de envio que o ML desconta do vendedor. Desde março/2026 ele é
+// cobrado em TODA venda por Coleta/Agência/Full (por peso e faixa de preço),
+// não só acima de R$ 79. Devolve null se a API não informar.
+const shipCache = new Map<string, number | null>();
 async function sellerShipping(
   price: number,
   pkg: Embalagem,
   listingType: string,
   logistic: string,
   categoryId: string
-): Promise<number> {
-  if (price < FREE_SHIPPING_MIN) return 0;
+): Promise<number | null> {
+  const key = [price, pkg.height_cm, pkg.width_cm, pkg.length_cm, pkg.weight_g, listingType, logistic].join("|");
+  if (shipCache.has(key)) return shipCache.get(key)!;
   const uid = await userId();
   const dims = `${Math.ceil(pkg.height_cm)}x${Math.ceil(pkg.width_cm)}x${Math.ceil(pkg.length_cm)},${Math.ceil(pkg.weight_g)}`;
   const data = await meliGet<Record<string, unknown>>(`/users/${uid}/shipping_options/free`, {
@@ -117,14 +121,17 @@ async function sellerShipping(
     mode: "me2",
     condition: "new",
     logistic_type: logistic,
-    free_shipping: "true",
+    free_shipping: price >= FREE_SHIPPING_MIN ? "true" : "false",
     category_id: categoryId,
-  });
+  }).catch(() => ({}) as Record<string, unknown>);
   const cov = ((data.coverage as Record<string, Record<string, unknown>>)?.all_country ?? {}) as Record<
     string,
     unknown
   >;
-  return Number(cov.list_cost ?? cov.cost ?? (data as Record<string, unknown>).cost ?? 0);
+  const raw = cov.list_cost ?? cov.cost ?? (data as Record<string, unknown>).cost;
+  const value = raw === undefined || raw === null || Number.isNaN(Number(raw)) ? null : Number(raw);
+  shipCache.set(key, value);
+  return value;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -135,6 +142,7 @@ export interface Breakdown {
   tarifa_total: number;
   taxa_fixa: number;
   frete_vendedor: number;
+  frete_fonte: string;
   voce_recebe: number;
   nf: number;
   flex: number;
@@ -149,10 +157,29 @@ async function breakdown(
   listingType: string,
   logistic: string,
   pkg: Embalagem | undefined,
-  flex: boolean
+  flex: boolean,
+  freteManual?: number
 ): Promise<Breakdown> {
   const f = await fee(price, categoryId, listingType, logistic, pkg?.weight_g);
-  const frete = pkg ? await sellerShipping(price, pkg, listingType, logistic, categoryId) : 0;
+  let frete = 0;
+  let fonte = "sem embalagem: não calculado";
+  if (freteManual !== undefined) {
+    frete = freteManual;
+    fonte = "informado (tela do ML)";
+  } else if (pkg) {
+    const api = await sellerShipping(price, pkg, listingType, logistic, categoryId);
+    if (api !== null && (api > 0 || price >= FREE_SHIPPING_MIN)) {
+      frete = api;
+      fonte = "API do ML";
+    } else if (price < FREE_SHIPPING_MIN) {
+      // A API não informou: usa a menor faixa oficial de 2026 (até 0,3 kg)
+      // como piso e avisa para conferir na tela.
+      frete = price < 19 ? 5.65 : price < 49 ? 6.55 : 7.75;
+      fonte = "API não informou: piso da tabela de 2026, CONFERIR na tela";
+    } else {
+      fonte = "API não informou: CONFERIR na tela";
+    }
+  }
   const recebe = price - f.total - frete;
   const nf = price * NF;
   const flexCost = flex ? FLEX_COST : 0;
@@ -162,6 +189,7 @@ async function breakdown(
     tarifa_total: round2(f.total),
     taxa_fixa: round2(f.fixed),
     frete_vendedor: round2(frete),
+    frete_fonte: fonte,
     voce_recebe: round2(recebe),
     nf: round2(nf),
     flex: flexCost,
@@ -188,6 +216,7 @@ export interface PriceInput {
   flex?: boolean;
   atacado?: Array<{ min_quantity: number; discount_percent: number }>;
   preco?: number; // só conferir um preço já decidido
+  frete_vendedor?: number; // valor lido na tela do ML (corrige a API)
 }
 
 export async function calcularPreco(input: PriceInput) {
@@ -196,7 +225,7 @@ export async function calcularPreco(input: PriceInput) {
   const lucro = input.lucro ?? {};
   const logistic = await sellerLogisticType();
   const calc = (p: number) =>
-    breakdown(p, input.custo, input.category_id, listingType, logistic, input.embalagem, flex);
+    breakdown(p, input.custo, input.category_id, listingType, logistic, input.embalagem, flex, input.frete_vendedor);
 
   let price: number;
   if (input.preco !== undefined) {
@@ -254,6 +283,6 @@ export async function calcularPreco(input: PriceInput) {
     logistica: logistic,
     atacado,
     atacado_removido: removidas.length ? removidas : undefined,
-    obs: input.embalagem ? undefined : "Sem embalagem: frete acima de R$ 79 não calculado",
+    obs: input.embalagem || input.frete_vendedor !== undefined ? undefined : "Sem embalagem: custo de envio não calculado",
   };
 }

@@ -27,7 +27,7 @@ Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência fi
    - Galvanizados: "[Peça] [Ângulo/Tipo] Galvanizado [Medida] Rosca BSP [Fêmea/Macho] - Segurimax", marca Segurimax.
    - Variações (várias medidas): um anúncio só, `variations` com estoque de cada uma.
 4. **Conferência (obrigatória, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Você recebe" do anúncio e `find` para "exclamação/alerta vermelho no preço de atacado ou no anúncio".
-   - "Você recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50: `calcular_preco` com `ficha` e `preco` para ver o lucro real; se o lucro ficou abaixo do pedido, ajuste o preço com `update_item` (passe o `wholesale` de novo) e confira de novo.
+   - "Você recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50 (ou `frete_fonte` pedindo para conferir): custo de envio real = preço − `tarifa_total` − "Você recebe" da tela. Chame `calcular_preco` com `ficha`, `category_id`, o lucro pedido e `frete_vendedor` = esse valor; se o preço mudar, `update_item` com o novo preço e o `wholesale` novo, e confira a tela de novo.
    - Exclamação vermelha no atacado com preço sugerido pelo ML: coloque o preço sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugestão: tire a faixa.
    - Só se alguma característica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, botão "Sugerir características" da seção vazia e "Confirmar".
    - Feche a aba.
