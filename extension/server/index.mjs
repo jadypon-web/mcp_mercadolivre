@@ -14257,13 +14257,13 @@ function _array(Class2, element, params) {
   });
 }
 function _custom(Class2, fn, _params) {
-  const norm2 = normalizeParams(_params);
-  norm2.abort ?? (norm2.abort = true);
+  const norm3 = normalizeParams(_params);
+  norm3.abort ?? (norm3.abort = true);
   const schema = new Class2({
     type: "custom",
     check: "custom",
     fn,
-    ...norm2
+    ...norm3
   });
   return schema;
 }
@@ -22534,6 +22534,52 @@ async function calcularPreco(input) {
   };
 }
 
+// src/titulo.ts
+var CONECTIVOS = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "para", "com", "e", "em", "a", "o", "p", "c", "x"]);
+function norm2(s) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+function cargaConfirmada(num, dados) {
+  return dados.some(
+    ([k, v]) => /carga|capacidade|peso max|suporta|max_weight|load|capacity|ruptura/.test(norm2(k)) && new RegExp(`(^|\\D)${num}\\s*(kg|quilo)`).test(norm2(v).replace(/\./g, ""))
+  );
+}
+function problemasTitulo(titulo, opts = {}) {
+  const out = [];
+  const t = titulo.trim();
+  const max = opts.max ?? 60;
+  if (t.length > max) out.push(`tem ${t.length} caracteres, m\xE1ximo ${max}: encurte mantendo as palavras de busca`);
+  const palavras = t.split(/\s+/).map((w) => norm2(w).replace(/[^a-z0-9/]/g, "")).filter(Boolean);
+  const vistas = /* @__PURE__ */ new Set();
+  const repetidas = /* @__PURE__ */ new Set();
+  for (const w of palavras) {
+    if (CONECTIVOS.has(w) || /^\d/.test(w)) continue;
+    if (vistas.has(w)) repetidas.add(w);
+    vistas.add(w);
+  }
+  if (repetidas.size) out.push(`palavra repetida: ${[...repetidas].join(", ")} (tire a repeti\xE7\xE3o)`);
+  for (const m of t.matchAll(/(\d+(?:[.,]\d+)?)\s*(kgf?|quilos?)\b/gi)) {
+    const num = m[1].replace(/[.,]\d+$/, "");
+    if (/kgf/i.test(m[2]) || !cargaConfirmada(num, opts.dados ?? [])) {
+      out.push(
+        `"${m[0]}" parece peso; s\xF3 fica se for capacidade de carga confirmada (caracter\xEDstica "Peso m\xE1ximo suportado: ${num} kg"); torque e outras medidas t\xE9cnicas n\xE3o entram no t\xEDtulo`
+      );
+    }
+  }
+  for (const m of t.matchAll(/\b\d+(?:[.,]\d+)?\s*x\s*\d+(?:[.,]\d+)?\s*m\b/gi)) {
+    out.push(`"${m[0]}" \xE9 amb\xEDguo: escreva como o cliente busca (ex.: "2 Pol 6m")`);
+  }
+  const letras = t.replace(/[^A-Za-zÀ-ÿ]/g, "");
+  if (letras.length > 10 && letras === letras.toUpperCase()) out.push("tudo em mai\xFAsculas: use Inicial Mai\xFAscula");
+  return out;
+}
+function dadosParaTitulo(caracteristicas, attributes) {
+  return [
+    ...Object.entries(caracteristicas ?? {}),
+    ...(attributes ?? []).filter((a) => a.value_name).map((a) => [a.id, String(a.value_name)])
+  ];
+}
+
 // src/gemini.ts
 var API = "https://generativelanguage.googleapis.com/v1beta/models";
 function apiKey() {
@@ -22987,7 +23033,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.2"
+  version: "2.0.3"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -23513,6 +23559,7 @@ registerTool(
       tags: external_exports.array(external_exports.string()).optional(),
       allow_missing_required: external_exports.boolean().optional().default(false).describe("Send even with required attributes missing"),
       allow_empty_optional: external_exports.boolean().optional().default(false).describe("Publish even with optional attributes empty (avoid)"),
+      titulo_conferido: external_exports.boolean().optional().describe("Only if the title warning is a false alarm (e.g. confirmed load capacity)"),
       check_quality: external_exports.boolean().optional().default(true)
     }
   },
@@ -23628,6 +23675,17 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
             new Error(`Title has ${title.length} characters; this category allows ${maxTitle}.`)
           );
         }
+        const tp = problemasTitulo(title, {
+          max: maxTitle,
+          dados: dadosParaTitulo(ficha?.caracteristicas, attributes ?? [])
+        });
+        if (tp.length && !input.titulo_conferido) {
+          return fail(
+            new Error(
+              `Nada foi publicado. T\xEDtulo com problema: ${tp.join("; ")}. Mande title corrigido (e corrija na ficha e no UpSeller).`
+            )
+          );
+        }
         body.title = title;
       }
       let pictureList = [...resolvedPictures];
@@ -23698,7 +23756,8 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
         link: created.permalink,
         status: created.status,
         warnings: created.warnings,
-        done: followUps
+        done: followUps,
+        conferir: `obrigat\xF3rio: tela do ML (Voc\xEA recebe e alerta vermelho) - https://vendedores.mercadolivre.com.br/anuncios?search=${itemId}`
       };
       if (input.check_quality) {
         try {
@@ -23843,6 +23902,13 @@ registerTool(
         return fail(new Error("Provide at least one field to update."));
       }
       const result = { id: item_id, applied, errors };
+      const novoTitulo = input.title ?? input.family_name;
+      if (novoTitulo) {
+        const tp = problemasTitulo(novoTitulo, {
+          dados: dadosParaTitulo(void 0, current.attributes ?? [])
+        });
+        if (tp.length) result.titulo_problemas = tp;
+      }
       if (input.check_quality) {
         try {
           result.quality = await checkListingQuality(item_id);
@@ -24520,7 +24586,13 @@ registerTool(
         (k) => f[k] === void 0
       );
       const fotos = f.fotos?.length ?? findImagesByName(f.nome_produto ?? f.titulo ?? "").length;
-      return ok({ salvo: f.sku, faltam: faltam.length ? faltam : void 0, fotos_encontradas: fotos });
+      const tp = f.titulo ? problemasTitulo(f.titulo, { dados: dadosParaTitulo(f.caracteristicas) }) : [];
+      return ok({
+        salvo: f.sku,
+        titulo_problemas: tp.length ? tp.concat("corrija o t\xEDtulo aqui ANTES de digitar no UpSeller") : void 0,
+        faltam: faltam.length ? faltam : void 0,
+        fotos_encontradas: fotos
+      });
     } catch (err) {
       return fail(err);
     }
@@ -24535,8 +24607,7 @@ registerTool(
       category_id: external_exports.string(),
       listing_type_id: external_exports.string().optional().describe("gold_special (default) | gold_pro"),
       lucro_reais: external_exports.number().optional(),
-      lucro_percent_custo: external_exports.number().optional(),
-      lucro_percent_venda: external_exports.number().optional(),
+      lucro_percent: external_exports.number().optional().describe("Lucro em % SOBRE O CUSTO (o que o Khalil fala: '20%' = 20% do custo)"),
       embalagem: external_exports.object({ height_cm: external_exports.number(), width_cm: external_exports.number(), length_cm: external_exports.number(), weight_g: external_exports.number() }).optional(),
       ficha: external_exports.string().optional().describe("SKU: takes cost and package from the sheet"),
       flex: external_exports.boolean().optional().default(true),
@@ -24555,7 +24626,7 @@ registerTool(
           custo,
           category_id: i.category_id,
           listing_type_id: i.listing_type_id,
-          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent },
           embalagem: i.embalagem ?? (f ? fichaPackage(f) : void 0),
           flex: i.flex,
           atacado: i.atacado,
@@ -24577,8 +24648,7 @@ registerTool(
       category_id: external_exports.string().optional().describe("Force a category"),
       listing_type_id: external_exports.string().optional().describe("gold_special (default) | gold_pro"),
       lucro_reais: external_exports.number().optional(),
-      lucro_percent_custo: external_exports.number().optional(),
-      lucro_percent_venda: external_exports.number().optional()
+      lucro_percent: external_exports.number().optional().describe("Lucro em % SOBRE O CUSTO (o que o Khalil fala: '20%' = 20% do custo)")
     }
   },
   async (i) => {
@@ -24607,16 +24677,33 @@ registerTool(
       const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop());
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f);
+      const concorrenciaP = meliGet(
+        `/sites/${config2.siteId}/search`,
+        { q: title, category: categoryId, limit: 20 }
+      ).catch(() => null);
       let preco;
       if (f.custo) {
         preco = await calcularPreco({
           custo: f.custo,
           category_id: categoryId,
           listing_type_id: i.listing_type_id,
-          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent },
           embalagem: pkg
         }).catch((err) => `erro no c\xE1lculo: ${errText(err)}`);
       }
+      const precos = ((await concorrenciaP)?.results ?? []).filter((r) => r.condition !== "used" && typeof r.price === "number").map((r) => r.price).sort((a, b) => a - b);
+      const meuPreco = preco?.preco;
+      const concorrentes = precos.length ? {
+        menor: precos[0],
+        mediana: precos[Math.floor(precos.length / 2)],
+        maior: precos[precos.length - 1],
+        anuncios: precos.length,
+        aviso: meuPreco && meuPreco > precos[precos.length - 1] ? "seu pre\xE7o fica ACIMA do mais caro: diga numa linha na resposta final (n\xE3o mude o lucro pedido)" : void 0
+      } : "sem concorrentes achados";
+      const tituloProblemas = problemasTitulo(title, {
+        max: maxTitle,
+        dados: dadosParaTitulo(f.caracteristicas)
+      });
       const falta_na_ficha = [
         !f.descricao && "descricao",
         !pkg && "peso/medidas",
@@ -24626,14 +24713,16 @@ registerTool(
       return ok({
         categoria: `${categoryId} ${pred?.category_name ?? ""}`.trim(),
         outras_categorias: preds.filter((p) => p.category_id !== categoryId).map((p) => `${p.category_id} ${p.category_name}`),
-        titulo: title.length > maxTitle ? `${title} (TEM ${title.length}, m\xE1ximo ${maxTitle}: encurte)` : title,
+        titulo: title,
+        titulo_problemas: tituloProblemas.length ? tituloProblemas.concat("corrija: title no create_item + salvar_ficha_produto(titulo) + Nome do Produto no UpSeller") : void 0,
         preset: preset?.key,
         ja_preenchidas: [...presetAttrs, ...sheet].map((a) => a.id),
         sugestoes_ml: sugestoes.length ? sugestoes : void 0,
         vazias: missing.length ? compactMissing(categoryAttrs, missing) : void 0,
         fotos: fotos.length ? fotos : "NENHUMA (rode o Buscador de Fotos ou passe pictures)",
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : void 0,
-        preco
+        preco,
+        concorrentes
       });
     } catch (err) {
       return fail(err);

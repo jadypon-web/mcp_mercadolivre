@@ -29,6 +29,7 @@ import { runAuthFlow } from "./auth-flow.js";
 import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
+import { problemasTitulo, dadosParaTitulo } from "./titulo.js";
 import { perguntarGemini } from "./gemini.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
@@ -60,7 +61,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.2",
+  version: "2.0.3",
 });
 
 const safety = resolveSafety();
@@ -928,6 +929,10 @@ registerTool(
         .optional()
         .default(false)
         .describe("Publish even with optional attributes empty (avoid)"),
+      titulo_conferido: z
+        .boolean()
+        .optional()
+        .describe("Only if the title warning is a false alarm (e.g. confirmed load capacity)"),
       check_quality: z
         .boolean()
         .optional()
@@ -1054,6 +1059,17 @@ registerTool(
             new Error(`Title has ${title.length} characters; this category allows ${maxTitle}.`)
           );
         }
+        const tp = problemasTitulo(title, {
+          max: maxTitle,
+          dados: dadosParaTitulo(ficha?.caracteristicas, (attributes ?? []) as Array<{ id: string; value_name?: string }>),
+        });
+        if (tp.length && !input.titulo_conferido) {
+          return fail(
+            new Error(
+              `Nada foi publicado. Título com problema: ${tp.join("; ")}. Mande title corrigido (e corrija na ficha e no UpSeller).`
+            )
+          );
+        }
         body.title = title;
       }
 
@@ -1132,6 +1148,7 @@ registerTool(
         status: created.status,
         warnings: created.warnings,
         done: followUps,
+        conferir: `obrigatório: tela do ML (Você recebe e alerta vermelho) - https://vendedores.mercadolivre.com.br/anuncios?search=${itemId}`,
       };
       if (input.check_quality) {
         try {
@@ -1344,6 +1361,13 @@ registerTool(
       }
 
       const result: Record<string, unknown> = { id: item_id, applied, errors };
+      const novoTitulo = input.title ?? input.family_name;
+      if (novoTitulo) {
+        const tp = problemasTitulo(novoTitulo, {
+          dados: dadosParaTitulo(undefined, (current.attributes ?? []) as Array<{ id: string; value_name?: string }>),
+        });
+        if (tp.length) result.titulo_problemas = tp;
+      }
       if (input.check_quality) {
         try {
           result.quality = await checkListingQuality(item_id);
@@ -2249,7 +2273,13 @@ registerTool(
         (k) => (f as Record<string, unknown>)[k] === undefined
       );
       const fotos = f.fotos?.length ?? findImagesByName(f.nome_produto ?? f.titulo ?? "").length;
-      return ok({ salvo: f.sku, faltam: faltam.length ? faltam : undefined, fotos_encontradas: fotos });
+      const tp = f.titulo ? problemasTitulo(f.titulo, { dados: dadosParaTitulo(f.caracteristicas) }) : [];
+      return ok({
+        salvo: f.sku,
+        titulo_problemas: tp.length ? tp.concat("corrija o título aqui ANTES de digitar no UpSeller") : undefined,
+        faltam: faltam.length ? faltam : undefined,
+        fotos_encontradas: fotos,
+      });
     } catch (err) {
       return fail(err);
     }
@@ -2266,8 +2296,10 @@ registerTool(
       category_id: z.string(),
       listing_type_id: z.string().optional().describe("gold_special (default) | gold_pro"),
       lucro_reais: z.number().optional(),
-      lucro_percent_custo: z.number().optional(),
-      lucro_percent_venda: z.number().optional(),
+      lucro_percent: z
+        .number()
+        .optional()
+        .describe("Lucro em % SOBRE O CUSTO (o que o Khalil fala: '20%' = 20% do custo)"),
       embalagem: z
         .object({ height_cm: z.number(), width_cm: z.number(), length_cm: z.number(), weight_g: z.number() })
         .optional(),
@@ -2295,7 +2327,7 @@ registerTool(
           custo,
           category_id: i.category_id,
           listing_type_id: i.listing_type_id,
-          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent },
           embalagem: i.embalagem ?? (f ? fichaPackage(f) : undefined),
           flex: i.flex,
           atacado: i.atacado,
@@ -2319,8 +2351,10 @@ registerTool(
       category_id: z.string().optional().describe("Force a category"),
       listing_type_id: z.string().optional().describe("gold_special (default) | gold_pro"),
       lucro_reais: z.number().optional(),
-      lucro_percent_custo: z.number().optional(),
-      lucro_percent_venda: z.number().optional(),
+      lucro_percent: z
+        .number()
+        .optional()
+        .describe("Lucro em % SOBRE O CUSTO (o que o Khalil fala: '20%' = 20% do custo)"),
     },
   },
   async (i) => {
@@ -2353,16 +2387,41 @@ registerTool(
       const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop()!);
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f);
+      const concorrenciaP = meliGet<{ results?: Array<{ price?: number; condition?: string }> }>(
+        `/sites/${config.siteId}/search`,
+        { q: title, category: categoryId, limit: 20 }
+      ).catch(() => null);
       let preco: unknown;
       if (f.custo) {
         preco = await calcularPreco({
           custo: f.custo,
           category_id: categoryId,
           listing_type_id: i.listing_type_id,
-          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent },
           embalagem: pkg,
         }).catch((err) => `erro no cálculo: ${errText(err)}`);
       }
+      const precos = ((await concorrenciaP)?.results ?? [])
+        .filter((r) => r.condition !== "used" && typeof r.price === "number")
+        .map((r) => r.price as number)
+        .sort((a, b) => a - b);
+      const meuPreco = (preco as { preco?: number } | undefined)?.preco;
+      const concorrentes = precos.length
+        ? {
+            menor: precos[0],
+            mediana: precos[Math.floor(precos.length / 2)],
+            maior: precos[precos.length - 1],
+            anuncios: precos.length,
+            aviso:
+              meuPreco && meuPreco > precos[precos.length - 1]
+                ? "seu preço fica ACIMA do mais caro: diga numa linha na resposta final (não mude o lucro pedido)"
+                : undefined,
+          }
+        : "sem concorrentes achados";
+      const tituloProblemas = problemasTitulo(title, {
+        max: maxTitle,
+        dados: dadosParaTitulo(f.caracteristicas),
+      });
       const falta_na_ficha = [
         !f.descricao && "descricao",
         !pkg && "peso/medidas",
@@ -2372,7 +2431,10 @@ registerTool(
       return ok({
         categoria: `${categoryId} ${pred?.category_name ?? ""}`.trim(),
         outras_categorias: preds.filter((p) => p.category_id !== categoryId).map((p) => `${p.category_id} ${p.category_name}`),
-        titulo: title.length > maxTitle ? `${title} (TEM ${title.length}, máximo ${maxTitle}: encurte)` : title,
+        titulo: title,
+        titulo_problemas: tituloProblemas.length
+          ? tituloProblemas.concat("corrija: title no create_item + salvar_ficha_produto(titulo) + Nome do Produto no UpSeller")
+          : undefined,
         preset: preset?.key,
         ja_preenchidas: [...presetAttrs, ...sheet].map((a) => a.id),
         sugestoes_ml: sugestoes.length ? sugestoes : undefined,
@@ -2380,6 +2442,7 @@ registerTool(
         fotos: fotos.length ? fotos : "NENHUMA (rode o Buscador de Fotos ou passe pictures)",
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : undefined,
         preco,
+        concorrentes,
       });
     } catch (err) {
       return fail(err);
