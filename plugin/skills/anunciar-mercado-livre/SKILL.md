@@ -34,7 +34,7 @@ Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência fi
    - Só se alguma característica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, botão "Sugerir características" da seção vazia e "Confirmar".
    - Feche a aba.
 
-## Resposta final (curta)
-Alerta vermelho primeiro (onde, motivo, o que fez). Depois: link, preço, "Você recebe", lucro, atacado, o que veio de estimativa/produto parecido. Não repita o anúncio no chat.
+## Resposta final (curta, sem perguntas)
+Alerta vermelho primeiro (onde, motivo, o que fez). Depois uma tabela: anúncio | preço | "Você recebe" | lucro | atacado. Nada de listas de "confira isso"; dúvida se resolve pesquisando antes. Não repita o anúncio no chat. Feche as abas que abriu.
 
 Conta desconectada: `connect_account` (página local; nunca peça App ID ou senha no chat).
