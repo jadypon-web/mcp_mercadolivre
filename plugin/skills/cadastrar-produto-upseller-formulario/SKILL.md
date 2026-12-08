@@ -5,15 +5,17 @@ description: Cadastrar produto no UpSeller pelo formulário no Chrome, pesquisan
 
 # Cadastrar produto no UpSeller (formulário no Chrome)
 
+**Comunicação:** trabalhe em silêncio. Nada de avisos entre os passos ("agora vou…", "achei X…"); só a resposta final. Exceção: algo que impede continuar.
+
 Sem planilha, sem perguntar. Recebe nome do produto (e código ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). Vários produtos: um por vez, na mesma aba. Nenhum campo em branco.
 
 ## 1. Dados (pesquise o MODELO EXATO; uma boa fonte basta)
 - **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o código e leia só o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf('Cód.: '+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil já mandou nome, custo e Emb., nem abra. Dois preços (vermelho = promoção, azul = normal): SEMPRE o azul, o maior.
 - **Embalagem mínima:** "Emb." PC0025 = pacote com 25. Só vende fechado: custo = unitário × quantidade, título "Kit 25 …", peso e medidas do kit, descrição com "Conteúdo da embalagem: 25 unidades".
-- **Pesquisa (um turno só):** WebSearch/WebFetch todas em paralelo (EAN, peso embalado em g, embalagem C x L x A em cm, NCM, CEST, material, cor, medidas) e, junto, UMA `search_products` para as palavras que os anúncios repetem no título.
+- **Pesquisa (um turno só):** WebSearch/WebFetch (NUNCA google.com no Chrome para pesquisar: custa muito mais) todas em paralelo (EAN, peso embalado em g, embalagem C x L x A em cm, NCM, CEST, material, cor, medidas) e, junto, UMA `search_products` para as palavras que os anúncios repetem no título.
 - **Faltou algo: Gemini no Chrome** (nunca desista na primeira busca). Aba nova em `https://gemini.google.com/app`, UMA mensagem com nome exato, marca, código e TODOS os dados que faltam (pedindo o site de cada dado e, se não achar o exato, o produto mais parecido da mesma marca/linha). Vários produtos no mesmo pedido: UMA mensagem com todos. Leia só a última resposta (`find`/`javascript_tool`, sem print, sem ler a página toda) e feche a aba. Ainda faltou: segunda mensagem por outro ângulo (nome popular, código do fabricante). Ainda faltou: valor de produto muito semelhante (mesma marca e linha), arredondado para cima.
 - `perguntar_gemini` (API) está DESLIGADO por escolha do Khalil: só use se ele disser que ativou o faturamento do Gemini.
-- **EAN: OBRIGATÓRIO** e real, da mesma marca e modelo (sem ele o ML recusa). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + código. Nunca de produto parecido, nunca inventado. Não achou em lugar nenhum: NÃO salve e avise o que tentou.
+- **EAN: OBRIGATÓRIO** e real, da mesma marca e modelo (sem ele o ML recusa). Confira que o EAN é da MESMA marca do produto (anúncio de outra marca não vale). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + código. Nunca de produto parecido, nunca inventado. Não achou em lugar nenhum: NÃO salve e avise o que tentou.
 - **Título de venda** até 60 caracteres, Cada Palavra Com Inicial Maiúscula, sem emoji: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: "Torques Armador 12 Corta Dobra Armação De Ferro Vergalhão". O ML puxa este título.
 - **Descrição** até 1000 caracteres, texto puro: "[Produto] – [medida/modelo] – [marca]"; parágrafo de uso; parágrafo de características; ESPECIFICAÇÕES TÉCNICAS em "Campo: valor". Só dados confirmados, sem prometer norma/certificação.
 - **Peso e medidas:** do produto EMBALADO, gramas e cm, sempre arredondados para cima. Acqualimp: planilha Acqualimp, aba "Tabela de Pesos e Medidas".

@@ -5,6 +5,8 @@ description: Criar e publicar anúncio da JadyponHidro no Mercado Livre pela API
 
 # Anunciar no Mercado Livre (JadyponHidro)
 
+**Comunicação:** trabalhe em silêncio. Nada de avisos entre os passos ("agora vou…", "achei X…"); só a resposta final. Exceção: algo que impede continuar.
+
 Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência final. Produto passado = publicar direto, sem prévia e sem "posso publicar?". Português simples.
 
 ## Antes
