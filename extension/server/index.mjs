@@ -3263,8 +3263,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path7) {
-      let input = path7;
+    function removeDotSegments(path8) {
+      let input = path8;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3673,8 +3673,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path7 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path7 && path7 !== "/" ? path7 : void 0;
+        const path8 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path8 && path8 !== "/" ? path8 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7187,12 +7187,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs6, exportName) {
+    function addFormats(ajv, list, fs7, exportName) {
       var _a;
       var _b;
       (_a = (_b = ajv.opts.code).formats) !== null && _a !== void 0 ? _a : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs6[f]);
+        ajv.addFormat(f, fs7[f]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -7678,8 +7678,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path7, errorMaps, issueData } = params;
-  const fullPath = [...path7, ...issueData.path || []];
+  const { data, path: path8, errorMaps, issueData } = params;
+  const fullPath = [...path8, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -7795,11 +7795,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path7, key) {
+  constructor(parent, value, path8, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path7;
+    this._path = path8;
     this._key = key;
   }
   get path() {
@@ -11436,10 +11436,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path7) {
-  if (!path7)
+function getElementAtPath(obj, path8) {
+  if (!path8)
     return obj;
-  return path7.reduce((acc, key) => acc?.[key], obj);
+  return path8.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -11759,11 +11759,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path7, issues) {
+function prefixIssues(path8, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path7);
+    iss.path.unshift(path8);
     return iss;
   });
 }
@@ -15174,11 +15174,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path7) {
-  if (path7.length === 0) {
+function getDotPath(path8) {
+  if (path8.length === 0) {
     return "object root";
   }
-  return path7.reduce((acc, seg, index) => {
+  return path8.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -21436,7 +21436,7 @@ var StdioServerTransport = class {
 
 // src/index.ts
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path6 from "node:path";
+import path7 from "node:path";
 
 // src/config.ts
 import fs from "node:fs";
@@ -21449,9 +21449,9 @@ var rootDir = path.resolve(
 );
 function loadDotEnv() {
   let content;
-  for (const dir of [process.cwd(), rootDir]) {
+  for (const dir2 of [process.cwd(), rootDir]) {
     try {
-      content = fs.readFileSync(path.join(dir, ".env"), "utf8");
+      content = fs.readFileSync(path.join(dir2, ".env"), "utf8");
       break;
     } catch {
     }
@@ -21656,9 +21656,10 @@ var MeliApiError = class extends Error {
   status;
   details;
 };
-async function request(method, path7, opts = {}, retried = false) {
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function request(method, path8, opts = {}, retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path7);
+  const url = new URL(BASE_URL + path8);
   for (const [key, value] of Object.entries(opts.params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -21675,10 +21676,26 @@ async function request(method, path7, opts = {}, retried = false) {
     headers["Content-Type"] = "application/json";
     body = opts.body !== void 0 ? JSON.stringify(opts.body) : void 0;
   }
-  const res = await fetch(url, { method, headers, body });
+  const safeToRepeat = method === "GET" || method === "PUT" || method === "DELETE";
+  let res;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(url, { method, headers, body });
+    } catch (err) {
+      if (attempt < 3 && safeToRepeat) {
+        await sleep(1e3 * 2 ** attempt);
+        continue;
+      }
+      throw err;
+    }
+    const retryable = res.status === 429 || res.status >= 500 && safeToRepeat;
+    if (!retryable || attempt >= 3) break;
+    const wait = Number(res.headers.get("retry-after")) * 1e3 || 1e3 * 2 ** attempt;
+    await sleep(Math.min(wait, 1e4));
+  }
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return request(method, path7, opts, true);
+    return request(method, path8, opts, true);
   }
   if (!res.ok) {
     let message = res.statusText;
@@ -21694,14 +21711,14 @@ async function request(method, path7, opts = {}, retried = false) {
   if (res.status === 204) return void 0;
   return await res.json();
 }
-var meliGet = (path7, params) => request("GET", path7, { params });
-var meliPost = (path7, body, params) => request("POST", path7, { body, params });
-var meliPut = (path7, body, params) => request("PUT", path7, { body, params });
-var meliDelete = (path7, params) => request("DELETE", path7, { params });
-var meliPostForm = (path7, formData, params) => request("POST", path7, { formData, params });
-async function meliGetRaw(path7, params, accept = "application/octet-stream", retried = false) {
+var meliGet = (path8, params) => request("GET", path8, { params });
+var meliPost = (path8, body, params) => request("POST", path8, { body, params });
+var meliPut = (path8, body, params) => request("PUT", path8, { body, params });
+var meliDelete = (path8, params) => request("DELETE", path8, { params });
+var meliPostForm = (path8, formData, params) => request("POST", path8, { formData, params });
+async function meliGetRaw(path8, params, accept = "application/octet-stream", retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path7);
+  const url = new URL(BASE_URL + path8);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -21713,7 +21730,7 @@ async function meliGetRaw(path7, params, accept = "application/octet-stream", re
   });
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return meliGetRaw(path7, params, accept, true);
+    return meliGetRaw(path8, params, accept, true);
   }
   const contentType = res.headers.get("content-type") ?? "";
   if (!res.ok || contentType.includes("application/json")) {
@@ -21743,7 +21760,6 @@ var ALL_TOOLS = [
   "predict_category",
   "get_category_attributes",
   "save_category_preset",
-  "dados_para_upseller",
   "get_listing_types",
   "get_listing_prices",
   "create_item",
@@ -21768,7 +21784,6 @@ var ALL_TOOLS = [
   "create_catalog_listing",
   "get_price_suggestion",
   "get_trends",
-  "convert_currency",
   "get_site_categories",
   "get_category",
   "get_promotions",
@@ -21777,12 +21792,15 @@ var ALL_TOOLS = [
   "get_ads_campaigns",
   "get_ads_campaign_metrics",
   "get_fulfillment_stock",
-  "get_mercado_shop",
   "get_warehouses",
   "check_listing_quality",
   "connect_account",
   "set_flex",
-  "set_wholesale_prices"
+  "set_wholesale_prices",
+  "salvar_ficha_produto",
+  "calcular_preco",
+  "preparar_anuncio",
+  "perguntar_gemini"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -21818,7 +21836,6 @@ var PROFILES = {
     "update_item_status",
     "create_catalog_listing",
     "save_category_preset",
-    "dados_para_upseller",
     "set_flex",
     "set_wholesale_prices"
   ]),
@@ -22080,8 +22097,8 @@ function norm(s) {
 function expandPath(p) {
   return p.startsWith("~") ? path4.join(os2.homedir(), p.slice(1)) : p;
 }
-function isDirEntry(dir, e) {
-  return e.isDirectory() || e.isSymbolicLink() && isDir(path4.join(dir, e.name));
+function isDirEntry(dir2, e) {
+  return e.isDirectory() || e.isSymbolicLink() && isDir(path4.join(dir2, e.name));
 }
 function isDir(p) {
   try {
@@ -22121,23 +22138,23 @@ function findPhotosDir() {
   }
   const queue = [{ dir: home, depth: 0 }];
   while (queue.length > 0) {
-    const { dir, depth } = queue.shift();
-    for (const e of listDir(dir)) {
-      if (!isDirEntry(dir, e)) continue;
+    const { dir: dir2, depth } = queue.shift();
+    for (const e of listDir(dir2)) {
+      if (!isDirEntry(dir2, e)) continue;
       const name = norm(e.name);
       if (name.startsWith(".") || SKIP_DIRS.has(name)) continue;
       if (name.includes("foto") && name.includes("produto")) {
-        photosDirCache = path4.join(dir, e.name);
+        photosDirCache = path4.join(dir2, e.name);
         return photosDirCache;
       }
-      if (depth < 3) queue.push({ dir: path4.join(dir, e.name), depth: depth + 1 });
+      if (depth < 3) queue.push({ dir: path4.join(dir2, e.name), depth: depth + 1 });
     }
   }
   photosDirCache = null;
   return null;
 }
-function imagesIn(dir) {
-  return listDir(dir).filter((e) => e.isFile() && IMAGE_EXT.has(path4.extname(e.name).toLowerCase())).map((e) => path4.join(dir, e.name)).sort(
+function imagesIn(dir2) {
+  return listDir(dir2).filter((e) => e.isFile() && IMAGE_EXT.has(path4.extname(e.name).toLowerCase())).map((e) => path4.join(dir2, e.name)).sort(
     (a, b) => path4.basename(a).localeCompare(path4.basename(b), "pt-BR", { numeric: true })
   );
 }
@@ -22145,10 +22162,10 @@ function findFile(root, wanted, maxDepth = 4) {
   const target = norm(wanted);
   const queue = [{ dir: root, depth: 0 }];
   while (queue.length > 0) {
-    const { dir, depth } = queue.shift();
-    for (const e of listDir(dir)) {
-      if (e.isFile() && norm(e.name) === target) return path4.join(dir, e.name);
-      if (e.isDirectory() && depth < maxDepth) queue.push({ dir: path4.join(dir, e.name), depth: depth + 1 });
+    const { dir: dir2, depth } = queue.shift();
+    for (const e of listDir(dir2)) {
+      if (e.isFile() && norm(e.name) === target) return path4.join(dir2, e.name);
+      if (e.isDirectory() && depth < maxDepth) queue.push({ dir: path4.join(dir2, e.name), depth: depth + 1 });
     }
   }
   return null;
@@ -22159,11 +22176,11 @@ function findProductFolder(root, name) {
   const partial2 = [];
   const queue = [{ dir: root, depth: 0 }];
   while (queue.length > 0) {
-    const { dir, depth } = queue.shift();
-    for (const e of listDir(dir)) {
+    const { dir: dir2, depth } = queue.shift();
+    for (const e of listDir(dir2)) {
       if (!e.isDirectory()) continue;
       const n = norm(e.name);
-      const full = path4.join(dir, e.name);
+      const full = path4.join(dir2, e.name);
       if (n === target) exact.push(full);
       else if (n.includes(target)) partial2.push(full);
       if (depth < 3) queue.push({ dir: full, depth: depth + 1 });
@@ -22198,15 +22215,15 @@ async function resolvePictureRefs(refs, folder) {
   const order = [];
   const root = findPhotosDir();
   if (folder) {
-    let dir = isDir(expandPath(folder)) ? expandPath(folder) : null;
-    if (!dir && root) dir = findProductFolder(root, folder);
-    if (!dir) {
+    let dir2 = isDir(expandPath(folder)) ? expandPath(folder) : null;
+    if (!dir2 && root) dir2 = findProductFolder(root, folder);
+    if (!dir2) {
       throw new Error(
         `Pasta de fotos "${folder}" n\xE3o encontrada${root ? ` dentro de ${root}` : " (pasta de fotos de produtos n\xE3o localizada; defina ML_PHOTOS_DIR)"}.`
       );
     }
-    const imgs = imagesIn(dir);
-    if (imgs.length === 0) throw new Error(`A pasta ${dir} n\xE3o tem imagens.`);
+    const imgs = imagesIn(dir2);
+    if (imgs.length === 0) throw new Error(`A pasta ${dir2} n\xE3o tem imagens.`);
     for (const f of imgs) order.push({ file: f });
   }
   for (const ref of refs ?? []) {
@@ -22225,19 +22242,350 @@ async function resolvePictureRefs(refs, folder) {
   for (const item of order) out.push(typeof item === "string" ? item : ids[i++]);
   return out;
 }
+function findImagesByName(query, max = 10) {
+  const root = findPhotosDir();
+  if (!root) return [];
+  const words = norm(query).replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length >= 2);
+  if (!words.length) return [];
+  const found = [];
+  const queue = [{ dir: root, depth: 0 }];
+  while (queue.length > 0) {
+    const { dir: dir2, depth } = queue.shift();
+    for (const e of listDir(dir2)) {
+      const full = path4.join(dir2, e.name);
+      if (e.isDirectory()) {
+        if (depth < 4) queue.push({ dir: full, depth: depth + 1 });
+        continue;
+      }
+      if (!IMAGE_EXT.has(path4.extname(e.name).toLowerCase())) continue;
+      const n = norm(path4.parse(e.name).name).replace(/[^a-z0-9]+/g, " ");
+      const compact = n.replace(/ /g, "");
+      if (words.every((w) => n.includes(w) || compact.includes(w))) found.push(full);
+    }
+  }
+  return found.sort((a, b) => path4.basename(a).localeCompare(path4.basename(b), "pt-BR", { numeric: true })).slice(0, max);
+}
 
-// src/presets.ts
+// src/ficha.ts
 import fs5 from "node:fs";
 import os3 from "node:os";
 import path5 from "node:path";
+var fichaInput = {
+  sku: external_exports.string().regex(/^\d+$/, "SKU s\xF3 com n\xFAmeros").describe("SKU do UpSeller (s\xF3 n\xFAmeros)"),
+  titulo: external_exports.string().max(120).optional().describe("T\xEDtulo de venda (o mesmo do UpSeller)"),
+  nome_produto: external_exports.string().optional().describe("Nome usado no Buscador de Fotos (acha as fotos pelo nome)"),
+  descricao: external_exports.string().optional().describe("Descri\xE7\xE3o em texto puro"),
+  marca: external_exports.string().optional(),
+  modelo: external_exports.string().optional(),
+  gtin: external_exports.string().regex(/^(\d{8}|\d{12}|\d{13}|\d{14})$/, "EAN com 8, 12, 13 ou 14 d\xEDgitos").optional(),
+  gtin_fonte: external_exports.string().optional().describe("Onde o EAN foi achado"),
+  peso_g: external_exports.number().positive().optional().describe("Peso embalado, gramas"),
+  comprimento_cm: external_exports.number().positive().optional(),
+  largura_cm: external_exports.number().positive().optional(),
+  altura_cm: external_exports.number().positive().optional(),
+  custo: external_exports.number().positive().optional().describe("Custo do an\xFAncio inteiro (kit: unit\xE1rio \xD7 quantidade)"),
+  quantidade_kit: external_exports.number().int().min(1).optional().describe("Unidades no kit/caixa (1 = avulso)"),
+  fornecedor: external_exports.string().optional(),
+  codigo_fornecedor: external_exports.string().optional(),
+  ncm: external_exports.string().optional(),
+  cest: external_exports.string().optional(),
+  fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
+  pasta_fotos: external_exports.string().optional().describe("Subpasta de Fotos d produtos"),
+  caracteristicas: external_exports.record(external_exports.string()).optional().describe("Outros dados confirmados, ex.: {Material:'A\xE7o carbono', Cor:'Preto', Comprimento:'30 cm'}"),
+  estimados: external_exports.array(external_exports.string()).optional().describe("Campos que vieram de estimativa ou produto parecido")
+};
+var fichaSchema = external_exports.object(fichaInput);
+function dir() {
+  const d = path5.join(os3.homedir(), ".mcp-mercadolivre", "fichas");
+  fs5.mkdirSync(d, { recursive: true });
+  return d;
+}
+function loadFicha(sku) {
+  try {
+    return JSON.parse(fs5.readFileSync(path5.join(dir(), `${sku.trim()}.json`), "utf8"));
+  } catch {
+    return null;
+  }
+}
+function saveFicha(data) {
+  const current = loadFicha(data.sku) ?? { sku: data.sku };
+  const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== void 0));
+  const merged = {
+    ...current,
+    ...clean,
+    caracteristicas: { ...current.caracteristicas ?? {}, ...data.caracteristicas ?? {} },
+    atualizado: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  fs5.writeFileSync(path5.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
+  return merged;
+}
+function listFichas(limit = 10) {
+  return fs5.readdirSync(dir()).filter((f) => f.endsWith(".json")).map((f) => {
+    const full = path5.join(dir(), f);
+    try {
+      const j = JSON.parse(fs5.readFileSync(full, "utf8"));
+      return { sku: j.sku, titulo: j.titulo, atualizado: j.atualizado };
+    } catch {
+      return { sku: f.replace(/\.json$/, "") };
+    }
+  }).sort((a, b) => String(b.atualizado ?? "").localeCompare(String(a.atualizado ?? ""))).slice(0, limit);
+}
+function fichaPackage(f) {
+  if (!f.peso_g || !f.comprimento_cm || !f.largura_cm || !f.altura_cm) return void 0;
+  return {
+    height_cm: f.altura_cm,
+    width_cm: f.largura_cm,
+    length_cm: f.comprimento_cm,
+    weight_g: f.peso_g
+  };
+}
+function fichaAttributes(f) {
+  const out = [];
+  if (f.marca) out.push({ id: "BRAND", value_name: f.marca });
+  if (f.modelo) out.push({ id: "MODEL", value_name: f.modelo });
+  if (f.gtin) out.push({ id: "GTIN", value_name: f.gtin });
+  if (f.quantidade_kit && f.quantidade_kit > 1) {
+    out.push({ id: "UNITS_PER_PACK", value_name: String(f.quantidade_kit) });
+  }
+  return out;
+}
+
+// src/pricing.ts
+var NF = Number(process.env.ML_NF_PERCENT ?? 6) / 100;
+var FLEX_COST = Number(process.env.ML_FLEX_COST ?? 3);
+var FREE_SHIPPING_MIN = Number(process.env.ML_FREE_SHIPPING_MIN ?? 79);
+var userIdCache;
+async function userId() {
+  userIdCache ??= (await meliGet("/users/me")).id;
+  return userIdCache;
+}
+var logisticCache;
+async function sellerLogisticType() {
+  if (process.env.ML_LOGISTIC_TYPE) return process.env.ML_LOGISTIC_TYPE;
+  if (logisticCache) return logisticCache;
+  try {
+    const uid = await userId();
+    const s = await meliGet(`/users/${uid}/items/search`, {
+      status: "active",
+      limit: 20
+    });
+    const ids = (s.results ?? []).slice(0, 20);
+    if (ids.length) {
+      const items = await meliGet(
+        `/items?ids=${ids.join(",")}&attributes=shipping`
+      );
+      const count = /* @__PURE__ */ new Map();
+      for (const it of items) {
+        const t = it.body?.shipping?.logistic_type;
+        if (t && t !== "fulfillment") count.set(t, (count.get(t) ?? 0) + 1);
+      }
+      logisticCache = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+    }
+  } catch {
+  }
+  logisticCache ??= "drop_off";
+  return logisticCache;
+}
+var feeCache = /* @__PURE__ */ new Map();
+async function fee(price, categoryId, listingType, logistic, weightG) {
+  const key = [price, categoryId, listingType, logistic, weightG].join("|");
+  const hit = feeCache.get(key);
+  if (hit) return hit;
+  const data = await meliGet(`/sites/${config2.siteId}/listing_prices`, {
+    price,
+    category_id: categoryId,
+    listing_type_id: listingType,
+    currency_id: "BRL",
+    logistic_type: logistic,
+    shipping_modes: "me2",
+    billable_weight: weightG ? Math.ceil(weightG) : void 0
+  });
+  const list = Array.isArray(data) ? data : [data];
+  const o = list.find((x) => x?.listing_type_id === listingType) ?? list[0] ?? {};
+  const d = o.sale_fee_details ?? {};
+  const total = Number(o.sale_fee_amount ?? d.gross_amount ?? 0);
+  const percent = Number(d.percentage_fee ?? d.meli_percentage_fee ?? 0);
+  const fixed = Number(d.fixed_fee ?? Math.max(0, total - percent / 100 * price));
+  const info = { total, percent, fixed };
+  feeCache.set(key, info);
+  return info;
+}
+async function sellerShipping(price, pkg, listingType, logistic, categoryId) {
+  if (price < FREE_SHIPPING_MIN) return 0;
+  const uid = await userId();
+  const dims = `${Math.ceil(pkg.height_cm)}x${Math.ceil(pkg.width_cm)}x${Math.ceil(pkg.length_cm)},${Math.ceil(pkg.weight_g)}`;
+  const data = await meliGet(`/users/${uid}/shipping_options/free`, {
+    dimensions: dims,
+    verbose: "true",
+    item_price: price,
+    listing_type_id: listingType,
+    mode: "me2",
+    condition: "new",
+    logistic_type: logistic,
+    free_shipping: "true",
+    category_id: categoryId
+  });
+  const cov = data.coverage?.all_country ?? {};
+  return Number(cov.list_cost ?? cov.cost ?? data.cost ?? 0);
+}
+var round2 = (n) => Math.round(n * 100) / 100;
+async function breakdown(price, custo, categoryId, listingType, logistic, pkg, flex) {
+  const f = await fee(price, categoryId, listingType, logistic, pkg?.weight_g);
+  const frete = pkg ? await sellerShipping(price, pkg, listingType, logistic, categoryId) : 0;
+  const recebe = price - f.total - frete;
+  const nf = price * NF;
+  const flexCost = flex ? FLEX_COST : 0;
+  return {
+    preco: round2(price),
+    tarifa_percent: f.percent,
+    tarifa_total: round2(f.total),
+    taxa_fixa: round2(f.fixed),
+    frete_vendedor: round2(frete),
+    voce_recebe: round2(recebe),
+    nf: round2(nf),
+    flex: flexCost,
+    custo: round2(custo),
+    lucro: round2(recebe - custo - nf - flexCost)
+  };
+}
+function targetProfit(price, custo, l) {
+  if (l.reais !== void 0) return l.reais;
+  if (l.percent_custo !== void 0) return custo * l.percent_custo / 100;
+  if (l.percent_venda !== void 0) return price * l.percent_venda / 100;
+  return price >= 60 ? price * 0.1 : 5;
+}
+async function calcularPreco(input) {
+  const listingType = input.listing_type_id ?? "gold_special";
+  const flex = input.flex ?? true;
+  const lucro = input.lucro ?? {};
+  const logistic = await sellerLogisticType();
+  const calc = (p) => breakdown(p, input.custo, input.category_id, listingType, logistic, input.embalagem, flex);
+  let price;
+  if (input.preco !== void 0) {
+    price = input.preco;
+  } else {
+    price = (input.custo + 5 + (flex ? FLEX_COST : 0)) / (1 - 0.14 - NF);
+    for (let i = 0; i < 8; i++) {
+      const b = await calc(price);
+      const want = targetProfit(price, input.custo, lucro);
+      const diff = want - b.lucro;
+      if (Math.abs(diff) < 0.01) break;
+      const step = diff / Math.max(0.5, 1 - b.tarifa_percent / 100 - NF);
+      let next = price + step;
+      if (price < FREE_SHIPPING_MIN && next >= FREE_SHIPPING_MIN && input.embalagem) {
+        next = Math.max(next, FREE_SHIPPING_MIN);
+      }
+      price = next;
+    }
+    price = Math.ceil(price * 100) / 100;
+  }
+  const final = await calc(price);
+  const tiers = input.atacado ?? [
+    { min_quantity: 3, discount_percent: 5 },
+    { min_quantity: 6, discount_percent: 8 }
+  ];
+  const floor = Math.max(1, final.lucro / 2);
+  const atacado = [];
+  const removidas = [];
+  let lastDiscount = 0;
+  for (const t of [...tiers].sort((a, b) => a.min_quantity - b.min_quantity)) {
+    let d = t.discount_percent;
+    let b = await calc(Math.floor(price * (1 - d / 100) * 100) / 100);
+    while (b.lucro < floor && d - 1 > lastDiscount) {
+      d -= 1;
+      b = await calc(Math.floor(price * (1 - d / 100) * 100) / 100);
+    }
+    if (b.lucro < floor || d <= lastDiscount) {
+      removidas.push(`${t.min_quantity}+ (lucro ficaria R$ ${b.lucro.toFixed(2)})`);
+      continue;
+    }
+    lastDiscount = d;
+    atacado.push({ min_quantity: t.min_quantity, discount_percent: d, preco: b.preco, lucro_unidade: b.lucro });
+  }
+  return {
+    ...final,
+    tipo: listingType === "gold_pro" ? "Premium" : "Cl\xE1ssico",
+    logistica: logistic,
+    atacado,
+    atacado_removido: removidas.length ? removidas : void 0,
+    obs: input.embalagem ? void 0 : "Sem embalagem: frete acima de R$ 79 n\xE3o calculado"
+  };
+}
+
+// src/gemini.ts
+var API = "https://generativelanguage.googleapis.com/v1beta/models";
+function apiKey() {
+  const v = (process.env.GEMINI_API_KEY ?? "").trim();
+  return v.startsWith("${") ? "" : v;
+}
+function models() {
+  const env = (process.env.GEMINI_MODELS ?? "").trim();
+  if (env && !env.startsWith("${")) return env.split(",").map((m) => m.trim()).filter(Boolean);
+  return ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+}
+async function call(model, prompt, search) {
+  const body = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature: 0.2,
+      maxOutputTokens: 4e3,
+      // 2.5: pensamento curto, senão ele gasta a resposta pensando
+      ...model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : {}
+    }
+  };
+  if (search) body.tools = [{ google_search: {} }];
+  const res = await fetch(`${API}/${model}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey() },
+    body: JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data?.error?.message ?? res.statusText;
+    const err = new Error(`HTTP ${res.status}: ${String(msg).slice(0, 200)}`);
+    err.status = res.status;
+    throw err;
+  }
+  const cand = data.candidates?.[0] ?? {};
+  const text = (cand.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+  const chunks = cand.groundingMetadata?.groundingChunks ?? [];
+  const seen = /* @__PURE__ */ new Set();
+  const fontes = chunks.map((c) => ({ site: c.web?.title ?? "", link: c.web?.uri })).filter((f) => f.site && !seen.has(f.site) && seen.add(f.site)).slice(0, 8);
+  return { modelo: model, resposta: text, fontes, pesquisou_no_google: Boolean(cand.groundingMetadata) };
+}
+async function perguntarGemini(pergunta) {
+  if (!apiKey()) {
+    throw new Error(
+      "Chave do Gemini n\xE3o configurada. No Claude: Configura\xE7\xF5es \u2192 Extens\xF5es \u2192 Mercado Livre (JadyponHidro) \u2192 Configurar \u2192 'Chave da API do Gemini' (gr\xE1tis em aistudio.google.com/apikey). At\xE9 l\xE1, pesquise de outro jeito."
+    );
+  }
+  const prompt = "Responda em portugu\xEAs do Brasil, curto e direto, s\xF3 com dados que voc\xEA achou na pesquisa. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto parecido (mesma marca/linha) usou e o que muda. Nunca invente c\xF3digo de barras (EAN/GTIN).\n\n" + pergunta;
+  const errors = [];
+  for (const m of models()) {
+    try {
+      return await call(m, prompt, true);
+    } catch (err) {
+      const e = err;
+      errors.push(`${m}: ${e.message}`);
+      if (e.status === 400 && /api key/i.test(e.message)) break;
+      if (e.status === 401 || e.status === 403) break;
+    }
+  }
+  throw new Error(`Gemini n\xE3o respondeu com pesquisa no Google. ${errors.join(" | ")}`);
+}
+
+// src/presets.ts
+import fs6 from "node:fs";
+import os4 from "node:os";
+import path6 from "node:path";
 function file() {
-  const dir = path5.join(os3.homedir(), ".mcp-mercadolivre");
-  fs5.mkdirSync(dir, { recursive: true });
-  return path5.join(dir, "presets.json");
+  const dir2 = path6.join(os4.homedir(), ".mcp-mercadolivre");
+  fs6.mkdirSync(dir2, { recursive: true });
+  return path6.join(dir2, "presets.json");
 }
 function readAll() {
   try {
-    return JSON.parse(fs5.readFileSync(file(), "utf8"));
+    return JSON.parse(fs6.readFileSync(file(), "utf8"));
   } catch {
     return {};
   }
@@ -22248,7 +22596,7 @@ function getPreset(key) {
 function savePreset(key, preset) {
   const all = readAll();
   all[key] = preset;
-  fs5.writeFileSync(file(), JSON.stringify(all, null, 1));
+  fs6.writeFileSync(file(), JSON.stringify(all, null, 1));
 }
 function listPresets() {
   return Object.entries(readAll()).map(([key, p]) => ({
@@ -22476,6 +22824,7 @@ async function checkListingQuality(itemId) {
   if (!filled.has("SELLER_SKU") && !item.seller_custom_field) {
     problems.push("Sem SKU (SELLER_SKU) \u2014 o UpSeller usa esse c\xF3digo para vincular o an\xFAncio");
   }
+  if (filled.has("GTIN")) filled.add("EMPTY_GTIN_REASON");
   const categoryAttrs = await getCategoryAttributes(String(item.category_id));
   const missing = missingAttributes(categoryAttrs, filled, String(item.condition ?? "new"));
   const missingRequired = missing.filter((m) => m.required);
@@ -22509,9 +22858,9 @@ async function checkListingQuality(itemId) {
   };
 }
 async function setFlex(siteId, itemId, enabled) {
-  const path7 = `/flex/sites/${siteId}/items/${itemId}/v2`;
-  if (enabled) await meliPost(path7);
-  else await meliDelete(path7);
+  const path8 = `/flex/sites/${siteId}/items/${itemId}/v2`;
+  if (enabled) await meliPost(path8);
+  else await meliDelete(path8);
   return { flex: enabled };
 }
 async function getFlex(siteId, itemId) {
@@ -22570,19 +22919,73 @@ async function setWholesalePrices(itemId, tiers) {
   await meliPost(`/items/${itemId}/prices/standard/quantity`, body);
   return { base_price: base.amount, tiers: computed };
 }
+var nrm = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function matchAttributeValues(categoryAttrs, attrs) {
+  const byId = new Map(categoryAttrs.map((a) => [String(a.id), a]));
+  return attrs.map((a) => {
+    if (a.value_id !== void 0 || a.value_name === void 0) return a;
+    const def = byId.get(a.id);
+    const values = Array.isArray(def?.values) ? def.values : [];
+    const hit = values.find((v) => nrm(v.name) === nrm(a.value_name));
+    return hit?.id ? { ...a, value_id: String(hit.id), value_name: hit.name } : a;
+  });
+}
+function mapCaracteristicas(categoryAttrs, rec) {
+  if (!rec) return [];
+  const out = [];
+  for (const [k, v] of Object.entries(rec)) {
+    if (!v) continue;
+    const key = nrm(k);
+    const def = categoryAttrs.find((a) => nrm(a.name) === key || nrm(a.id) === key);
+    if (def && isFillable(def)) out.push({ id: String(def.id), value_name: v });
+  }
+  return out;
+}
+function compactMissing(categoryAttrs, missing, maxValues = 8) {
+  const byId = new Map(categoryAttrs.map((a) => [String(a.id), a]));
+  return missing.map((m) => {
+    const def = byId.get(m.id) ?? {};
+    const values = Array.isArray(def.values) ? def.values : [];
+    const units = Array.isArray(def.allowed_units) ? def.allowed_units.map((u) => u.id).slice(0, 4) : [];
+    let s = `${m.id} (${m.name})${m.required ? " *obrigat\xF3ria" : ""}`;
+    if (values.length) {
+      s += `: ${values.slice(0, maxValues).map((v) => v.name).join(" | ")}${values.length > maxValues ? ` | \u2026+${values.length - maxValues}` : ""}`;
+    } else if (units.length) s += ` [${units.join(", ")}]`;
+    return s;
+  });
+}
 
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "1.0.0"
+  version: "2.0.0"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
+var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
+  "connect_account",
+  "create_item",
+  "update_item_status",
+  "answer_question",
+  "send_message",
+  "send_claim_message",
+  "preparar_anuncio",
+  "calcular_preco",
+  "perguntar_gemini",
+  "salvar_ficha_produto",
+  "manage_question_blacklist",
+  "add_item_to_promotion",
+  "create_catalog_listing"
+]);
+function shortDescription(name, d) {
+  if (FULL_DESCRIPTION.has(name) || d.length <= 300) return d;
+  return d.split(/(?<=[.!?])\s+(?=[A-Z])/).slice(0, 2).join(" ");
+}
 function registerTool(name, meta, handler) {
   if (!toolAllowed(name, safety)) return;
   server.registerTool(
     name,
-    meta,
+    { ...meta, description: shortDescription(name, meta.description) },
     (async (args) => {
       if (!isWriteTool(name))
         return handler(args);
@@ -22764,8 +23167,8 @@ registerTool(
   },
   async ({ status, limit, offset }) => {
     try {
-      const userId = await getMyUserId();
-      const search = await meliGet(`/users/${userId}/items/search`, { status, limit, offset });
+      const userId2 = await getMyUserId();
+      const search = await meliGet(`/users/${userId2}/items/search`, { status, limit, offset });
       const ids = search.results ?? [];
       if (ids.length === 0) {
         return ok({ total: search.paging?.total ?? 0, items: [] });
@@ -23006,14 +23409,14 @@ registerTool(
       );
       const list = Array.isArray(data) ? data : data ? [data] : [];
       const options = list.filter((o) => !listing_type_id || o.listing_type_id === listing_type_id).filter((o) => listing_type_id || ["gold_special", "gold_pro"].includes(String(o.listing_type_id))).map((o) => {
-        const fee = o.sale_fee_details ?? {};
+        const fee2 = o.sale_fee_details ?? {};
         return {
           listing_type_id: o.listing_type_id,
           listing_type_name: o.listing_type_name,
-          total_fee: o.sale_fee_amount ?? fee.gross_amount,
-          percentage_fee: fee.percentage_fee ?? fee.meli_percentage_fee,
-          fixed_fee: fee.fixed_fee,
-          fee_details: fee
+          total_fee: o.sale_fee_amount ?? fee2.gross_amount,
+          percentage_fee: fee2.percentage_fee ?? fee2.meli_percentage_fee,
+          fixed_fee: fee2.fixed_fee,
+          fee_details: fee2
         };
       });
       return ok({ price, options });
@@ -23052,7 +23455,7 @@ var flexWholesaleShape = {
 registerTool(
   "create_item",
   {
-    description: "Publish a COMPLETE new listing in ONE call, no confirmation. Checks required attributes, sets description, pictures, warranty, SKU, package (required), Flex, wholesale and a quality check. photos_folder = product folder (e.g. SKU) inside the user's photos folder: all images are read from disk; pictures also takes file names, paths, URLs or ids. preset = saved category attributes. User Products accounts use family_name (auto). Returns id, link, status and what is missing.",
+    description: "Publish a COMPLETE new listing in ONE call, no confirmation. With ficha=<SKU do UpSeller> it pulls title, description, GTIN, brand, model, package, SKU and photos from the product sheet, and defaults to Garantia de f\xE1brica 3 meses, Flex on and local pickup: then only send category_id, price, available_quantity, wholesale and the attributes preparar_anuncio listed as missing. Refuses (nothing published) if any attribute, even optional, is empty: fill it, or value_id '-1' when it really does not apply. List values can be sent by name (value_name). Returns id, link, status.",
     inputSchema: {
       title: external_exports.string().max(120).optional().describe("Title (or family_name)"),
       family_name: external_exports.string().max(120).optional().describe("User Products accounts; defaults to title"),
@@ -23063,7 +23466,8 @@ registerTool(
       listing_type_id: external_exports.string().optional().default("gold_special").describe("gold_special (default) | gold_pro"),
       buying_mode: external_exports.string().optional().default("buy_it_now"),
       currency_id: external_exports.string().optional(),
-      description: external_exports.string().describe("Plain text, required"),
+      ficha: external_exports.string().optional().describe("SKU of the UpSeller product sheet (salvar_ficha_produto)"),
+      description: external_exports.string().optional().describe("Plain text (default: ficha)"),
       pictures: external_exports.array(external_exports.string()).optional().describe("File names/paths (read from disk), URLs or ids"),
       photos_folder: external_exports.string().optional().describe("Folder (e.g. SKU) in the photos folder; all images, by name"),
       catalog_product_id: external_exports.string().optional().describe("Link to catalog after publishing (only if the user asks)"),
@@ -23079,11 +23483,39 @@ registerTool(
       shipping: external_exports.record(external_exports.unknown()).optional().describe("e.g. {mode:'me2',free_shipping:true,local_pick_up:false}"),
       tags: external_exports.array(external_exports.string()).optional(),
       allow_missing_required: external_exports.boolean().optional().default(false).describe("Send even with required attributes missing"),
+      allow_empty_optional: external_exports.boolean().optional().default(false).describe("Publish even with optional attributes empty (avoid)"),
       check_quality: external_exports.boolean().optional().default(true)
     }
   },
-  async (input) => {
+  async (rawInput) => {
     try {
+      const input = { ...rawInput };
+      let ficha = null;
+      if (input.ficha) {
+        ficha = loadFicha(input.ficha);
+        if (!ficha) {
+          return fail(new Error(`Ficha do SKU ${input.ficha} n\xE3o existe. Rode salvar_ficha_produto (skill do UpSeller) antes.`));
+        }
+        input.title ??= ficha.titulo;
+        input.description ??= ficha.descricao;
+        input.seller_sku ??= ficha.sku;
+        input.package ??= fichaPackage(ficha);
+        input.warranty_type ??= "Garantia de f\xE1brica";
+        input.warranty_time ??= "3 meses";
+        input.flex ??= true;
+        input.shipping ??= { mode: "me2", local_pick_up: true };
+        if (!input.pictures?.length && !input.photos_folder) {
+          if (ficha.fotos?.length) input.pictures = ficha.fotos;
+          else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
+          else {
+            const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
+            if (found.length) input.pictures = found;
+          }
+        }
+      }
+      if (!input.description) {
+        return fail(new Error("Provide description (or ficha)."));
+      }
       if (!input.title && !input.family_name) {
         return fail(new Error("Provide title (or family_name)."));
       }
@@ -23094,12 +23526,19 @@ registerTool(
       if (input.preset && !presetAttrs) {
         return fail(new Error(`Preset "${input.preset}" not found. Existing: ${listPresets().map((p) => p.key).join(", ") || "none"}.`));
       }
-      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
-      if (resolvedPictures.length === 0) {
-        return fail(new Error("Provide photos_folder or pictures (at least one photo)."));
-      }
+      const categoryAttrs = await getCategoryAttributes(input.category_id);
+      const validIds = new Set(categoryAttrs.map((a) => String(a.id)));
+      const fromFicha = ficha ? [
+        ...fichaAttributes(ficha).filter((a) => validIds.has(a.id)),
+        ...mapCaracteristicas(categoryAttrs, ficha.caracteristicas)
+      ] : [];
       const attributes = buildAttributes(
-        [...presetAttrs ?? [], ...input.attributes ?? [], ...packageAttributes(input.package)],
+        matchAttributeValues(categoryAttrs, [
+          ...presetAttrs ?? [],
+          ...fromFicha,
+          ...input.attributes ?? [],
+          ...packageAttributes(input.package)
+        ]),
         input.seller_sku
       );
       const hasPackage = (attributes ?? []).some((a) => a.id === "SELLER_PACKAGE_WEIGHT");
@@ -23110,21 +23549,35 @@ registerTool(
           )
         );
       }
-      const categoryAttrs = await getCategoryAttributes(input.category_id);
       const filled = new Set((attributes ?? []).map((a) => a.id));
       for (const v of input.variations ?? []) {
         for (const a of v.attribute_combinations) filled.add(a.id);
         for (const a of v.attributes ?? []) filled.add(a.id);
         if (v.seller_sku) filled.add("SELLER_SKU");
       }
+      if (filled.has("GTIN")) filled.add("EMPTY_GTIN_REASON");
       const missing = missingAttributes(categoryAttrs, filled, input.condition);
       const missingRequired = missing.filter((m) => m.required);
       if (missingRequired.length > 0 && !input.allow_missing_required) {
         return fail(
           new Error(
-            `Required attributes missing \u2014 nothing was published. Fill these and call again: ${missingRequired.map((m) => `${m.id} (${m.name})`).join(", ")}`
+            `Nada foi publicado. Faltam caracter\xEDsticas obrigat\xF3rias:
+${compactMissing(categoryAttrs, missingRequired).join("\n")}`
           )
         );
+      }
+      const missingOptional = missing.filter((m) => !m.required);
+      if (missingOptional.length > 0 && !input.allow_empty_optional) {
+        return fail(
+          new Error(
+            `Nada foi publicado. Caracter\xEDsticas vazias (preencha pesquisando; value_id '-1' s\xF3 se n\xE3o se aplica de verdade; listas aceitam o nome):
+${compactMissing(categoryAttrs, missingOptional).join("\n")}`
+          )
+        );
+      }
+      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
+      if (resolvedPictures.length === 0) {
+        return fail(new Error("Nada foi publicado: sem fotos. Rode o Buscador de Fotos ou passe pictures/photos_folder."));
       }
       const useFamilyName = await isUserProductSeller();
       const body = {
@@ -23222,7 +23675,11 @@ registerTool(
         try {
           const q = await checkListingQuality(itemId);
           result.complete = q.complete;
-          if (!q.complete) result.missing = q.problems;
+          if (!q.complete) {
+            result.missing = q.problems;
+            const empty = [...q.missing_required_attributes, ...q.empty_optional_attributes];
+            if (empty.length) result.empty_attributes = empty.map((m) => `${m.id} (${m.name})`);
+          }
           if (q.health !== void 0) result.health = q.health;
         } catch (err) {
           result.quality = `quality check failed: ${err.message}`;
@@ -23524,7 +23981,7 @@ registerTool(
   },
   async ({ file_path }) => {
     try {
-      const ext = path6.extname(file_path).toLowerCase();
+      const ext = path7.extname(file_path).toLowerCase();
       if (!VIDEO_EXTENSIONS.has(ext)) {
         return fail(
           new Error(
@@ -23542,7 +23999,7 @@ registerTool(
       form.append(
         "file",
         new Blob([new Uint8Array(buffer)]),
-        path6.basename(file_path)
+        path7.basename(file_path)
       );
       const video = await meliPostForm(
         "/pictures",
@@ -23621,9 +24078,9 @@ registerTool(
         "application/pdf"
       );
       const ext = response_type === "zpl2" ? "zpl" : "pdf";
-      const labelsDir = path6.join(rootDir, "labels");
+      const labelsDir = path7.join(rootDir, "labels");
       await mkdir(labelsDir, { recursive: true });
-      const filePath = path6.join(labelsDir, `label_${shipment_id}.${ext}`);
+      const filePath = path7.join(labelsDir, `label_${shipment_id}.${ext}`);
       await writeFile(filePath, data);
       return ok({
         file_path: filePath,
@@ -24016,6 +24473,159 @@ registerTool(
   }
 );
 registerTool(
+  "salvar_ficha_produto",
+  {
+    description: "Save the product sheet right after the UpSeller registration (same data typed there + photo files), so the Mercado Livre listing pulls it with ficha=<SKU> without the browser. Only fields sent change. With only sku it shows the saved sheet; with no sku, the latest ones.",
+    inputSchema: { ...fichaInput, sku: fichaInput.sku.optional() }
+  },
+  async (input) => {
+    try {
+      if (!input.sku) return ok({ fichas: listFichas() });
+      const keys = Object.keys(input).filter((k) => k !== "sku" && input[k] !== void 0);
+      if (!keys.length) {
+        const f2 = loadFicha(input.sku);
+        return f2 ? ok(f2) : fail(new Error(`Sem ficha para o SKU ${input.sku}.`));
+      }
+      const f = saveFicha(input);
+      const faltam = ["titulo", "descricao", "gtin", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "custo", "marca"].filter(
+        (k) => f[k] === void 0
+      );
+      const fotos = f.fotos?.length ?? findImagesByName(f.nome_produto ?? f.titulo ?? "").length;
+      return ok({ salvo: f.sku, faltam: faltam.length ? faltam : void 0, fotos_encontradas: fotos });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "calcular_preco",
+  {
+    description: "Selling price from the API (no browser): ML fee for the real logistics, seller shipping above R$ 79, 6% invoice and R$ 3 Flex, so the requested profit is left. Returns price, fee, 'Voc\xEA recebe', profit and wholesale tiers that still profit. Without lucro: R$ 5 below R$ 60, 10% of price above. With preco: only checks that price.",
+    inputSchema: {
+      custo: external_exports.number().positive().optional().describe("Cost of the whole listing (kit: unit \xD7 qty); default: ficha"),
+      category_id: external_exports.string(),
+      listing_type_id: external_exports.string().optional().describe("gold_special (default) | gold_pro"),
+      lucro_reais: external_exports.number().optional(),
+      lucro_percent_custo: external_exports.number().optional(),
+      lucro_percent_venda: external_exports.number().optional(),
+      embalagem: external_exports.object({ height_cm: external_exports.number(), width_cm: external_exports.number(), length_cm: external_exports.number(), weight_g: external_exports.number() }).optional(),
+      ficha: external_exports.string().optional().describe("SKU: takes cost and package from the sheet"),
+      flex: external_exports.boolean().optional().default(true),
+      atacado: external_exports.array(external_exports.object({ min_quantity: external_exports.number().int().min(2), discount_percent: external_exports.number().gt(0).lt(100) })).optional().describe("Default 3+ = 5%, 6+ = 8%"),
+      preco: external_exports.number().optional().describe("Check this price instead of computing one")
+    }
+  },
+  async (i) => {
+    try {
+      const f = i.ficha ? loadFicha(i.ficha) : null;
+      const custo = i.custo ?? f?.custo;
+      if (!custo) return fail(new Error("Informe custo (ou ficha com custo)."));
+      return ok(
+        await calcularPreco({
+          custo,
+          category_id: i.category_id,
+          listing_type_id: i.listing_type_id,
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          embalagem: i.embalagem ?? (f ? fichaPackage(f) : void 0),
+          flex: i.flex,
+          atacado: i.atacado,
+          preco: i.preco
+        })
+      );
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "preparar_anuncio",
+  {
+    description: "ONE call before create_item (replaces predict_category + get_category + get_category_attributes + get_listing_prices): reads the UpSeller sheet (ficha=SKU), picks the category, shows what the sheet already fills, what is still EMPTY (with allowed values), ML suggestions, photos found and the computed price with wholesale. Then research only the empty ones and call create_item with ficha.",
+    inputSchema: {
+      ficha: external_exports.string().describe("SKU do UpSeller"),
+      category_id: external_exports.string().optional().describe("Force a category"),
+      listing_type_id: external_exports.string().optional().describe("gold_special (default) | gold_pro"),
+      lucro_reais: external_exports.number().optional(),
+      lucro_percent_custo: external_exports.number().optional(),
+      lucro_percent_venda: external_exports.number().optional()
+    }
+  },
+  async (i) => {
+    try {
+      const f = loadFicha(i.ficha);
+      if (!f) return fail(new Error(`Sem ficha para o SKU ${i.ficha}. Rode a skill do UpSeller (salvar_ficha_produto) antes.`));
+      const title = f.titulo ?? f.nome_produto ?? "";
+      const disc = await meliGet(`/sites/${config2.siteId}/domain_discovery/search`, { q: title, limit: 3 }).catch(() => []);
+      const preds = Array.isArray(disc) ? disc : [];
+      const categoryId = i.category_id ?? preds[0]?.category_id;
+      if (!categoryId) return fail(new Error("ML n\xE3o sugeriu categoria; passe category_id."));
+      const [categoryAttrs, settings] = await Promise.all([
+        getCategoryAttributes(categoryId),
+        getCategorySettings(categoryId)
+      ]);
+      const validIds = new Set(categoryAttrs.map((a) => String(a.id)));
+      const preset = listPresets().find((p) => p.category_id === categoryId);
+      const presetAttrs = preset ? getPreset(preset.key)?.attributes ?? [] : [];
+      const sheet = [...fichaAttributes(f).filter((a) => validIds.has(a.id)), ...mapCaracteristicas(categoryAttrs, f.caracteristicas)];
+      const filled = new Set([...presetAttrs, ...sheet].map((a) => a.id));
+      filled.add("SELLER_SKU");
+      if (filled.has("GTIN")) filled.add("EMPTY_GTIN_REASON");
+      const pred = preds.find((p) => p.category_id === categoryId);
+      const sugestoes = (pred?.attributes ?? []).filter((a) => a.id && !filled.has(a.id) && a.value_name).map((a) => `${a.id}=${a.value_name}`);
+      const missing = missingAttributes(categoryAttrs, filled, "new");
+      const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop());
+      const maxTitle = Number(settings.max_title_length ?? 60);
+      const pkg = fichaPackage(f);
+      let preco;
+      if (f.custo) {
+        preco = await calcularPreco({
+          custo: f.custo,
+          category_id: categoryId,
+          listing_type_id: i.listing_type_id,
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          embalagem: pkg
+        }).catch((err) => `erro no c\xE1lculo: ${errText(err)}`);
+      }
+      const falta_na_ficha = [
+        !f.descricao && "descricao",
+        !pkg && "peso/medidas",
+        !f.gtin && "gtin",
+        !f.custo && "custo"
+      ].filter(Boolean);
+      return ok({
+        categoria: `${categoryId} ${pred?.category_name ?? ""}`.trim(),
+        outras_categorias: preds.filter((p) => p.category_id !== categoryId).map((p) => `${p.category_id} ${p.category_name}`),
+        titulo: title.length > maxTitle ? `${title} (TEM ${title.length}, m\xE1ximo ${maxTitle}: encurte)` : title,
+        preset: preset?.key,
+        ja_preenchidas: [...presetAttrs, ...sheet].map((a) => a.id),
+        sugestoes_ml: sugestoes.length ? sugestoes : void 0,
+        vazias: missing.length ? compactMissing(categoryAttrs, missing) : void 0,
+        fotos: fotos.length ? fotos : "NENHUMA (rode o Buscador de Fotos ou passe pictures)",
+        falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : void 0,
+        preco
+      });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "perguntar_gemini",
+  {
+    description: "Ask Gemini (Google, with Google Search) for product data that a first search did not find: weight, package size, NCM, CEST, material, color, other characteristics, EAN. Ask ALL missing fields in ONE question with exact name, brand and code. Returns only the answer text and source sites (cheap; no browser). An EAN only counts if a source site is shown.",
+    inputSchema: {
+      pergunta: external_exports.string().min(10).describe("Product (name, brand, supplier code) + every missing field")
+    }
+  },
+  async ({ pergunta }) => {
+    try {
+      return ok(await perguntarGemini(pergunta));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
   "save_category_preset",
   {
     description: "Save the attributes that repeat for every product of a category (e.g. mounting type, finish, faucet control) under a short name, so create_item can reuse them with preset=<name> and nobody has to re-read or re-send the whole category list. Only save fixed values; product-specific ones (brand, model, GTIN, size) must still be passed on each create_item. Calling it again with the same key replaces the preset. With no attributes it lists the saved presets.",
@@ -24039,54 +24649,6 @@ registerTool(
         }))
       });
       return ok({ saved: key, attributes: attributes.length });
-    } catch (err) {
-      return fail(err);
-    }
-  }
-);
-registerTool(
-  "dados_para_upseller",
-  {
-    description: "Compact rows (sku, title, gtin, brand, weight in g, size in cm, first picture) read from your own listings, ready to pass to gerar_planilha of the upseller-planilha plugin. Avoids researching again what the listing already has. Cost and fiscal data are not in the listing.",
-    inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(20) }
-  },
-  async ({ item_ids }) => {
-    try {
-      const data = await meliGet(
-        `/items?ids=${item_ids.join(",")}&attributes=id,title,attributes,pictures,seller_custom_field`
-      );
-      const num = (v, unit) => {
-        const m = String(v ?? "").replace(",", ".").match(/([\d.]+)\s*(kg|g|mm|cm|m)?/i);
-        if (!m) return void 0;
-        let n = Number(m[1]);
-        const u = (m[2] ?? unit).toLowerCase();
-        if (u === "kg") n *= 1e3;
-        if (u === "mm") n /= 10;
-        if (u === "m") n *= 100;
-        return Math.ceil(n);
-      };
-      const rows = data.map((r) => {
-        if (r.code !== 200) return { item_id: r.body?.id, erro: `HTTP ${r.code}` };
-        const b = r.body;
-        const at = new Map(
-          (b.attributes ?? []).map((a) => [String(a.id), a.value_name])
-        );
-        const pics = b.pictures ?? [];
-        return {
-          item_id: b.id,
-          sku: at.get("SELLER_SKU") ?? b.seller_custom_field,
-          titulo: b.title,
-          gtin: at.get("GTIN"),
-          marca: at.get("BRAND"),
-          peso_g: num(at.get("SELLER_PACKAGE_WEIGHT"), "g"),
-          peso_fonte: "anuncio_ml",
-          comprimento_cm: num(at.get("SELLER_PACKAGE_LENGTH"), "cm"),
-          largura_cm: num(at.get("SELLER_PACKAGE_WIDTH"), "cm"),
-          altura_cm: num(at.get("SELLER_PACKAGE_HEIGHT"), "cm"),
-          imagem: pics[0]?.secure_url ?? pics[0]?.url
-        };
-      });
-      return ok({ rows });
     } catch (err) {
       return fail(err);
     }
@@ -24153,37 +24715,11 @@ registerTool(
   },
   async ({ category_id, limit }) => {
     try {
-      const path7 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
-      const data = await meliGet(path7);
+      const path8 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
+      const data = await meliGet(path8);
       const list = Array.isArray(data) ? data : data.results ?? [];
       const trends = list.slice(0, limit).map((t) => ({ keyword: t.keyword, url: t.url }));
       return ok({ site: config2.siteId, category_id: category_id ?? null, trends });
-    } catch (err) {
-      return fail(err);
-    }
-  }
-);
-registerTool(
-  "convert_currency",
-  {
-    description: "Get the current Mercado Livre exchange rate between two currencies (e.g. USD \u2192 BRL). Useful for cross-border pricing or comparing prices across Meli sites. Returns the conversion ratio and both currency codes.",
-    inputSchema: {
-      from: external_exports.string().describe("Source currency ISO code, e.g. 'USD'"),
-      to: external_exports.string().describe("Target currency ISO code, e.g. 'BRL'")
-    }
-  },
-  async ({ from, to }) => {
-    try {
-      const data = await meliGet(
-        "/currency_conversions/search",
-        { from, to }
-      );
-      return ok({
-        from: data.currency_from ?? from,
-        to: data.currency_to ?? to,
-        ratio: data.ratio,
-        mercado_pago_ratio: data.mercado_pago_ratio ?? null
-      });
     } catch (err) {
       return fail(err);
     }
@@ -24493,53 +25029,6 @@ registerTool(
         not_sellable_quantity: s.not_sellable_quantity ?? null
       }));
       return ok({ total: stock.length, stock });
-    } catch (err) {
-      return fail(err);
-    }
-  }
-);
-registerTool(
-  "get_mercado_shop",
-  {
-    description: "Get the seller's Mercado Shop info (id, name, URL, status) if the account has one. Mercado Shops is an optional storefront feature \u2014 accounts without a shop get a graceful 'no shop' response instead of a hard error. Use this when the user asks about their store page or wants the shop URL.",
-    inputSchema: {}
-  },
-  async () => {
-    try {
-      const sellerId = await getMyUserId();
-      try {
-        const shop = await meliGet(
-          `/users/${sellerId}/shop`
-        );
-        return ok({
-          shop_id: shop.shop_id ?? shop.id,
-          name: shop.name ?? shop.shop_name,
-          url: shop.url ?? shop.permalink,
-          status: shop.status
-        });
-      } catch (firstErr) {
-        try {
-          const data = await meliGet("/shops/search", { seller_id: sellerId });
-          const shop = (data.results ?? [])[0];
-          if (!shop) {
-            return ok({
-              shop: null,
-              message: "This account does not have a Mercado Shop."
-            });
-          }
-          return ok({
-            shop_id: shop.shop_id ?? shop.id,
-            name: shop.name ?? shop.shop_name,
-            url: shop.url ?? shop.permalink,
-            status: shop.status
-          });
-        } catch {
-          return ok({
-            shop: null,
-            message: `This account does not appear to have a Mercado Shop (${firstErr instanceof Error ? firstErr.message : String(firstErr)}).`
-          });
-        }
-      }
     } catch (err) {
       return fail(err);
     }

@@ -22,6 +22,20 @@ Servidor MCP (Model Context Protocol) em TypeScript para a API do Mercado Livre,
 
 Projeto **open source (MIT)** — contribuições são bem-vindas! Veja [Contribuindo](#contribuindo).
 
+
+## Fluxo JadyponHidro (versão 2.0)
+
+Fotos (Buscador de Fotos) → cadastro no UpSeller (skill `cadastrar-produto-upseller-formulario`, que termina com `salvar_ficha_produto`) → `preparar_anuncio` (categoria, características vazias, preço e atacado numa chamada) → `create_item` com `ficha=<SKU>` (puxa título, descrição, EAN, marca, embalagem, SKU e fotos da ficha).
+
+| Ferramenta | Para quê |
+|---|---|
+| `salvar_ficha_produto` | Guarda no computador os dados cadastrados no UpSeller (`~/.mcp-mercadolivre/fichas/<SKU>.json`) |
+| `preparar_anuncio` | Uma chamada antes de publicar: categoria, o que já está preenchido, o que falta, fotos e preço |
+| `calcular_preco` | Preço pela API: tarifa da logística real, frete acima de R$ 79, 6% NF, R$ 3 Flex, "Você recebe" e atacado |
+| `perguntar_gemini` | Pergunta ao Gemini com pesquisa no Google (chave nas configurações da extensão) |
+
+`create_item` recusa publicar com característica vazia (mesmo opcional) e mostra quais faltam; `'-1'` marca "não se aplica". As chamadas ao ML tentam de novo sozinhas em 429/5xx.
+
 ## Destaques
 
 - **42 ferramentas** cobrindo o ciclo completo do vendedor (busca, publicação, gestão, pós-venda, reputação, catálogo, promoções, Ads, Full, Shops)
@@ -182,7 +196,6 @@ Legenda: 📖 leitura · ✏️ escrita (operação real na conta)
 |---|---|---|
 | `get_price_suggestion` | 📖 | Sugestão de preço competitivo do Mercado Livre para um anúncio |
 | `get_trends` | 📖 | Termos de busca em alta no marketplace (site ou por categoria) |
-| `convert_currency` | 📖 | Taxa de câmbio atual entre moedas |
 
 ### Categorias
 
@@ -216,7 +229,6 @@ Legenda: 📖 leitura · ✏️ escrita (operação real na conta)
 
 | Ferramenta | Tipo | Descrição |
 |---|---|---|
-| `get_mercado_shop` | 📖 | Informações da Mercado Shop do vendedor (se a conta tiver uma) |
 | `get_warehouses` | 📖 | Depósitos/origens de estoque cadastrados pelo vendedor |
 
 > **Nota:** as ferramentas de Mercado Ads, Fulfillment (Full) e Mercado Shops exigem que a conta/aplicativo tenha esses recursos habilitados (escopo de advertising, conta Full, loja criada). Caso contrário, o erro retornado pelo Mercado Livre é exibido claramente pela ferramenta.

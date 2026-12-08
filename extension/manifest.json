@@ -2,8 +2,8 @@
   "manifest_version": "0.2",
   "name": "mercadolivre-jadypon",
   "display_name": "Mercado Livre (JadyponHidro)",
-  "version": "1.6.1",
-  "description": "Mercado Livre pela API oficial: anúncios completos, Flex, preço de atacado, edição de tudo, checagem do que falta, perguntas, pedidos e envios.",
+  "version": "2.0.0",
+  "description": "Mercado Livre pela API oficial: ficha do UpSeller, preço calculado, anúncios completos, Flex, atacado, Gemini, perguntas, pedidos e envios.",
   "author": {
     "name": "JadyponHidro"
   },
@@ -22,7 +22,8 @@
       ],
       "env": {
         "ML_SITE_ID": "MLB",
-        "ML_HOME_STORAGE": "1"
+        "ML_HOME_STORAGE": "1",
+        "GEMINI_API_KEY": "${user_config.gemini_api_key}"
       }
     }
   },
@@ -34,6 +35,15 @@
     ],
     "runtimes": {
       "node": ">=18.0.0"
+    }
+  },
+  "user_config": {
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Chave da API do Gemini",
+      "description": "Grátis em aistudio.google.com/apikey. Usada para pesquisar dados de produto sem abrir o navegador.",
+      "sensitive": true,
+      "required": false
     }
   }
 }
