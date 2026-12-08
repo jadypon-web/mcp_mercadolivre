@@ -1,38 +1,38 @@
 ---
 name: anunciar-mercado-livre
-description: Criar, publicar, duplicar, corrigir ou completar anúncio da JadyponHidro no Mercado Livre pela API. Use quando pedirem: anunciar, publicar anúncio, criar anúncio, anunciar produto no ML, duplicar ou editar anúncio.
+description: Criar e publicar anúncio da JadyponHidro no Mercado Livre pela API, puxando os dados do UpSeller (ficha do SKU) e as fotos já salvas. Use quando pedirem anunciar, publicar, "sobe no ML", "anuncia o SKU", criar anúncio, versão Premium, duplicar ou completar anúncio no Mercado Livre.
 ---
 
 # Anunciar no Mercado Livre (JadyponHidro)
 
-Sempre pelas ferramentas do servidor Mercado Livre (API), nunca pelo navegador, exceto a skill `completar-caracteristicas-atacado-ml` no fim. Anúncio completo de primeira, sem nada em branco. Respostas em português simples.
+Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência final. Produto passado = publicar direto, sem prévia e sem "posso publicar?". Português simples.
 
-## Regras
-- Produto passado = ordem de publicar o anúncio completo direto, sem prévia e sem perguntar "posso publicar". Dado faltando: pesquise (UpSeller, planilha NOVA ERA, fornecedor, ficha do modelo exato); só pare e liste tudo de uma vez se não achar em nenhuma fonte. Nunca invente custo, estoque, medida, marca, norma ou pressão.
-- Anúncio JÁ EXISTENTE: peça autorização antes de mudar preço, título ou dados; completar o que está vazio pode fazer direto. Conte o que mudou em uma linha.
-- Não anunciar: marca Tigre, caixas d'água, tanques e itens muito grandes (ME1). Nunca ligar ao catálogo (só com pedido).
+## Antes
+- Precisa do SKU do UpSeller. Khalil mandou só o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.
+- Não anunciar: marca Tigre, caixas d'água, tanques, itens muito grandes. Nunca ligar ao catálogo.
+- Anúncio JÁ EXISTENTE: autorização antes de mudar preço, título ou dados (completar o vazio pode direto).
 
-## Padrões
-- Tipo Clássico (`gold_special`); caixa d'água em Premium (`gold_pro`).
-- Garantia: `warranty_type: "Garantia de fábrica"`, `warranty_time: "3 meses"`. Retirada: `local_pick_up: true`. Flex ligado (`flex: true`): some R$ 3 por venda no preço.
-- Atacado sempre (`wholesale` ou `set_wholesale_prices`). Faixas conforme o lucro (já usou 3+ = 5% e 6+ = 8%); em todas sobra lucro. Se o ML avisar numa faixa, tire a faixa.
-- Título: kit/caixa fechada começa pela quantidade total ("1500 Pregos 18x30 Caixa Fechada…", "Kit 10 Joelhos…"). Galvanizados: "[Peça] [Ângulo/Tipo] Galvanizado [Medida] Rosca BSP [Fêmea/Macho] - Segurimax" (marca Segurimax, nunca "Sem marca"). Respeite `max_title_length`.
-- Variações: um anúncio só, variação por medida; estoque exato da fonte; estoque 0 permanece.
-- Descrição em texto puro: abertura "[Produto] – [medida] – [marca]"; parágrafo de uso; parágrafo de material/acabamento; ESPECIFICAÇÕES TÉCNICAS em "Campo: valor". Sem emoji, sem promessa de norma/certificação.
-- `seller_sku` = SKU do UpSeller. `package` sempre (altura, largura, comprimento em cm; peso em g do UpSeller; no ML os pesos vão em kg). Arredonde para cima e confira cm/m e kg/g.
-- Fotos: pasta "Fotos d produtos" na Área de Trabalho do OneDrive. Use `photos_folder` com o SKU, ou `pictures` com os nomes dos arquivos se o usuário citar. Nunca baixe nem mande foto pelo chat. Primeira foto com o produto de pé.
+## Passo a passo (poucas chamadas)
+1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padrão: R$ 5 abaixo de R$ 60, 10% do preço acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d'água/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).
+   - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.
+   - Título com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.
+   - `fotos` "NENHUMA": rode o Buscador de Fotos (`salvar_foto_produto`, mínimo 3) e siga.
+2. Preencha TODAS as `vazias`, nenhuma em branco:
+   - O que a ficha/descrição já diz e o que é óbvio do produto: direto.
+   - `sugestoes_ml` que estiverem certas: use.
+   - O resto: UMA chamada `perguntar_gemini` com nome, marca, modelo, código e TODAS as que faltam. Ainda faltou: uma pesquisa (WebSearch) pelo modelo exato; depois, valor de produto muito parecido (mesma marca/linha, arredonde medidas para cima).
+   - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. Número com unidade ("30 cm"). `value_id: "-1"` só quando a característica não existe no produto.
+3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = só as que você preencheu no passo 2. A ficha já põe título, descrição, EAN, marca, modelo, embalagem, SKU, fotos, garantia de fábrica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.
+   - Kit/caixa fechada: título começa pela quantidade total ("Kit 10 Joelhos…", "1500 Pregos…"); custo da ficha já é do kit.
+   - Galvanizados: "[Peça] [Ângulo/Tipo] Galvanizado [Medida] Rosca BSP [Fêmea/Macho] - Segurimax", marca Segurimax.
+   - Variações (várias medidas): um anúncio só, `variations` com estoque de cada uma.
+4. **Conferência (obrigatória, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Você recebe" do anúncio e `find` para "exclamação/alerta vermelho no preço de atacado ou no anúncio".
+   - "Você recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50: `calcular_preco` com `ficha` e `preco` para ver o lucro real; se o lucro ficou abaixo do pedido, ajuste o preço com `update_item` (passe o `wholesale` de novo) e confira de novo.
+   - Exclamação vermelha no atacado com preço sugerido pelo ML: coloque o preço sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugestão: tire a faixa.
+   - Só se alguma característica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, botão "Sugerir características" da seção vazia e "Confirmar".
+   - Feche a aba.
 
-## Preço
-preço = (custo + lucro + custo fixo ML + envio) / (1 − tarifa% − 0,06). Tarifa de `get_listing_prices` (nunca de memória). Kit/caixa: custo unitário × quantidade. O envio que o ML desconta (hoje ~R$ 6,85 a 6,95 em produto leve abaixo de R$ 79) não vem de `get_listing_prices`: use o valor de um anúncio parecido de hoje como ponto de partida. Mostre tabela por variação: custo | lucro | tarifa | custo fixo | envio | NF 6% | preço.
+## Resposta final (curta)
+Alerta vermelho primeiro (onde, motivo, o que fez). Depois: link, preço, "Você recebe", lucro, atacado, o que veio de estimativa/produto parecido. Não repita o anúncio no chat.
 
-**Conferir depois de publicar (obrigatório):** abra `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, leia "Você recebe". lucro = Você recebe − custo − 6% do preço − R$ 3 (Flex). Se não bater: refaça com o envio real, `update_item` (passando o atacado de novo) e confira de novo. Só diga que está certo depois disso e informe o "Você recebe".
-
-## Passo a passo
-0. O produto precisa estar no UpSeller ANTES (o `seller_sku` vem de lá). Se ainda não estiver, rode a skill `cadastrar-produto-upseller-formulario` primeiro e siga com o SKU dela.
-1. `predict_category` + `get_category`. Categoria já usada: `preset` no `create_item` e nada de `get_category_attributes`; nova: leia uma vez (`value_filter`) e grave com `save_category_preset`.
-2. Preencha TODAS as características `fillable: true`. Listas fechadas por `value_id`.
-3. `create_item` uma vez, com tudo. A ferramenta recusa se faltar obrigatória e lista o que falta.
-4. Olhe `quality` no retorno do `create_item`: se `complete` for falso, corrija `missing_required_attributes` e `empty_optional_attributes` com `update_item` (um só). Depois rode a skill `completar-caracteristicas-atacado-ml` (sem o usuário pedir).
-5. Resposta final: link, preço, "Você recebe", atacado e pendências. Não repita o anúncio no chat. Não rode `check_listing_quality` depois de criar.
-
-Conta desconectada: `connect_account` (página local pede App ID e Client Secret; nunca peça no chat).
+Conta desconectada: `connect_account` (página local; nunca peça App ID ou senha no chat).

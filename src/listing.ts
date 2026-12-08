@@ -360,6 +360,7 @@ export async function checkListingQuality(itemId: string): Promise<QualityReport
     problems.push("Sem SKU (SELLER_SKU) — o UpSeller usa esse código para vincular o anúncio");
   }
 
+  if (filled.has("GTIN")) filled.add("EMPTY_GTIN_REASON");
   const categoryAttrs = await getCategoryAttributes(String(item.category_id));
   const missing = missingAttributes(categoryAttrs, filled, String(item.condition ?? "new"));
   const missingRequired = missing.filter((m) => m.required);
@@ -513,4 +514,67 @@ export async function setWholesalePrices(
   };
   await meliPost(`/items/${itemId}/prices/standard/quantity`, body);
   return { base_price: base.amount, tiers: computed };
+}
+
+// ---------------------------------------------------------------------------
+// Valores por nome: o Claude manda só o texto ("Aço carbono") e aqui vira o
+// value_id da lista do ML, sem precisar ler a lista inteira (economia).
+// ---------------------------------------------------------------------------
+
+const nrm = (s: unknown) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+export function matchAttributeValues<T extends { id: string; value_id?: string; value_name?: string }>(
+  categoryAttrs: Array<Record<string, unknown>>,
+  attrs: T[]
+): T[] {
+  const byId = new Map(categoryAttrs.map((a) => [String(a.id), a]));
+  return attrs.map((a) => {
+    if (a.value_id !== undefined || a.value_name === undefined) return a;
+    const def = byId.get(a.id);
+    const values = Array.isArray(def?.values) ? (def!.values as Array<{ id?: string; name?: string }>) : [];
+    const hit = values.find((v) => nrm(v.name) === nrm(a.value_name));
+    return hit?.id ? { ...a, value_id: String(hit.id), value_name: hit.name } : a;
+  });
+}
+
+// {Material: 'Aço', Cor: 'Preto'} -> atributos da categoria com esse nome.
+export function mapCaracteristicas(
+  categoryAttrs: Array<Record<string, unknown>>,
+  rec: Record<string, string> | undefined
+): Array<{ id: string; value_name: string }> {
+  if (!rec) return [];
+  const out: Array<{ id: string; value_name: string }> = [];
+  for (const [k, v] of Object.entries(rec)) {
+    if (!v) continue;
+    const key = nrm(k);
+    const def = categoryAttrs.find((a) => nrm(a.name) === key || nrm(a.id) === key);
+    if (def && isFillable(def)) out.push({ id: String(def.id), value_name: v });
+  }
+  return out;
+}
+
+export function compactMissing(
+  categoryAttrs: Array<Record<string, unknown>>,
+  missing: MissingAttribute[],
+  maxValues = 8
+): string[] {
+  const byId = new Map(categoryAttrs.map((a) => [String(a.id), a]));
+  return missing.map((m) => {
+    const def = byId.get(m.id) ?? {};
+    const values = Array.isArray(def.values) ? (def.values as Array<{ name?: string }>) : [];
+    const units = Array.isArray(def.allowed_units)
+      ? (def.allowed_units as Array<{ id?: string }>).map((u) => u.id).slice(0, 4)
+      : [];
+    let s = `${m.id} (${m.name})${m.required ? " *obrigatória" : ""}`;
+    if (values.length) {
+      s += `: ${values.slice(0, maxValues).map((v) => v.name).join(" | ")}${values.length > maxValues ? ` | …+${values.length - maxValues}` : ""}`;
+    } else if (units.length) s += ` [${units.join(", ")}]`;
+    return s;
+  });
 }

@@ -204,3 +204,35 @@ export async function resolvePictureRefs(
   for (const item of order) out.push(typeof item === "string" ? item : ids[i++]);
   return out;
 }
+
+// Fotos salvas pelo Buscador de Fotos com o nome do produto: acha todas as
+// imagens cujo nome tem todas as palavras do produto (sem acento, sem
+// maiúsculas), em qualquer subpasta de "Fotos d produtos".
+export function findImagesByName(query: string, max = 10): string[] {
+  const root = findPhotosDir();
+  if (!root) return [];
+  const words = norm(query)
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((w) => w.length >= 2);
+  if (!words.length) return [];
+  const found: string[] = [];
+  const queue: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
+  while (queue.length > 0) {
+    const { dir, depth } = queue.shift()!;
+    for (const e of listDir(dir)) {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) {
+        if (depth < 4) queue.push({ dir: full, depth: depth + 1 });
+        continue;
+      }
+      if (!IMAGE_EXT.has(path.extname(e.name).toLowerCase())) continue;
+      const n = norm(path.parse(e.name).name).replace(/[^a-z0-9]+/g, " ");
+      const compact = n.replace(/ /g, "");
+      if (words.every((w) => n.includes(w) || compact.includes(w))) found.push(full);
+    }
+  }
+  return found
+    .sort((a, b) => path.basename(a).localeCompare(path.basename(b), "pt-BR", { numeric: true }))
+    .slice(0, max);
+}

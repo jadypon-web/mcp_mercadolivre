@@ -26,7 +26,10 @@ import {
 } from "./safety.js";
 import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
-import { resolvePictureRefs, findPhotosDir } from "./photos.js";
+import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
+import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
+import { calcularPreco } from "./pricing.js";
+import { perguntarGemini } from "./gemini.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
   attributeInput,
@@ -46,6 +49,9 @@ import {
   isUserProductItem,
   isUserProductSeller,
   missingAttributes,
+  matchAttributeValues,
+  mapCaracteristicas,
+  compactMissing,
   saleTermInput,
   tagList,
   toPictures,
@@ -54,7 +60,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "1.0.0",
+  version: "2.0.0",
 });
 
 const safety = resolveSafety();
@@ -67,6 +73,29 @@ type ToolResult = {
   isError?: boolean;
 };
 
+// Economia de tokens: a lista de ferramentas vai para o Claude a cada
+// conversa. Descrições longas ficam só com as 2 primeiras frases, menos nas
+// ferramentas que têm aviso importante (mensagem real ao cliente, etc.).
+const FULL_DESCRIPTION = new Set([
+  "connect_account",
+  "create_item",
+  "update_item_status",
+  "answer_question",
+  "send_message",
+  "send_claim_message",
+  "preparar_anuncio",
+  "calcular_preco",
+  "perguntar_gemini",
+  "salvar_ficha_produto",
+  "manage_question_blacklist",
+  "add_item_to_promotion",
+  "create_catalog_listing",
+]);
+function shortDescription(name: string, d: string): string {
+  if (FULL_DESCRIPTION.has(name) || d.length <= 300) return d;
+  return d.split(/(?<=[.!?])\s+(?=[A-Z])/).slice(0, 2).join(" ");
+}
+
 function registerTool<Args extends ZodRawShape>(
   name: string,
   meta: { description: string; inputSchema: Args },
@@ -77,7 +106,7 @@ function registerTool<Args extends ZodRawShape>(
   if (!toolAllowed(name, safety)) return;
   server.registerTool(
     name,
-    meta,
+    { ...meta, description: shortDescription(name, meta.description) },
     (async (args: unknown) => {
       if (!isWriteTool(name))
         return handler(args as z.objectOutputType<Args, ZodTypeAny>);
@@ -795,7 +824,7 @@ registerTool(
   "create_item",
   {
     description:
-      "Publish a COMPLETE new listing in ONE call, no confirmation. Checks required attributes, sets description, pictures, warranty, SKU, package (required), Flex, wholesale and a quality check. photos_folder = product folder (e.g. SKU) inside the user's photos folder: all images are read from disk; pictures also takes file names, paths, URLs or ids. preset = saved category attributes. User Products accounts use family_name (auto). Returns id, link, status and what is missing.",
+      "Publish a COMPLETE new listing in ONE call, no confirmation. With ficha=<SKU do UpSeller> it pulls title, description, GTIN, brand, model, package, SKU and photos from the product sheet, and defaults to Garantia de fábrica 3 meses, Flex on and local pickup: then only send category_id, price, available_quantity, wholesale and the attributes preparar_anuncio listed as missing. Refuses (nothing published) if any attribute, even optional, is empty: fill it, or value_id '-1' when it really does not apply. List values can be sent by name (value_name). Returns id, link, status.",
     inputSchema: {
       title: z
         .string()
@@ -807,9 +836,7 @@ registerTool(
         .max(120)
         .optional()
         .describe("User Products accounts; defaults to title"),
-      category_id: z
-        .string()
-        ,
+      category_id: z.string(),
       price: z.number().positive(),
       available_quantity: z
         .number()
@@ -836,9 +863,14 @@ registerTool(
         .string()
         .optional()
         ,
+      ficha: z
+        .string()
+        .optional()
+        .describe("SKU of the UpSeller product sheet (salvar_ficha_produto)"),
       description: z
         .string()
-        .describe("Plain text, required"),
+        .optional()
+        .describe("Plain text (default: ficha)"),
       pictures: z
         .array(z.string())
         .optional()
@@ -891,6 +923,11 @@ registerTool(
         .optional()
         .default(false)
         .describe("Send even with required attributes missing"),
+      allow_empty_optional: z
+        .boolean()
+        .optional()
+        .default(false)
+        .describe("Publish even with optional attributes empty (avoid)"),
       check_quality: z
         .boolean()
         .optional()
@@ -898,8 +935,35 @@ registerTool(
         ,
     },
   },
-  async (input) => {
+  async (rawInput) => {
     try {
+      const input = { ...rawInput };
+      let ficha: Ficha | null = null;
+      if (input.ficha) {
+        ficha = loadFicha(input.ficha);
+        if (!ficha) {
+          return fail(new Error(`Ficha do SKU ${input.ficha} não existe. Rode salvar_ficha_produto (skill do UpSeller) antes.`));
+        }
+        input.title ??= ficha.titulo;
+        input.description ??= ficha.descricao;
+        input.seller_sku ??= ficha.sku;
+        input.package ??= fichaPackage(ficha);
+        input.warranty_type ??= "Garantia de fábrica";
+        input.warranty_time ??= "3 meses";
+        input.flex ??= true;
+        input.shipping ??= { mode: "me2", local_pick_up: true };
+        if (!input.pictures?.length && !input.photos_folder) {
+          if (ficha.fotos?.length) input.pictures = ficha.fotos;
+          else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
+          else {
+            const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
+            if (found.length) input.pictures = found;
+          }
+        }
+      }
+      if (!input.description) {
+        return fail(new Error("Provide description (or ficha)."));
+      }
       if (!input.title && !input.family_name) {
         return fail(new Error("Provide title (or family_name)."));
       }
@@ -911,12 +975,21 @@ registerTool(
       if (input.preset && !presetAttrs) {
         return fail(new Error(`Preset "${input.preset}" not found. Existing: ${listPresets().map((p) => p.key).join(", ") || "none"}.`));
       }
-      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
-      if (resolvedPictures.length === 0) {
-        return fail(new Error("Provide photos_folder or pictures (at least one photo)."));
-      }
+      const categoryAttrs = await getCategoryAttributes(input.category_id);
+      const validIds = new Set(categoryAttrs.map((a) => String(a.id)));
+      const fromFicha = ficha
+        ? [
+            ...fichaAttributes(ficha).filter((a) => validIds.has(a.id)),
+            ...mapCaracteristicas(categoryAttrs, ficha.caracteristicas),
+          ]
+        : [];
       const attributes = buildAttributes(
-        [...(presetAttrs ?? []), ...(input.attributes ?? []), ...packageAttributes(input.package)],
+        matchAttributeValues(categoryAttrs, [
+          ...(presetAttrs ?? []),
+          ...fromFicha,
+          ...(input.attributes ?? []),
+          ...packageAttributes(input.package),
+        ]),
         input.seller_sku
       );
       const hasPackage = (attributes ?? []).some((a) => a.id === "SELLER_PACKAGE_WEIGHT");
@@ -927,25 +1000,37 @@ registerTool(
           )
         );
       }
-      const categoryAttrs = await getCategoryAttributes(input.category_id);
-
-      // Check required attributes before sending, so Meli doesn't reject it.
+      // Check attributes before sending, so Meli doesn't reject it.
       const filled = new Set((attributes ?? []).map((a) => a.id));
       for (const v of input.variations ?? []) {
         for (const a of v.attribute_combinations) filled.add(a.id);
         for (const a of v.attributes ?? []) filled.add(a.id);
         if (v.seller_sku) filled.add("SELLER_SKU");
       }
+      // GTIN e o motivo de não ter GTIN se excluem.
+      if (filled.has("GTIN")) filled.add("EMPTY_GTIN_REASON");
       const missing = missingAttributes(categoryAttrs, filled, input.condition);
       const missingRequired = missing.filter((m) => m.required);
       if (missingRequired.length > 0 && !input.allow_missing_required) {
         return fail(
           new Error(
-            `Required attributes missing — nothing was published. Fill these and call again: ${missingRequired
-              .map((m) => `${m.id} (${m.name})`)
-              .join(", ")}`
+            `Nada foi publicado. Faltam características obrigatórias:\n${compactMissing(categoryAttrs, missingRequired).join("\n")}`
           )
         );
+      }
+      const missingOptional = missing.filter((m) => !m.required);
+      if (missingOptional.length > 0 && !input.allow_empty_optional) {
+        return fail(
+          new Error(
+            `Nada foi publicado. Características vazias (preencha pesquisando; value_id '-1' só se não se aplica de verdade; listas aceitam o nome):\n${compactMissing(categoryAttrs, missingOptional).join("\n")}`
+          )
+        );
+      }
+
+      // Fotos só sobem depois de tudo conferido (recusa não gasta upload).
+      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
+      if (resolvedPictures.length === 0) {
+        return fail(new Error("Nada foi publicado: sem fotos. Rode o Buscador de Fotos ou passe pictures/photos_folder."));
       }
 
       // Classic listings use title; User Products accounts use family_name.
@@ -1052,7 +1137,11 @@ registerTool(
         try {
           const q = await checkListingQuality(itemId);
           result.complete = q.complete;
-          if (!q.complete) result.missing = q.problems;
+          if (!q.complete) {
+            result.missing = q.problems;
+            const empty = [...q.missing_required_attributes, ...q.empty_optional_attributes];
+            if (empty.length) result.empty_attributes = empty.map((m) => `${m.id} (${m.name})`);
+          }
           if (q.health !== undefined) result.health = q.health;
         } catch (err) {
           result.quality = `quality check failed: ${(err as Error).message}`;
@@ -2136,6 +2225,180 @@ registerTool(
   }
 );
 
+// ---------------------------------------------------------------------------
+// Fluxo JadyponHidro: ficha do UpSeller -> preparar -> publicar
+// ---------------------------------------------------------------------------
+
+registerTool(
+  "salvar_ficha_produto",
+  {
+    description:
+      "Save the product sheet right after the UpSeller registration (same data typed there + photo files), so the Mercado Livre listing pulls it with ficha=<SKU> without the browser. Only fields sent change. With only sku it shows the saved sheet; with no sku, the latest ones.",
+    inputSchema: { ...fichaInput, sku: fichaInput.sku.optional() },
+  },
+  async (input) => {
+    try {
+      if (!input.sku) return ok({ fichas: listFichas() });
+      const keys = Object.keys(input).filter((k) => k !== "sku" && (input as Record<string, unknown>)[k] !== undefined);
+      if (!keys.length) {
+        const f = loadFicha(input.sku);
+        return f ? ok(f) : fail(new Error(`Sem ficha para o SKU ${input.sku}.`));
+      }
+      const f = saveFicha(input as Ficha);
+      const faltam = ["titulo", "descricao", "gtin", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "custo", "marca"].filter(
+        (k) => (f as Record<string, unknown>)[k] === undefined
+      );
+      const fotos = f.fotos?.length ?? findImagesByName(f.nome_produto ?? f.titulo ?? "").length;
+      return ok({ salvo: f.sku, faltam: faltam.length ? faltam : undefined, fotos_encontradas: fotos });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "calcular_preco",
+  {
+    description:
+      "Selling price from the API (no browser): ML fee for the real logistics, seller shipping above R$ 79, 6% invoice and R$ 3 Flex, so the requested profit is left. Returns price, fee, 'Você recebe', profit and wholesale tiers that still profit. Without lucro: R$ 5 below R$ 60, 10% of price above. With preco: only checks that price.",
+    inputSchema: {
+      custo: z.number().positive().optional().describe("Cost of the whole listing (kit: unit × qty); default: ficha"),
+      category_id: z.string(),
+      listing_type_id: z.string().optional().describe("gold_special (default) | gold_pro"),
+      lucro_reais: z.number().optional(),
+      lucro_percent_custo: z.number().optional(),
+      lucro_percent_venda: z.number().optional(),
+      embalagem: z
+        .object({ height_cm: z.number(), width_cm: z.number(), length_cm: z.number(), weight_g: z.number() })
+        .optional(),
+      ficha: z.string().optional().describe("SKU: takes cost and package from the sheet"),
+      flex: z.boolean().optional().default(true),
+      atacado: z
+        .array(z.object({ min_quantity: z.number().int().min(2), discount_percent: z.number().gt(0).lt(100) }))
+        .optional()
+        .describe("Default 3+ = 5%, 6+ = 8%"),
+      preco: z.number().optional().describe("Check this price instead of computing one"),
+    },
+  },
+  async (i) => {
+    try {
+      const f = i.ficha ? loadFicha(i.ficha) : null;
+      const custo = i.custo ?? f?.custo;
+      if (!custo) return fail(new Error("Informe custo (ou ficha com custo)."));
+      return ok(
+        await calcularPreco({
+          custo,
+          category_id: i.category_id,
+          listing_type_id: i.listing_type_id,
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          embalagem: i.embalagem ?? (f ? fichaPackage(f) : undefined),
+          flex: i.flex,
+          atacado: i.atacado,
+          preco: i.preco,
+        })
+      );
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "preparar_anuncio",
+  {
+    description:
+      "ONE call before create_item (replaces predict_category + get_category + get_category_attributes + get_listing_prices): reads the UpSeller sheet (ficha=SKU), picks the category, shows what the sheet already fills, what is still EMPTY (with allowed values), ML suggestions, photos found and the computed price with wholesale. Then research only the empty ones and call create_item with ficha.",
+    inputSchema: {
+      ficha: z.string().describe("SKU do UpSeller"),
+      category_id: z.string().optional().describe("Force a category"),
+      listing_type_id: z.string().optional().describe("gold_special (default) | gold_pro"),
+      lucro_reais: z.number().optional(),
+      lucro_percent_custo: z.number().optional(),
+      lucro_percent_venda: z.number().optional(),
+    },
+  },
+  async (i) => {
+    try {
+      const f = loadFicha(i.ficha);
+      if (!f) return fail(new Error(`Sem ficha para o SKU ${i.ficha}. Rode a skill do UpSeller (salvar_ficha_produto) antes.`));
+      const title = f.titulo ?? f.nome_produto ?? "";
+      const disc = await meliGet<
+        Array<{ category_id?: string; category_name?: string; attributes?: Array<{ id?: string; value_id?: string; value_name?: string }> }>
+      >(`/sites/${config.siteId}/domain_discovery/search`, { q: title, limit: 3 }).catch(() => []);
+      const preds = Array.isArray(disc) ? disc : [];
+      const categoryId = i.category_id ?? preds[0]?.category_id;
+      if (!categoryId) return fail(new Error("ML não sugeriu categoria; passe category_id."));
+      const [categoryAttrs, settings] = await Promise.all([
+        getCategoryAttributes(categoryId),
+        getCategorySettings(categoryId),
+      ]);
+      const validIds = new Set(categoryAttrs.map((a) => String(a.id)));
+      const preset = listPresets().find((p) => p.category_id === categoryId);
+      const presetAttrs = preset ? getPreset(preset.key)?.attributes ?? [] : [];
+      const sheet = [...fichaAttributes(f).filter((a) => validIds.has(a.id)), ...mapCaracteristicas(categoryAttrs, f.caracteristicas)];
+      const filled = new Set<string>([...presetAttrs, ...sheet].map((a) => a.id));
+      filled.add("SELLER_SKU");
+      if (filled.has("GTIN")) filled.add("EMPTY_GTIN_REASON");
+      const pred = preds.find((p) => p.category_id === categoryId);
+      const sugestoes = (pred?.attributes ?? [])
+        .filter((a) => a.id && !filled.has(a.id) && a.value_name)
+        .map((a) => `${a.id}=${a.value_name}`);
+      const missing = missingAttributes(categoryAttrs, filled, "new");
+      const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop()!);
+      const maxTitle = Number(settings.max_title_length ?? 60);
+      const pkg = fichaPackage(f);
+      let preco: unknown;
+      if (f.custo) {
+        preco = await calcularPreco({
+          custo: f.custo,
+          category_id: categoryId,
+          listing_type_id: i.listing_type_id,
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          embalagem: pkg,
+        }).catch((err) => `erro no cálculo: ${errText(err)}`);
+      }
+      const falta_na_ficha = [
+        !f.descricao && "descricao",
+        !pkg && "peso/medidas",
+        !f.gtin && "gtin",
+        !f.custo && "custo",
+      ].filter(Boolean);
+      return ok({
+        categoria: `${categoryId} ${pred?.category_name ?? ""}`.trim(),
+        outras_categorias: preds.filter((p) => p.category_id !== categoryId).map((p) => `${p.category_id} ${p.category_name}`),
+        titulo: title.length > maxTitle ? `${title} (TEM ${title.length}, máximo ${maxTitle}: encurte)` : title,
+        preset: preset?.key,
+        ja_preenchidas: [...presetAttrs, ...sheet].map((a) => a.id),
+        sugestoes_ml: sugestoes.length ? sugestoes : undefined,
+        vazias: missing.length ? compactMissing(categoryAttrs, missing) : undefined,
+        fotos: fotos.length ? fotos : "NENHUMA (rode o Buscador de Fotos ou passe pictures)",
+        falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : undefined,
+        preco,
+      });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "perguntar_gemini",
+  {
+    description:
+      "Ask Gemini (Google, with Google Search) for product data that a first search did not find: weight, package size, NCM, CEST, material, color, other characteristics, EAN. Ask ALL missing fields in ONE question with exact name, brand and code. Returns only the answer text and source sites (cheap; no browser). An EAN only counts if a source site is shown.",
+    inputSchema: {
+      pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
+    },
+  },
+  async ({ pergunta }) => {
+    try {
+      return ok(await perguntarGemini(pergunta));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
 registerTool(
   "save_category_preset",
   {
@@ -2161,56 +2424,6 @@ registerTool(
         })),
       });
       return ok({ saved: key, attributes: attributes.length });
-    } catch (err) {
-      return fail(err);
-    }
-  }
-);
-
-registerTool(
-  "dados_para_upseller",
-  {
-    description:
-      "Compact rows (sku, title, gtin, brand, weight in g, size in cm, first picture) read from your own listings, ready to pass to gerar_planilha of the upseller-planilha plugin. Avoids researching again what the listing already has. Cost and fiscal data are not in the listing.",
-    inputSchema: { item_ids: z.array(z.string()).min(1).max(20) },
-  },
-  async ({ item_ids }) => {
-    try {
-      const data = await meliGet<Array<{ code: number; body: Record<string, unknown> }>>(
-        `/items?ids=${item_ids.join(",")}&attributes=id,title,attributes,pictures,seller_custom_field`
-      );
-      const num = (v: unknown, unit: "g" | "cm"): number | undefined => {
-        const m = String(v ?? "").replace(",", ".").match(/([\d.]+)\s*(kg|g|mm|cm|m)?/i);
-        if (!m) return undefined;
-        let n = Number(m[1]);
-        const u = (m[2] ?? unit).toLowerCase();
-        if (u === "kg") n *= 1000;
-        if (u === "mm") n /= 10;
-        if (u === "m") n *= 100;
-        return Math.ceil(n);
-      };
-      const rows = data.map((r) => {
-        if (r.code !== 200) return { item_id: r.body?.id, erro: `HTTP ${r.code}` };
-        const b = r.body;
-        const at = new Map(
-          ((b.attributes as Array<Record<string, unknown>>) ?? []).map((a) => [String(a.id), a.value_name])
-        );
-        const pics = (b.pictures as Array<{ secure_url?: string; url?: string }>) ?? [];
-        return {
-          item_id: b.id,
-          sku: at.get("SELLER_SKU") ?? b.seller_custom_field,
-          titulo: b.title,
-          gtin: at.get("GTIN"),
-          marca: at.get("BRAND"),
-          peso_g: num(at.get("SELLER_PACKAGE_WEIGHT"), "g"),
-          peso_fonte: "anuncio_ml",
-          comprimento_cm: num(at.get("SELLER_PACKAGE_LENGTH"), "cm"),
-          largura_cm: num(at.get("SELLER_PACKAGE_WIDTH"), "cm"),
-          altura_cm: num(at.get("SELLER_PACKAGE_HEIGHT"), "cm"),
-          imagem: pics[0]?.secure_url ?? pics[0]?.url,
-        };
-      });
-      return ok({ rows });
     } catch (err) {
       return fail(err);
     }
@@ -2315,38 +2528,6 @@ registerTool(
         .slice(0, limit)
         .map((t) => ({ keyword: t.keyword, url: t.url }));
       return ok({ site: config.siteId, category_id: category_id ?? null, trends });
-    } catch (err) {
-      return fail(err);
-    }
-  }
-);
-
-registerTool(
-  "convert_currency",
-  {
-    description:
-      "Get the current Mercado Livre exchange rate between two currencies (e.g. USD → BRL). Useful for cross-border pricing or comparing prices across Meli sites. Returns the conversion ratio and both currency codes.",
-    inputSchema: {
-      from: z
-        .string()
-        .describe("Source currency ISO code, e.g. 'USD'"),
-      to: z
-        .string()
-        .describe("Target currency ISO code, e.g. 'BRL'"),
-    },
-  },
-  async ({ from, to }) => {
-    try {
-      const data = await meliGet<Record<string, unknown>>(
-        "/currency_conversions/search",
-        { from, to }
-      );
-      return ok({
-        from: data.currency_from ?? from,
-        to: data.currency_to ?? to,
-        ratio: data.ratio,
-        mercado_pago_ratio: data.mercado_pago_ratio ?? null,
-      });
     } catch (err) {
       return fail(err);
     }
@@ -2805,59 +2986,6 @@ registerTool(
 // ---------------------------------------------------------------------------
 // Mercado Shops & Depósitos
 // ---------------------------------------------------------------------------
-
-registerTool(
-  "get_mercado_shop",
-  {
-    description:
-      "Get the seller's Mercado Shop info (id, name, URL, status) if the account has one. Mercado Shops is an optional storefront feature — accounts without a shop get a graceful 'no shop' response instead of a hard error. Use this when the user asks about their store page or wants the shop URL.",
-    inputSchema: {},
-  },
-  async () => {
-    try {
-      const sellerId = await getMyUserId();
-      try {
-        const shop = await meliGet<Record<string, unknown>>(
-          `/users/${sellerId}/shop`
-        );
-        return ok({
-          shop_id: shop.shop_id ?? shop.id,
-          name: shop.name ?? shop.shop_name,
-          url: shop.url ?? shop.permalink,
-          status: shop.status,
-        });
-      } catch (firstErr) {
-        try {
-          const data = await meliGet<{
-            results?: Array<Record<string, unknown>>;
-          }>("/shops/search", { seller_id: sellerId });
-          const shop = (data.results ?? [])[0];
-          if (!shop) {
-            return ok({
-              shop: null,
-              message: "This account does not have a Mercado Shop.",
-            });
-          }
-          return ok({
-            shop_id: shop.shop_id ?? shop.id,
-            name: shop.name ?? shop.shop_name,
-            url: shop.url ?? shop.permalink,
-            status: shop.status,
-          });
-        } catch {
-          return ok({
-            shop: null,
-            message: `This account does not appear to have a Mercado Shop (${
-              firstErr instanceof Error ? firstErr.message : String(firstErr)
-            }).`,
-          });
-        }
-      }
-    } catch (err) {
-      return fail(err);
-    }
-  }
-);
 
 registerTool(
   "get_warehouses",

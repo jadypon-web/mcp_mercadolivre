@@ -21,6 +21,8 @@ interface RequestOptions {
   formData?: FormData;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 async function request<T>(
   method: string,
   path: string,
@@ -49,7 +51,27 @@ async function request<T>(
     body = opts.body !== undefined ? JSON.stringify(opts.body) : undefined;
   }
 
-  const res = await fetch(url, { method, headers, body });
+  // Mercado Livre às vezes responde 429 (muitas requisições) ou 5xx
+  // (instabilidade). Espera um pouco e tenta de novo (até 3 vezes) em vez de
+  // devolver erro e fazer o Claude refazer tudo. POST de criação só é
+  // repetido em 429, que garante que nada foi criado.
+  const safeToRepeat = method === "GET" || method === "PUT" || method === "DELETE";
+  let res: Response | undefined;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetch(url, { method, headers, body });
+    } catch (err) {
+      if (attempt < 3 && safeToRepeat) {
+        await sleep(1000 * 2 ** attempt);
+        continue;
+      }
+      throw err;
+    }
+    const retryable = res.status === 429 || (res.status >= 500 && safeToRepeat);
+    if (!retryable || attempt >= 3) break;
+    const wait = Number(res.headers.get("retry-after")) * 1000 || 1000 * 2 ** attempt;
+    await sleep(Math.min(wait, 10_000));
+  }
 
   if (res.status === 401 && !retried) {
     await refreshTokens();

@@ -427,21 +427,6 @@ Termos de busca em alta no marketplace (site inteiro ou por categoria).
 
 - **Endpoint:** `GET /trends/{site}` ou `GET /trends/{site}/{category_id}`
 
-### convert_currency — leitura
-
-Taxa de câmbio atual entre duas moedas.
-
-| Parâmetro | Tipo | Obrigatório | Padrão | Descrição |
-|---|---|---|---|---|
-| `from` | string | sim | — | Moeda de origem, ex. "USD" |
-| `to` | string | sim | — | Moeda de destino, ex. "BRL" |
-
-- **Endpoint:** `GET /currency_conversions/search?from=...&to=...`
-
----
-
-## Categorias
-
 ### get_site_categories — leitura
 
 Categorias de primeiro nível do site. Sem parâmetros.
@@ -551,13 +536,6 @@ Estoque armazenado nos centros de fulfillment do Mercado Livre.
 ---
 
 ## Mercado Shops & Depósitos
-
-### get_mercado_shop — leitura
-
-Informações da Mercado Shop do vendedor, se a conta tiver uma. Sem parâmetros.
-
-- **Endpoints:** `GET /users/{me}/shop` (fallback: `GET /shops/search?seller_id={me}`)
-- **Notas:** contas sem loja recebem resposta graciosa `{shop: null, message: ...}` em vez de erro.
 
 ### get_warehouses — leitura
 
