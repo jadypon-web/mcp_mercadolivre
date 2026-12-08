@@ -16,10 +16,11 @@ function apiKey(): string {
 function models(): string[] {
   const env = (process.env.GEMINI_MODELS ?? "").trim();
   if (env && !env.startsWith("${")) return env.split(",").map((m) => m.trim()).filter(Boolean);
-  return ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
+  return ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"];
 }
 
 export interface GeminiAnswer {
+  aviso?: string;
   modelo: string;
   resposta: string;
   fontes: Array<{ site: string; link?: string }>;
@@ -77,16 +78,27 @@ export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
     "Nunca invente código de barras (EAN/GTIN).\n\n" +
     pergunta;
   const errors: string[] = [];
-  for (const m of models()) {
-    try {
-      return await call(m, prompt, true);
-    } catch (err) {
-      const e = err as Error & { status?: number };
-      errors.push(`${m}: ${e.message}`);
-      // chave errada: não adianta tentar outro modelo
-      if (e.status === 400 && /api key/i.test(e.message)) break;
-      if (e.status === 401 || e.status === 403) break;
+  const dead = new Set<string>(); // modelo que não existe para esta chave
+  // 1º com pesquisa no Google; no plano grátis o Google pode recusar a
+  // pesquisa (429/403), então 2º sem pesquisa (só o que o Gemini já sabe).
+  for (const search of [true, false]) {
+    for (const m of models()) {
+      if (dead.has(m)) continue;
+      try {
+        const r = await call(m, search ? prompt : prompt + "\n\n(Sem pesquisa na internet: responda só o que você sabe com segurança e diga 'não sei' no resto. Não dê EAN.)", search);
+        if (!r.resposta) throw new Error("resposta vazia");
+        return search
+          ? r
+          : { ...r, aviso: "Sem pesquisa no Google (plano grátis): use como estimativa; EAN daqui NÃO vale." };
+      } catch (err) {
+        const e = err as Error & { status?: number };
+        errors.push(`${m}${search ? "+google" : ""}: ${e.message.slice(0, 90)}`);
+        if (e.status === 404) dead.add(m);
+        // chave errada: não adianta tentar outro modelo
+        if (e.status === 400 && /api key/i.test(e.message)) throw new Error(`Chave do Gemini inválida. ${e.message}`);
+        if (e.status === 401) throw new Error(`Chave do Gemini recusada. ${e.message}`);
+      }
     }
   }
-  throw new Error(`Gemini não respondeu com pesquisa no Google. ${errors.join(" | ")}`);
+  throw new Error(`Gemini não respondeu. ${errors.join(" | ")}`);
 }
