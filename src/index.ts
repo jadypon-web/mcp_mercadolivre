@@ -30,6 +30,7 @@ import { resolvePictureRefs, findPhotosDir } from "./photos.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { problemasTitulo, dadosParaTitulo } from "./titulo.js";
+import { conferePrejuizo, contatoNoTexto, produtoProibido } from "./travas.js";
 import { perguntarGemini } from "./gemini.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
@@ -929,6 +930,10 @@ registerTool(
         .optional()
         .default(false)
         .describe("Publish even with optional attributes empty (avoid)"),
+      liberado_pelo_khalil: z
+        .boolean()
+        .optional()
+        .describe("Only if Khalil explicitly asked: publish a forbidden brand/product, a duplicate SKU, or a price below cost"),
       titulo_conferido: z
         .boolean()
         .optional()
@@ -1025,6 +1030,56 @@ registerTool(
             `Nada foi publicado. Características vazias (preencha pesquisando; value_id '-1' só se não se aplica de verdade; listas aceitam o nome):\n${compactMissing(categoryAttrs, missingOptional).join("\n")}`
           )
         );
+      }
+
+      // Travas antes de publicar (nada sobe se alguma falhar).
+      if (!input.liberado_pelo_khalil) {
+        const tituloTxt = input.title ?? input.family_name ?? "";
+        const proibido = produtoProibido(tituloTxt, ficha?.marca);
+        if (proibido) return fail(new Error(`Nada foi publicado: a JadyponHidro não anuncia ${proibido}.`));
+        const contato = contatoNoTexto(`${tituloTxt}\n${input.description}`);
+        if (contato.length) {
+          return fail(new Error(`Nada foi publicado: título/descrição com ${contato.join(", ")} (o ML pausa o anúncio). Tire e mande de novo.`));
+        }
+        if (input.seller_sku) {
+          const userId = await getMyUserId();
+          const dup = await meliGet<{ results?: string[] }>(`/users/${userId}/items/search`, {
+            seller_sku: input.seller_sku,
+          }).catch(() => ({ results: [] as string[] }));
+          const ids = (dup.results ?? []).slice(0, 20);
+          if (ids.length) {
+            type B = { id?: string; status?: string; seller_custom_field?: string; attributes?: Array<{ id?: string; value_name?: string }> };
+            const multi = await meliGet<Array<{ body?: B }>>("/items", {
+              ids: ids.join(","),
+              attributes: "id,status,seller_custom_field,attributes",
+            }).catch(() => []);
+            // Confere o SKU de cada um (se a busca ignorar o filtro, não trava tudo).
+            const mesmoSku = (b: B) =>
+              b.seller_custom_field === input.seller_sku ||
+              (b.attributes ?? []).some((a) => a.id === "SELLER_SKU" && a.value_name === input.seller_sku);
+            const vivos = (Array.isArray(multi) ? multi : [])
+              .map((m) => m.body)
+              .filter((b) => b && mesmoSku(b) && (b.status === "active" || b.status === "paused" || b.status === "under_review"));
+            if (vivos.length) {
+              return fail(
+                new Error(
+                  `Nada foi publicado: o SKU ${input.seller_sku} já tem anúncio (${vivos.map((b) => `${b!.id} ${b!.status}`).join(", ")}). Anúncio repetido o ML pune; não publique de novo (se foi uma tentativa que pareceu falhar, ela publicou).`
+                )
+              );
+            }
+          }
+        }
+        if (ficha?.custo && !input.variations?.length) {
+          const prej = await conferePrejuizo({
+            custo: ficha.custo,
+            category_id: input.category_id,
+            listing_type_id: input.listing_type_id,
+            embalagem: input.package,
+            preco: input.price,
+            atacado: input.wholesale,
+          });
+          if (prej.length) return fail(new Error(`Nada foi publicado: ${prej.join("; ")}. Use o preço do preparar_anuncio/calcular_preco.`));
+        }
       }
 
       // Fotos só sobem depois de tudo conferido (recusa não gasta upload).
@@ -1236,6 +1291,10 @@ registerTool(
         .string()
         .optional()
         ,
+      liberado_pelo_khalil: z
+        .boolean()
+        .optional()
+        .describe("Only if Khalil explicitly asked for a price/wholesale below cost"),
       check_quality: z
         .boolean()
         .optional()
@@ -1263,6 +1322,27 @@ registerTool(
     try {
       const current = await meliGet<Record<string, unknown>>(`/items/${item_id}`);
       const isUP = isUserProductItem(current);
+
+      // Travas: contato/link no texto e preço ou atacado abaixo do custo.
+      const contato = contatoNoTexto(`${input.title ?? input.family_name ?? ""}\n${input.description ?? ""}`);
+      if (contato.length) {
+        return fail(new Error(`Nada foi alterado: título/descrição com ${contato.join(", ")} (o ML pausa o anúncio).`));
+      }
+      if ((input.price !== undefined || input.wholesale?.length) && !input.liberado_pelo_khalil) {
+        const sku = ((current.attributes ?? []) as Array<{ id?: string; value_name?: string }>).find((a) => a.id === "SELLER_SKU")?.value_name;
+        const f = sku ? loadFicha(sku) : null;
+        if (f?.custo) {
+          const prej = await conferePrejuizo({
+            custo: f.custo,
+            category_id: String(current.category_id),
+            listing_type_id: String(current.listing_type_id ?? "gold_special"),
+            embalagem: fichaPackage(f),
+            preco: input.price ?? Number(current.price),
+            atacado: input.wholesale,
+          });
+          if (prej.length) return fail(new Error(`Nada foi alterado: ${prej.join("; ")}.`));
+        }
+      }
 
       // 1) Fields that go in PUT /items/{id}
       const body: Record<string, unknown> = {};
@@ -1411,6 +1491,22 @@ registerTool(
   },
   async ({ item_id, tiers }) => {
     try {
+      if (tiers.length) {
+        const cur = await meliGet<Record<string, unknown>>(`/items/${item_id}`);
+        const sku = ((cur.attributes ?? []) as Array<{ id?: string; value_name?: string }>).find((a) => a.id === "SELLER_SKU")?.value_name;
+        const f = sku ? loadFicha(sku) : null;
+        if (f?.custo) {
+          const prej = await conferePrejuizo({
+            custo: f.custo,
+            category_id: String(cur.category_id),
+            listing_type_id: String(cur.listing_type_id ?? "gold_special"),
+            embalagem: fichaPackage(f),
+            preco: Number(cur.price),
+            atacado: tiers,
+          });
+          if (prej.length) return fail(new Error(`Nada foi alterado: ${prej.join("; ")}. Tire essa faixa em vez de vender no prejuízo.`));
+        }
+      }
       return ok({ item_id, ...(await setWholesalePrices(item_id, tiers)) });
     } catch (err) {
       return fail(err);
@@ -2269,9 +2365,13 @@ registerTool(
       );
       const fotos = f.fotos?.length ?? 0;
       const tp = f.titulo ? problemasTitulo(f.titulo, { dados: dadosParaTitulo(f.caracteristicas) }) : [];
+      const contato = contatoNoTexto(`${f.titulo ?? ""}\n${f.descricao ?? ""}`);
+      if (contato.length) tp.push(`título/descrição com ${contato.join(", ")}: o ML pausa, tire`);
+      const proibido = produtoProibido(f.titulo ?? "", f.marca);
+      if (proibido) tp.push(`a JadyponHidro não anuncia ${proibido}`);
       return ok({
         salvo: f.sku,
-        titulo_problemas: tp.length ? tp.concat("corrija o título aqui ANTES de digitar no UpSeller") : undefined,
+        titulo_problemas: tp.length ? tp.concat("corrija aqui ANTES de digitar no UpSeller") : undefined,
         faltam: faltam.length ? faltam : undefined,
         fotos_na_ficha: fotos || "NENHUMA: salve em fotos só as conferidas no Buscador",
       });

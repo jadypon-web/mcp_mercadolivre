@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
+import { eanValido } from "./travas.js";
 
 // Ficha do produto: o que a skill do UpSeller pesquisou e cadastrou (SKU,
 // título, EAN, peso, medidas, custo, descrição, fotos...). Fica guardada no
@@ -15,7 +16,11 @@ export const fichaInput = {
   descricao: z.string().optional().describe("Descrição em texto puro"),
   marca: z.string().optional(),
   modelo: z.string().optional(),
-  gtin: z.string().regex(/^(\d{8}|\d{12}|\d{13}|\d{14})$/, "EAN com 8, 12, 13 ou 14 dígitos").optional(),
+  gtin: z
+    .string()
+    .regex(/^(\d{8}|\d{12}|\d{13}|\d{14})$/, "EAN com 8, 12, 13 ou 14 dígitos")
+    .refine(eanValido, "EAN com dígito verificador errado: número digitado/copiado errado ou inventado. Pesquise o EAN certo.")
+    .optional(),
   gtin_fonte: z.string().optional().describe("Onde o EAN foi achado"),
   peso_g: z.number().positive().optional().describe("Peso embalado, gramas"),
   comprimento_cm: z.number().positive().optional(),

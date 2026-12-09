@@ -1,7 +1,7 @@
 {
   "name": "mercadolivre",
   "displayName": "Mercado Livre (JadyponHidro)",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "Skills do Mercado Livre (JadyponHidro): fluxo fotos → UpSeller (ficha do SKU) → anúncio pela API, com preço calculado, características completas e conferência de atacado. As ferramentas vêm da extensão Mercado Livre (JadyponHidro) 2.0.",
   "author": {
     "name": "JadyponHidro"
