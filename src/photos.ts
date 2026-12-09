@@ -188,7 +188,18 @@ export async function resolvePictureRefs(
   }
 
   for (const ref of refs ?? []) {
-    if (URL_RE.test(ref) || PICTURE_ID_RE.test(ref) || !IMAGE_EXT.has(path.extname(ref).toLowerCase())) {
+    if (URL_RE.test(ref)) {
+      // Imagem da internet não vai direto para anúncio: pode não ser o produto.
+      // Só foto do próprio ML (mlstatic) ou arquivo baixado e conferido pelo Buscador.
+      if (!/^https?:\/\/[^/]*mlstatic\.com\//i.test(ref)) {
+        throw new Error(
+          `Foto da internet recusada (${ref.slice(0, 80)}): baixe pelo Buscador de Fotos (urls_imagem), confira a imagem que ele mostra e use o arquivo.`
+        );
+      }
+      order.push(ref);
+      continue;
+    }
+    if (PICTURE_ID_RE.test(ref) || !IMAGE_EXT.has(path.extname(ref).toLowerCase())) {
       order.push(ref);
       continue;
     }
@@ -203,36 +214,4 @@ export async function resolvePictureRefs(
   let i = 0;
   for (const item of order) out.push(typeof item === "string" ? item : ids[i++]);
   return out;
-}
-
-// Fotos salvas pelo Buscador de Fotos com o nome do produto: acha todas as
-// imagens cujo nome tem todas as palavras do produto (sem acento, sem
-// maiúsculas), em qualquer subpasta de "Fotos d produtos".
-export function findImagesByName(query: string, max = 10): string[] {
-  const root = findPhotosDir();
-  if (!root) return [];
-  const words = norm(query)
-    .replace(/[^a-z0-9]+/g, " ")
-    .split(" ")
-    .filter((w) => w.length >= 2);
-  if (!words.length) return [];
-  const found: string[] = [];
-  const queue: Array<{ dir: string; depth: number }> = [{ dir: root, depth: 0 }];
-  while (queue.length > 0) {
-    const { dir, depth } = queue.shift()!;
-    for (const e of listDir(dir)) {
-      const full = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        if (depth < 4) queue.push({ dir: full, depth: depth + 1 });
-        continue;
-      }
-      if (!IMAGE_EXT.has(path.extname(e.name).toLowerCase())) continue;
-      const n = norm(path.parse(e.name).name).replace(/[^a-z0-9]+/g, " ");
-      const compact = n.replace(/ /g, "");
-      if (words.every((w) => n.includes(w) || compact.includes(w))) found.push(full);
-    }
-  }
-  return found
-    .sort((a, b) => path.basename(a).localeCompare(path.basename(b), "pt-BR", { numeric: true }))
-    .slice(0, max);
 }

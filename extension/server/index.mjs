@@ -14257,13 +14257,13 @@ function _array(Class2, element, params) {
   });
 }
 function _custom(Class2, fn, _params) {
-  const norm2 = normalizeParams(_params);
-  norm2.abort ?? (norm2.abort = true);
+  const norm4 = normalizeParams(_params);
+  norm4.abort ?? (norm4.abort = true);
   const schema = new Class2({
     type: "custom",
     check: "custom",
     fn,
-    ...norm2
+    ...norm4
   });
   return schema;
 }
@@ -22227,7 +22227,16 @@ async function resolvePictureRefs(refs, folder) {
     for (const f of imgs) order.push({ file: f });
   }
   for (const ref of refs ?? []) {
-    if (URL_RE2.test(ref) || PICTURE_ID_RE.test(ref) || !IMAGE_EXT.has(path4.extname(ref).toLowerCase())) {
+    if (URL_RE2.test(ref)) {
+      if (!/^https?:\/\/[^/]*mlstatic\.com\//i.test(ref)) {
+        throw new Error(
+          `Foto da internet recusada (${ref.slice(0, 80)}): baixe pelo Buscador de Fotos (urls_imagem), confira a imagem que ele mostra e use o arquivo.`
+        );
+      }
+      order.push(ref);
+      continue;
+    }
+    if (PICTURE_ID_RE.test(ref) || !IMAGE_EXT.has(path4.extname(ref).toLowerCase())) {
       order.push(ref);
       continue;
     }
@@ -22242,113 +22251,11 @@ async function resolvePictureRefs(refs, folder) {
   for (const item of order) out.push(typeof item === "string" ? item : ids[i++]);
   return out;
 }
-function findImagesByName(query, max = 10) {
-  const root = findPhotosDir();
-  if (!root) return [];
-  const words = norm(query).replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length >= 2);
-  if (!words.length) return [];
-  const found = [];
-  const queue = [{ dir: root, depth: 0 }];
-  while (queue.length > 0) {
-    const { dir: dir2, depth } = queue.shift();
-    for (const e of listDir(dir2)) {
-      const full = path4.join(dir2, e.name);
-      if (e.isDirectory()) {
-        if (depth < 4) queue.push({ dir: full, depth: depth + 1 });
-        continue;
-      }
-      if (!IMAGE_EXT.has(path4.extname(e.name).toLowerCase())) continue;
-      const n = norm(path4.parse(e.name).name).replace(/[^a-z0-9]+/g, " ");
-      const compact = n.replace(/ /g, "");
-      if (words.every((w) => n.includes(w) || compact.includes(w))) found.push(full);
-    }
-  }
-  return found.sort((a, b) => path4.basename(a).localeCompare(path4.basename(b), "pt-BR", { numeric: true })).slice(0, max);
-}
 
 // src/ficha.ts
 import fs5 from "node:fs";
 import os3 from "node:os";
 import path5 from "node:path";
-var fichaInput = {
-  sku: external_exports.string().regex(/^\d+$/, "SKU s\xF3 com n\xFAmeros").describe("SKU do UpSeller (s\xF3 n\xFAmeros)"),
-  titulo: external_exports.string().max(120).optional().describe("T\xEDtulo de venda (o mesmo do UpSeller)"),
-  nome_produto: external_exports.string().optional().describe("Nome usado no Buscador de Fotos (acha as fotos pelo nome)"),
-  descricao: external_exports.string().optional().describe("Descri\xE7\xE3o em texto puro"),
-  marca: external_exports.string().optional(),
-  modelo: external_exports.string().optional(),
-  gtin: external_exports.string().regex(/^(\d{8}|\d{12}|\d{13}|\d{14})$/, "EAN com 8, 12, 13 ou 14 d\xEDgitos").optional(),
-  gtin_fonte: external_exports.string().optional().describe("Onde o EAN foi achado"),
-  peso_g: external_exports.number().positive().optional().describe("Peso embalado, gramas"),
-  comprimento_cm: external_exports.number().positive().optional(),
-  largura_cm: external_exports.number().positive().optional(),
-  altura_cm: external_exports.number().positive().optional(),
-  custo: external_exports.number().positive().optional().describe("Custo do an\xFAncio inteiro (kit: unit\xE1rio \xD7 quantidade)"),
-  quantidade_kit: external_exports.number().int().min(1).optional().describe("Unidades no kit/caixa (1 = avulso)"),
-  fornecedor: external_exports.string().optional(),
-  codigo_fornecedor: external_exports.string().optional(),
-  ncm: external_exports.string().optional(),
-  cest: external_exports.string().optional(),
-  fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
-  pasta_fotos: external_exports.string().optional().describe("Subpasta de Fotos d produtos"),
-  caracteristicas: external_exports.record(external_exports.string()).optional().describe("Outros dados confirmados, ex.: {Material:'A\xE7o carbono', Cor:'Preto', Comprimento:'30 cm'}"),
-  estimados: external_exports.array(external_exports.string()).optional().describe("Campos que vieram de estimativa ou produto parecido")
-};
-var fichaSchema = external_exports.object(fichaInput);
-function dir() {
-  const d = path5.join(os3.homedir(), ".mcp-mercadolivre", "fichas");
-  fs5.mkdirSync(d, { recursive: true });
-  return d;
-}
-function loadFicha(sku) {
-  try {
-    return JSON.parse(fs5.readFileSync(path5.join(dir(), `${sku.trim()}.json`), "utf8"));
-  } catch {
-    return null;
-  }
-}
-function saveFicha(data) {
-  const current = loadFicha(data.sku) ?? { sku: data.sku };
-  const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== void 0));
-  const merged = {
-    ...current,
-    ...clean,
-    caracteristicas: { ...current.caracteristicas ?? {}, ...data.caracteristicas ?? {} },
-    atualizado: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  fs5.writeFileSync(path5.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
-  return merged;
-}
-function listFichas(limit = 10) {
-  return fs5.readdirSync(dir()).filter((f) => f.endsWith(".json")).map((f) => {
-    const full = path5.join(dir(), f);
-    try {
-      const j = JSON.parse(fs5.readFileSync(full, "utf8"));
-      return { sku: j.sku, titulo: j.titulo, atualizado: j.atualizado };
-    } catch {
-      return { sku: f.replace(/\.json$/, "") };
-    }
-  }).sort((a, b) => String(b.atualizado ?? "").localeCompare(String(a.atualizado ?? ""))).slice(0, limit);
-}
-function fichaPackage(f) {
-  if (!f.peso_g || !f.comprimento_cm || !f.largura_cm || !f.altura_cm) return void 0;
-  return {
-    height_cm: f.altura_cm,
-    width_cm: f.largura_cm,
-    length_cm: f.comprimento_cm,
-    weight_g: f.peso_g
-  };
-}
-function fichaAttributes(f) {
-  const out = [];
-  if (f.marca) out.push({ id: "BRAND", value_name: f.marca });
-  if (f.modelo) out.push({ id: "MODEL", value_name: f.modelo });
-  if (f.gtin) out.push({ id: "GTIN", value_name: f.gtin });
-  if (f.quantidade_kit && f.quantidade_kit > 1) {
-    out.push({ id: "UNITS_PER_PACK", value_name: String(f.quantidade_kit) });
-  }
-  return out;
-}
 
 // src/pricing.ts
 var NF = Number(process.env.ML_NF_PERCENT ?? 6) / 100;
@@ -22532,6 +22439,178 @@ async function calcularPreco(input) {
     atacado_removido: removidas.length ? removidas : void 0,
     obs: input.embalagem || input.frete_vendedor !== void 0 ? void 0 : "Sem embalagem: custo de envio n\xE3o calculado"
   };
+}
+
+// src/travas.ts
+async function conferePrejuizo(o) {
+  const problemas = [];
+  const precos = [["pre\xE7o", o.preco]];
+  for (const t of o.atacado ?? []) {
+    const p = t.price ?? (t.discount_percent !== void 0 ? Math.floor(o.preco * (1 - t.discount_percent / 100) * 100) / 100 : o.preco);
+    precos.push([`atacado ${t.min_quantity}+`, p]);
+  }
+  for (const [nome, p] of precos) {
+    const r = await calcularPreco({
+      custo: o.custo,
+      category_id: o.category_id,
+      listing_type_id: o.listing_type_id,
+      embalagem: o.embalagem,
+      preco: p,
+      atacado: []
+    });
+    if (r.lucro < 0) problemas.push(`${nome} R$ ${p.toFixed(2)} d\xE1 PREJU\xCDZO de R$ ${(-r.lucro).toFixed(2)} (custo R$ ${o.custo.toFixed(2)})`);
+  }
+  return problemas;
+}
+var CONTATO = [
+  [/https?:\/\/|www\.|\b[\w-]+\.(com|net|org)(\.br)?\b/i, "link/site"],
+  [/[\w.+-]+@[\w-]+\.[\w.]+/, "e-mail"],
+  [/\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/, "telefone"],
+  [/whats\s?app|\bzap\b|telegram|instagram|me liga|ligue/i, "contato fora do ML"]
+];
+function contatoNoTexto(texto) {
+  return CONTATO.filter(([re]) => re.test(texto)).map(([, nome]) => nome);
+}
+var norm2 = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function produtoProibido(titulo, marca) {
+  const t = norm2(`${titulo} ${marca ?? ""}`);
+  if (/\btigre\b/.test(t)) return "marca Tigre";
+  if (/caixa d.?agua|\btanque\b|\bcisterna\b/.test(t)) return "caixa d'\xE1gua/tanque";
+  return null;
+}
+function eanValido(g) {
+  if (!/^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(g)) return false;
+  const d = g.split("").map(Number);
+  const check2 = d.pop();
+  const soma = d.reverse().reduce((s, n, i) => s + n * (i % 2 === 0 ? 3 : 1), 0);
+  return (10 - soma % 10) % 10 === check2;
+}
+
+// src/ficha.ts
+var fichaInput = {
+  sku: external_exports.string().regex(/^\d+$/, "SKU s\xF3 com n\xFAmeros").describe("SKU do UpSeller (s\xF3 n\xFAmeros)"),
+  titulo: external_exports.string().max(120).optional().describe("T\xEDtulo de venda (o mesmo do UpSeller)"),
+  nome_produto: external_exports.string().optional().describe("Nome usado no Buscador de Fotos (acha as fotos pelo nome)"),
+  descricao: external_exports.string().optional().describe("Descri\xE7\xE3o em texto puro"),
+  marca: external_exports.string().optional(),
+  modelo: external_exports.string().optional(),
+  gtin: external_exports.string().regex(/^(\d{8}|\d{12}|\d{13}|\d{14})$/, "EAN com 8, 12, 13 ou 14 d\xEDgitos").refine(eanValido, "EAN com d\xEDgito verificador errado: n\xFAmero digitado/copiado errado ou inventado. Pesquise o EAN certo.").optional(),
+  gtin_fonte: external_exports.string().optional().describe("Onde o EAN foi achado"),
+  peso_g: external_exports.number().positive().optional().describe("Peso embalado, gramas"),
+  comprimento_cm: external_exports.number().positive().optional(),
+  largura_cm: external_exports.number().positive().optional(),
+  altura_cm: external_exports.number().positive().optional(),
+  custo: external_exports.number().positive().optional().describe("Custo do an\xFAncio inteiro (kit: unit\xE1rio \xD7 quantidade)"),
+  quantidade_kit: external_exports.number().int().min(1).optional().describe("Unidades no kit/caixa (1 = avulso)"),
+  fornecedor: external_exports.string().optional(),
+  codigo_fornecedor: external_exports.string().optional(),
+  ncm: external_exports.string().optional(),
+  cest: external_exports.string().optional(),
+  fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
+  pasta_fotos: external_exports.string().optional().describe("Subpasta de Fotos d produtos"),
+  caracteristicas: external_exports.record(external_exports.string()).optional().describe("Outros dados confirmados, ex.: {Material:'A\xE7o carbono', Cor:'Preto', Comprimento:'30 cm'}"),
+  estimados: external_exports.array(external_exports.string()).optional().describe("Campos que vieram de estimativa ou produto parecido")
+};
+var fichaSchema = external_exports.object(fichaInput);
+function dir() {
+  const d = path5.join(os3.homedir(), ".mcp-mercadolivre", "fichas");
+  fs5.mkdirSync(d, { recursive: true });
+  return d;
+}
+function loadFicha(sku) {
+  try {
+    return JSON.parse(fs5.readFileSync(path5.join(dir(), `${sku.trim()}.json`), "utf8"));
+  } catch {
+    return null;
+  }
+}
+function saveFicha(data) {
+  const current = loadFicha(data.sku) ?? { sku: data.sku };
+  const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== void 0));
+  const merged = {
+    ...current,
+    ...clean,
+    caracteristicas: { ...current.caracteristicas ?? {}, ...data.caracteristicas ?? {} },
+    atualizado: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  fs5.writeFileSync(path5.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
+  return merged;
+}
+function listFichas(limit = 10) {
+  return fs5.readdirSync(dir()).filter((f) => f.endsWith(".json")).map((f) => {
+    const full = path5.join(dir(), f);
+    try {
+      const j = JSON.parse(fs5.readFileSync(full, "utf8"));
+      return { sku: j.sku, titulo: j.titulo, atualizado: j.atualizado };
+    } catch {
+      return { sku: f.replace(/\.json$/, "") };
+    }
+  }).sort((a, b) => String(b.atualizado ?? "").localeCompare(String(a.atualizado ?? ""))).slice(0, limit);
+}
+function fichaPackage(f) {
+  if (!f.peso_g || !f.comprimento_cm || !f.largura_cm || !f.altura_cm) return void 0;
+  return {
+    height_cm: f.altura_cm,
+    width_cm: f.largura_cm,
+    length_cm: f.comprimento_cm,
+    weight_g: f.peso_g
+  };
+}
+function fichaAttributes(f) {
+  const out = [];
+  if (f.marca) out.push({ id: "BRAND", value_name: f.marca });
+  if (f.modelo) out.push({ id: "MODEL", value_name: f.modelo });
+  if (f.gtin) out.push({ id: "GTIN", value_name: f.gtin });
+  if (f.quantidade_kit && f.quantidade_kit > 1) {
+    out.push({ id: "UNITS_PER_PACK", value_name: String(f.quantidade_kit) });
+  }
+  return out;
+}
+
+// src/titulo.ts
+var CONECTIVOS = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "para", "com", "e", "em", "a", "o", "p", "c", "x"]);
+function norm3(s) {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+function cargaConfirmada(num, dados) {
+  return dados.some(
+    ([k, v]) => /carga|capacidade|peso max|suporta|max_weight|load|capacity|ruptura/.test(norm3(k)) && new RegExp(`(^|\\D)${num}\\s*(kg|quilo)`).test(norm3(v).replace(/\./g, ""))
+  );
+}
+function problemasTitulo(titulo, opts = {}) {
+  const out = [];
+  const t = titulo.trim();
+  const max = opts.max ?? 60;
+  if (t.length > max) out.push(`tem ${t.length} caracteres, m\xE1ximo ${max}: encurte mantendo as palavras de busca`);
+  const palavras = t.split(/\s+/).map((w) => norm3(w).replace(/[^a-z0-9/]/g, "")).filter(Boolean);
+  const vistas = /* @__PURE__ */ new Set();
+  const repetidas = /* @__PURE__ */ new Set();
+  for (const w of palavras) {
+    if (CONECTIVOS.has(w) || /^\d/.test(w)) continue;
+    if (vistas.has(w)) repetidas.add(w);
+    vistas.add(w);
+  }
+  if (repetidas.size) out.push(`palavra repetida: ${[...repetidas].join(", ")} (tire a repeti\xE7\xE3o)`);
+  for (const m of t.matchAll(/(\d+(?:[.,]\d+)?)\s*(kgf?|quilos?)\b/gi)) {
+    const num = m[1].replace(/[.,]\d+$/, "");
+    if (/kgf/i.test(m[2]) || !cargaConfirmada(num, opts.dados ?? [])) {
+      out.push(
+        `"${m[0]}" parece peso; s\xF3 fica se for capacidade de carga confirmada (caracter\xEDstica "Peso m\xE1ximo suportado: ${num} kg"); torque e outras medidas t\xE9cnicas n\xE3o entram no t\xEDtulo`
+      );
+    }
+  }
+  for (const m of t.matchAll(/\b\d+(?:[.,]\d+)?\s*x\s*\d+(?:[.,]\d+)?\s*m\b/gi)) {
+    out.push(`"${m[0]}" \xE9 amb\xEDguo: escreva como o cliente busca (ex.: "2 Pol 6m")`);
+  }
+  const letras = t.replace(/[^A-Za-zÀ-ÿ]/g, "");
+  if (letras.length > 10 && letras === letras.toUpperCase()) out.push("tudo em mai\xFAsculas: use Inicial Mai\xFAscula");
+  return out;
+}
+function dadosParaTitulo(caracteristicas, attributes) {
+  return [
+    ...Object.entries(caracteristicas ?? {}),
+    ...(attributes ?? []).filter((a) => a.value_name).map((a) => [a.id, String(a.value_name)])
+  ];
 }
 
 // src/gemini.ts
@@ -22987,7 +23066,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.2"
+  version: "2.0.4"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -23513,6 +23592,8 @@ registerTool(
       tags: external_exports.array(external_exports.string()).optional(),
       allow_missing_required: external_exports.boolean().optional().default(false).describe("Send even with required attributes missing"),
       allow_empty_optional: external_exports.boolean().optional().default(false).describe("Publish even with optional attributes empty (avoid)"),
+      liberado_pelo_khalil: external_exports.boolean().optional().describe("Only if Khalil explicitly asked: publish a forbidden brand/product, a duplicate SKU, or a price below cost"),
+      titulo_conferido: external_exports.boolean().optional().describe("Only if the title warning is a false alarm (e.g. confirmed load capacity)"),
       check_quality: external_exports.boolean().optional().default(true)
     }
   },
@@ -23533,14 +23614,7 @@ registerTool(
         input.warranty_time ??= "3 meses";
         input.flex ??= true;
         input.shipping ??= { mode: "me2", local_pick_up: true };
-        if (!input.pictures?.length && !input.photos_folder) {
-          if (ficha.fotos?.length) input.pictures = ficha.fotos;
-          else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
-          else {
-            const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
-            if (found.length) input.pictures = found;
-          }
-        }
+        if (!input.pictures?.length && !input.photos_folder && ficha.fotos?.length) input.pictures = ficha.fotos;
       }
       if (!input.description) {
         return fail(new Error("Provide description (or ficha)."));
@@ -23604,9 +23678,52 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
           )
         );
       }
+      if (!input.liberado_pelo_khalil) {
+        const tituloTxt = input.title ?? input.family_name ?? "";
+        const proibido = produtoProibido(tituloTxt, ficha?.marca);
+        if (proibido) return fail(new Error(`Nada foi publicado: a JadyponHidro n\xE3o anuncia ${proibido}.`));
+        const contato = contatoNoTexto(`${tituloTxt}
+${input.description}`);
+        if (contato.length) {
+          return fail(new Error(`Nada foi publicado: t\xEDtulo/descri\xE7\xE3o com ${contato.join(", ")} (o ML pausa o an\xFAncio). Tire e mande de novo.`));
+        }
+        if (input.seller_sku) {
+          const userId2 = await getMyUserId();
+          const dup = await meliGet(`/users/${userId2}/items/search`, {
+            seller_sku: input.seller_sku
+          }).catch(() => ({ results: [] }));
+          const ids = (dup.results ?? []).slice(0, 20);
+          if (ids.length) {
+            const multi = await meliGet("/items", {
+              ids: ids.join(","),
+              attributes: "id,status,seller_custom_field,attributes"
+            }).catch(() => []);
+            const mesmoSku = (b) => b.seller_custom_field === input.seller_sku || (b.attributes ?? []).some((a) => a.id === "SELLER_SKU" && a.value_name === input.seller_sku);
+            const vivos = (Array.isArray(multi) ? multi : []).map((m) => m.body).filter((b) => b && mesmoSku(b) && (b.status === "active" || b.status === "paused" || b.status === "under_review"));
+            if (vivos.length) {
+              return fail(
+                new Error(
+                  `Nada foi publicado: o SKU ${input.seller_sku} j\xE1 tem an\xFAncio (${vivos.map((b) => `${b.id} ${b.status}`).join(", ")}). An\xFAncio repetido o ML pune; n\xE3o publique de novo (se foi uma tentativa que pareceu falhar, ela publicou).`
+                )
+              );
+            }
+          }
+        }
+        if (ficha?.custo && !input.variations?.length) {
+          const prej = await conferePrejuizo({
+            custo: ficha.custo,
+            category_id: input.category_id,
+            listing_type_id: input.listing_type_id,
+            embalagem: input.package,
+            preco: input.price,
+            atacado: input.wholesale
+          });
+          if (prej.length) return fail(new Error(`Nada foi publicado: ${prej.join("; ")}. Use o pre\xE7o do preparar_anuncio/calcular_preco.`));
+        }
+      }
       const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
       if (resolvedPictures.length === 0) {
-        return fail(new Error("Nada foi publicado: sem fotos. Rode o Buscador de Fotos ou passe pictures/photos_folder."));
+        return fail(new Error("Nada foi publicado: sem fotos conferidas. Rode o Buscador de Fotos, olhe a imagem que ele devolve e salve na ficha (fotos) s\xF3 as que s\xE3o exatamente o produto."));
       }
       const useFamilyName = await isUserProductSeller();
       const body = {
@@ -23626,6 +23743,17 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
         if (title.length > maxTitle) {
           return fail(
             new Error(`Title has ${title.length} characters; this category allows ${maxTitle}.`)
+          );
+        }
+        const tp = problemasTitulo(title, {
+          max: maxTitle,
+          dados: dadosParaTitulo(ficha?.caracteristicas, attributes ?? [])
+        });
+        if (tp.length && !input.titulo_conferido) {
+          return fail(
+            new Error(
+              `Nada foi publicado. T\xEDtulo com problema: ${tp.join("; ")}. Mande title corrigido (e corrija na ficha e no UpSeller).`
+            )
           );
         }
         body.title = title;
@@ -23698,7 +23826,8 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
         link: created.permalink,
         status: created.status,
         warnings: created.warnings,
-        done: followUps
+        done: followUps,
+        conferir: `obrigat\xF3rio: tela do ML (Voc\xEA recebe e alerta vermelho) - https://vendedores.mercadolivre.com.br/anuncios?search=${itemId}`
       };
       if (input.check_quality) {
         try {
@@ -23746,6 +23875,7 @@ registerTool(
       variations: external_exports.array(external_exports.record(external_exports.unknown())).optional().describe("Full array; keep existing ids, omitted ones are deleted"),
       video_id: external_exports.string().optional().describe("Video id from upload_video"),
       listing_type_id: external_exports.string().optional(),
+      liberado_pelo_khalil: external_exports.boolean().optional().describe("Only if Khalil explicitly asked for a price/wholesale below cost"),
       check_quality: external_exports.boolean().optional().default(true)
     }
   },
@@ -23768,6 +23898,26 @@ registerTool(
     try {
       const current = await meliGet(`/items/${item_id}`);
       const isUP = isUserProductItem(current);
+      const contato = contatoNoTexto(`${input.title ?? input.family_name ?? ""}
+${input.description ?? ""}`);
+      if (contato.length) {
+        return fail(new Error(`Nada foi alterado: t\xEDtulo/descri\xE7\xE3o com ${contato.join(", ")} (o ML pausa o an\xFAncio).`));
+      }
+      if ((input.price !== void 0 || input.wholesale?.length) && !input.liberado_pelo_khalil) {
+        const sku = (current.attributes ?? []).find((a) => a.id === "SELLER_SKU")?.value_name;
+        const f = sku ? loadFicha(sku) : null;
+        if (f?.custo) {
+          const prej = await conferePrejuizo({
+            custo: f.custo,
+            category_id: String(current.category_id),
+            listing_type_id: String(current.listing_type_id ?? "gold_special"),
+            embalagem: fichaPackage(f),
+            preco: input.price ?? Number(current.price),
+            atacado: input.wholesale
+          });
+          if (prej.length) return fail(new Error(`Nada foi alterado: ${prej.join("; ")}.`));
+        }
+      }
       const body = {};
       if (input.price !== void 0) body.price = input.price;
       if (input.available_quantity !== void 0) body.available_quantity = input.available_quantity;
@@ -23843,6 +23993,13 @@ registerTool(
         return fail(new Error("Provide at least one field to update."));
       }
       const result = { id: item_id, applied, errors };
+      const novoTitulo = input.title ?? input.family_name;
+      if (novoTitulo) {
+        const tp = problemasTitulo(novoTitulo, {
+          dados: dadosParaTitulo(void 0, current.attributes ?? [])
+        });
+        if (tp.length) result.titulo_problemas = tp;
+      }
       if (input.check_quality) {
         try {
           result.quality = await checkListingQuality(item_id);
@@ -23885,6 +24042,22 @@ registerTool(
   },
   async ({ item_id, tiers }) => {
     try {
+      if (tiers.length) {
+        const cur = await meliGet(`/items/${item_id}`);
+        const sku = (cur.attributes ?? []).find((a) => a.id === "SELLER_SKU")?.value_name;
+        const f = sku ? loadFicha(sku) : null;
+        if (f?.custo) {
+          const prej = await conferePrejuizo({
+            custo: f.custo,
+            category_id: String(cur.category_id),
+            listing_type_id: String(cur.listing_type_id ?? "gold_special"),
+            embalagem: fichaPackage(f),
+            preco: Number(cur.price),
+            atacado: tiers
+          });
+          if (prej.length) return fail(new Error(`Nada foi alterado: ${prej.join("; ")}. Tire essa faixa em vez de vender no preju\xEDzo.`));
+        }
+      }
       return ok({ item_id, ...await setWholesalePrices(item_id, tiers) });
     } catch (err) {
       return fail(err);
@@ -24519,8 +24692,19 @@ registerTool(
       const faltam = ["titulo", "descricao", "gtin", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "custo", "marca"].filter(
         (k) => f[k] === void 0
       );
-      const fotos = f.fotos?.length ?? findImagesByName(f.nome_produto ?? f.titulo ?? "").length;
-      return ok({ salvo: f.sku, faltam: faltam.length ? faltam : void 0, fotos_encontradas: fotos });
+      const fotos = f.fotos?.length ?? 0;
+      const tp = f.titulo ? problemasTitulo(f.titulo, { dados: dadosParaTitulo(f.caracteristicas) }) : [];
+      const contato = contatoNoTexto(`${f.titulo ?? ""}
+${f.descricao ?? ""}`);
+      if (contato.length) tp.push(`t\xEDtulo/descri\xE7\xE3o com ${contato.join(", ")}: o ML pausa, tire`);
+      const proibido = produtoProibido(f.titulo ?? "", f.marca);
+      if (proibido) tp.push(`a JadyponHidro n\xE3o anuncia ${proibido}`);
+      return ok({
+        salvo: f.sku,
+        titulo_problemas: tp.length ? tp.concat("corrija aqui ANTES de digitar no UpSeller") : void 0,
+        faltam: faltam.length ? faltam : void 0,
+        fotos_na_ficha: fotos || "NENHUMA: salve em fotos s\xF3 as conferidas no Buscador"
+      });
     } catch (err) {
       return fail(err);
     }
@@ -24535,8 +24719,7 @@ registerTool(
       category_id: external_exports.string(),
       listing_type_id: external_exports.string().optional().describe("gold_special (default) | gold_pro"),
       lucro_reais: external_exports.number().optional(),
-      lucro_percent_custo: external_exports.number().optional(),
-      lucro_percent_venda: external_exports.number().optional(),
+      lucro_percent: external_exports.number().optional().describe("Lucro em % SOBRE O CUSTO (o que o Khalil fala: '20%' = 20% do custo)"),
       embalagem: external_exports.object({ height_cm: external_exports.number(), width_cm: external_exports.number(), length_cm: external_exports.number(), weight_g: external_exports.number() }).optional(),
       ficha: external_exports.string().optional().describe("SKU: takes cost and package from the sheet"),
       flex: external_exports.boolean().optional().default(true),
@@ -24555,7 +24738,7 @@ registerTool(
           custo,
           category_id: i.category_id,
           listing_type_id: i.listing_type_id,
-          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent },
           embalagem: i.embalagem ?? (f ? fichaPackage(f) : void 0),
           flex: i.flex,
           atacado: i.atacado,
@@ -24577,8 +24760,7 @@ registerTool(
       category_id: external_exports.string().optional().describe("Force a category"),
       listing_type_id: external_exports.string().optional().describe("gold_special (default) | gold_pro"),
       lucro_reais: external_exports.number().optional(),
-      lucro_percent_custo: external_exports.number().optional(),
-      lucro_percent_venda: external_exports.number().optional()
+      lucro_percent: external_exports.number().optional().describe("Lucro em % SOBRE O CUSTO (o que o Khalil fala: '20%' = 20% do custo)")
     }
   },
   async (i) => {
@@ -24604,19 +24786,36 @@ registerTool(
       const pred = preds.find((p) => p.category_id === categoryId);
       const sugestoes = (pred?.attributes ?? []).filter((a) => a.id && !filled.has(a.id) && a.value_name).map((a) => `${a.id}=${a.value_name}`);
       const missing = missingAttributes(categoryAttrs, filled, "new");
-      const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop());
+      const fotos = f.fotos ?? [];
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f);
+      const concorrenciaP = meliGet(
+        `/sites/${config2.siteId}/search`,
+        { q: title, category: categoryId, limit: 20 }
+      ).catch(() => null);
       let preco;
       if (f.custo) {
         preco = await calcularPreco({
           custo: f.custo,
           category_id: categoryId,
           listing_type_id: i.listing_type_id,
-          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent_custo, percent_venda: i.lucro_percent_venda },
+          lucro: { reais: i.lucro_reais, percent_custo: i.lucro_percent },
           embalagem: pkg
         }).catch((err) => `erro no c\xE1lculo: ${errText(err)}`);
       }
+      const precos = ((await concorrenciaP)?.results ?? []).filter((r) => r.condition !== "used" && typeof r.price === "number").map((r) => r.price).sort((a, b) => a - b);
+      const meuPreco = preco?.preco;
+      const concorrentes = precos.length ? {
+        menor: precos[0],
+        mediana: precos[Math.floor(precos.length / 2)],
+        maior: precos[precos.length - 1],
+        anuncios: precos.length,
+        aviso: meuPreco && meuPreco > precos[precos.length - 1] ? "seu pre\xE7o fica ACIMA do mais caro: diga numa linha na resposta final (n\xE3o mude o lucro pedido)" : void 0
+      } : "sem concorrentes achados";
+      const tituloProblemas = problemasTitulo(title, {
+        max: maxTitle,
+        dados: dadosParaTitulo(f.caracteristicas)
+      });
       const falta_na_ficha = [
         !f.descricao && "descricao",
         !pkg && "peso/medidas",
@@ -24626,14 +24825,16 @@ registerTool(
       return ok({
         categoria: `${categoryId} ${pred?.category_name ?? ""}`.trim(),
         outras_categorias: preds.filter((p) => p.category_id !== categoryId).map((p) => `${p.category_id} ${p.category_name}`),
-        titulo: title.length > maxTitle ? `${title} (TEM ${title.length}, m\xE1ximo ${maxTitle}: encurte)` : title,
+        titulo: title,
+        titulo_problemas: tituloProblemas.length ? tituloProblemas.concat("corrija: title no create_item + salvar_ficha_produto(titulo) + Nome do Produto no UpSeller") : void 0,
         preset: preset?.key,
         ja_preenchidas: [...presetAttrs, ...sheet].map((a) => a.id),
         sugestoes_ml: sugestoes.length ? sugestoes : void 0,
         vazias: missing.length ? compactMissing(categoryAttrs, missing) : void 0,
-        fotos: fotos.length ? fotos : "NENHUMA (rode o Buscador de Fotos ou passe pictures)",
+        fotos: fotos.length ? fotos : "NENHUMA conferida: rode o Buscador de Fotos, OLHE a imagem que ele devolve e salve na ficha s\xF3 as que s\xE3o exatamente o produto",
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : void 0,
-        preco
+        preco,
+        concorrentes
       });
     } catch (err) {
       return fail(err);
