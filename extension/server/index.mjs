@@ -22227,7 +22227,16 @@ async function resolvePictureRefs(refs, folder) {
     for (const f of imgs) order.push({ file: f });
   }
   for (const ref of refs ?? []) {
-    if (URL_RE2.test(ref) || PICTURE_ID_RE.test(ref) || !IMAGE_EXT.has(path4.extname(ref).toLowerCase())) {
+    if (URL_RE2.test(ref)) {
+      if (!/^https?:\/\/[^/]*mlstatic\.com\//i.test(ref)) {
+        throw new Error(
+          `Foto da internet recusada (${ref.slice(0, 80)}): baixe pelo Buscador de Fotos (urls_imagem), confira a imagem que ele mostra e use o arquivo.`
+        );
+      }
+      order.push(ref);
+      continue;
+    }
+    if (PICTURE_ID_RE.test(ref) || !IMAGE_EXT.has(path4.extname(ref).toLowerCase())) {
       order.push(ref);
       continue;
     }
@@ -22241,29 +22250,6 @@ async function resolvePictureRefs(refs, folder) {
   let i = 0;
   for (const item of order) out.push(typeof item === "string" ? item : ids[i++]);
   return out;
-}
-function findImagesByName(query, max = 10) {
-  const root = findPhotosDir();
-  if (!root) return [];
-  const words = norm(query).replace(/[^a-z0-9]+/g, " ").split(" ").filter((w) => w.length >= 2);
-  if (!words.length) return [];
-  const found = [];
-  const queue = [{ dir: root, depth: 0 }];
-  while (queue.length > 0) {
-    const { dir: dir2, depth } = queue.shift();
-    for (const e of listDir(dir2)) {
-      const full = path4.join(dir2, e.name);
-      if (e.isDirectory()) {
-        if (depth < 4) queue.push({ dir: full, depth: depth + 1 });
-        continue;
-      }
-      if (!IMAGE_EXT.has(path4.extname(e.name).toLowerCase())) continue;
-      const n = norm(path4.parse(e.name).name).replace(/[^a-z0-9]+/g, " ");
-      const compact = n.replace(/ /g, "");
-      if (words.every((w) => n.includes(w) || compact.includes(w))) found.push(full);
-    }
-  }
-  return found.sort((a, b) => path4.basename(a).localeCompare(path4.basename(b), "pt-BR", { numeric: true })).slice(0, max);
 }
 
 // src/ficha.ts
@@ -23033,7 +23019,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.3"
+  version: "2.0.4"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -23580,14 +23566,7 @@ registerTool(
         input.warranty_time ??= "3 meses";
         input.flex ??= true;
         input.shipping ??= { mode: "me2", local_pick_up: true };
-        if (!input.pictures?.length && !input.photos_folder) {
-          if (ficha.fotos?.length) input.pictures = ficha.fotos;
-          else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
-          else {
-            const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
-            if (found.length) input.pictures = found;
-          }
-        }
+        if (!input.pictures?.length && !input.photos_folder && ficha.fotos?.length) input.pictures = ficha.fotos;
       }
       if (!input.description) {
         return fail(new Error("Provide description (or ficha)."));
@@ -23653,7 +23632,7 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
       }
       const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
       if (resolvedPictures.length === 0) {
-        return fail(new Error("Nada foi publicado: sem fotos. Rode o Buscador de Fotos ou passe pictures/photos_folder."));
+        return fail(new Error("Nada foi publicado: sem fotos conferidas. Rode o Buscador de Fotos, olhe a imagem que ele devolve e salve na ficha (fotos) s\xF3 as que s\xE3o exatamente o produto."));
       }
       const useFamilyName = await isUserProductSeller();
       const body = {
@@ -24585,13 +24564,13 @@ registerTool(
       const faltam = ["titulo", "descricao", "gtin", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "custo", "marca"].filter(
         (k) => f[k] === void 0
       );
-      const fotos = f.fotos?.length ?? findImagesByName(f.nome_produto ?? f.titulo ?? "").length;
+      const fotos = f.fotos?.length ?? 0;
       const tp = f.titulo ? problemasTitulo(f.titulo, { dados: dadosParaTitulo(f.caracteristicas) }) : [];
       return ok({
         salvo: f.sku,
         titulo_problemas: tp.length ? tp.concat("corrija o t\xEDtulo aqui ANTES de digitar no UpSeller") : void 0,
         faltam: faltam.length ? faltam : void 0,
-        fotos_encontradas: fotos
+        fotos_na_ficha: fotos || "NENHUMA: salve em fotos s\xF3 as conferidas no Buscador"
       });
     } catch (err) {
       return fail(err);
@@ -24674,7 +24653,7 @@ registerTool(
       const pred = preds.find((p) => p.category_id === categoryId);
       const sugestoes = (pred?.attributes ?? []).filter((a) => a.id && !filled.has(a.id) && a.value_name).map((a) => `${a.id}=${a.value_name}`);
       const missing = missingAttributes(categoryAttrs, filled, "new");
-      const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop());
+      const fotos = f.fotos ?? [];
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f);
       const concorrenciaP = meliGet(
@@ -24719,7 +24698,7 @@ registerTool(
         ja_preenchidas: [...presetAttrs, ...sheet].map((a) => a.id),
         sugestoes_ml: sugestoes.length ? sugestoes : void 0,
         vazias: missing.length ? compactMissing(categoryAttrs, missing) : void 0,
-        fotos: fotos.length ? fotos : "NENHUMA (rode o Buscador de Fotos ou passe pictures)",
+        fotos: fotos.length ? fotos : "NENHUMA conferida: rode o Buscador de Fotos, OLHE a imagem que ele devolve e salve na ficha s\xF3 as que s\xE3o exatamente o produto",
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : void 0,
         preco,
         concorrentes

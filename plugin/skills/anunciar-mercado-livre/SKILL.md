@@ -19,7 +19,7 @@ Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência do
    - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.
    - **`titulo_problemas`: corrija AGORA**, sem perguntar: título novo no `create_item` (`title`), na ficha (`salvar_ficha_produto` com `sku` e `titulo`) e no UpSeller (campo "Nome do Produto", uma `javascript_tool`). Até 60 caracteres, só palavras de busca, sem repetir, sem número técnico (torque, kgf, código interno). Peso no título só se for capacidade de carga confirmada (aí ponha "Peso máximo suportado" nas `caracteristicas` da ficha).
    - `concorrentes.aviso`: guarde para UMA linha na resposta final. Não mude o lucro pedido.
-   - `fotos` "NENHUMA": rode o Buscador de Fotos (`salvar_foto_produto`, mínimo 3) e siga.
+   - `fotos` "NENHUMA": rode o Buscador de Fotos como no passo 1 do `fluxo-produto-novo-ml` (olhe a imagem, descarte as erradas) e salve na ficha (`salvar_ficha_produto` com `fotos`) só as conferidas. **Foto nunca é aproximada:** nada de link de imagem da internet direto no `pictures`, nada de foto de produto parecido.
 2. Preencha TODAS as `vazias`, nenhuma em branco:
    - O que a ficha/descrição já diz e o que é óbvio do produto: direto.
    - `sugestoes_ml` que estiverem certas: use.

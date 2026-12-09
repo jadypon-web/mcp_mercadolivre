@@ -23,7 +23,7 @@ Sem planilha, sem perguntar. Recebe nome do produto (e código ou print do forne
 - **SKU:** só números e que não exista no UpSeller (pode ser o código Eletroleste se numérico). UpSeller acusou duplicado: some 1, salve a ficha com o SKU novo e tente de novo.
 
 ## 2. Ficha ANTES do formulário (confere o título)
-`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do anúncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Diâmetro, Voltagem, Peso máximo suportado…) e `estimados` (campos que vieram de estimativa ou produto parecido).
+`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do anúncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (SÓ os arquivos do Buscador que você OLHOU e confirmou ser exatamente o produto), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Diâmetro, Voltagem, Peso máximo suportado…) e `estimados` (campos que vieram de estimativa ou produto parecido).
 Voltou `titulo_problemas`? Corrija o título e salve de novo (só `sku` + `titulo`) até não voltar nada. Só então digite no UpSeller: o formulário recebe EXATAMENTE os dados da ficha.
 
 ## 3. Formulário

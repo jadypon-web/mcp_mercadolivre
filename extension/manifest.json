@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "mercadolivre-jadypon",
   "display_name": "Mercado Livre (JadyponHidro)",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "Mercado Livre pela API oficial: ficha do UpSeller, preço calculado, anúncios completos, Flex, atacado, Gemini, perguntas, pedidos e envios.",
   "author": {
     "name": "JadyponHidro"

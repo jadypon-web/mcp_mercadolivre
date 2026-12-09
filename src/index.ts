@@ -26,7 +26,7 @@ import {
 } from "./safety.js";
 import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
-import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
+import { resolvePictureRefs, findPhotosDir } from "./photos.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { problemasTitulo, dadosParaTitulo } from "./titulo.js";
@@ -61,7 +61,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.3",
+  version: "2.0.4",
 });
 
 const safety = resolveSafety();
@@ -957,14 +957,9 @@ registerTool(
         input.warranty_time ??= "3 meses";
         input.flex ??= true;
         input.shipping ??= { mode: "me2", local_pick_up: true };
-        if (!input.pictures?.length && !input.photos_folder) {
-          if (ficha.fotos?.length) input.pictures = ficha.fotos;
-          else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
-          else {
-            const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
-            if (found.length) input.pictures = found;
-          }
-        }
+        // Foto NUNCA é adivinhada pelo nome nem pega a pasta inteira: só as
+        // fotos conferidas que estão na ficha (ou as passadas de propósito).
+        if (!input.pictures?.length && !input.photos_folder && ficha.fotos?.length) input.pictures = ficha.fotos;
       }
       if (!input.description) {
         return fail(new Error("Provide description (or ficha)."));
@@ -1035,7 +1030,7 @@ registerTool(
       // Fotos só sobem depois de tudo conferido (recusa não gasta upload).
       const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
       if (resolvedPictures.length === 0) {
-        return fail(new Error("Nada foi publicado: sem fotos. Rode o Buscador de Fotos ou passe pictures/photos_folder."));
+        return fail(new Error("Nada foi publicado: sem fotos conferidas. Rode o Buscador de Fotos, olhe a imagem que ele devolve e salve na ficha (fotos) só as que são exatamente o produto."));
       }
 
       // Classic listings use title; User Products accounts use family_name.
@@ -2272,13 +2267,13 @@ registerTool(
       const faltam = ["titulo", "descricao", "gtin", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "custo", "marca"].filter(
         (k) => (f as Record<string, unknown>)[k] === undefined
       );
-      const fotos = f.fotos?.length ?? findImagesByName(f.nome_produto ?? f.titulo ?? "").length;
+      const fotos = f.fotos?.length ?? 0;
       const tp = f.titulo ? problemasTitulo(f.titulo, { dados: dadosParaTitulo(f.caracteristicas) }) : [];
       return ok({
         salvo: f.sku,
         titulo_problemas: tp.length ? tp.concat("corrija o título aqui ANTES de digitar no UpSeller") : undefined,
         faltam: faltam.length ? faltam : undefined,
-        fotos_encontradas: fotos,
+        fotos_na_ficha: fotos || "NENHUMA: salve em fotos só as conferidas no Buscador",
       });
     } catch (err) {
       return fail(err);
@@ -2384,7 +2379,7 @@ registerTool(
         .filter((a) => a.id && !filled.has(a.id) && a.value_name)
         .map((a) => `${a.id}=${a.value_name}`);
       const missing = missingAttributes(categoryAttrs, filled, "new");
-      const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop()!);
+      const fotos = f.fotos ?? [];
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f);
       const concorrenciaP = meliGet<{ results?: Array<{ price?: number; condition?: string }> }>(
@@ -2439,7 +2434,9 @@ registerTool(
         ja_preenchidas: [...presetAttrs, ...sheet].map((a) => a.id),
         sugestoes_ml: sugestoes.length ? sugestoes : undefined,
         vazias: missing.length ? compactMissing(categoryAttrs, missing) : undefined,
-        fotos: fotos.length ? fotos : "NENHUMA (rode o Buscador de Fotos ou passe pictures)",
+        fotos: fotos.length
+          ? fotos
+          : "NENHUMA conferida: rode o Buscador de Fotos, OLHE a imagem que ele devolve e salve na ficha só as que são exatamente o produto",
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : undefined,
         preco,
         concorrentes,
