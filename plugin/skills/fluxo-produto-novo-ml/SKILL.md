@@ -15,7 +15,9 @@ Resposta final, curta: pasta das fotos, SKU, link do anúncio, preço, "Você re
 
 ## Lote de produtos novos (quando Khalil pede "20 produtos" e você escolhe)
 
-1. Levante candidatos na Eletroleste lendo SÓ nome, código e preço (use `javascript_tool` devolvendo uma lista curta em JSON; nunca leia a página inteira, gasta token). Use o preço AZUL (maior) como custo.
-2. Rode UMA chamada `avaliar_produtos_candidatos` com os nomes. Ela diz, sem gastar token, se já existe anúncio meu parecido (`ja_tenho`), o preço de venda no catálogo do Mercado Livre e quantos já foram vendidos. `search_products` e `get_my_items` sem filtro estão bloqueados pelo Mercado Livre: não use.
-3. Fique com os que: não têm `ja_tenho`, têm `preco_venda` no patamar pedido e `vendidos` alto. Se vier "sem produto igual no catálogo", troque por outro.
-4. Faça o fluxo de cada um. Se faltar EAN depois de `pesquisar_dados_produto`, WebSearch (3x) e Gemini (3x), marque o produto como pendente e SIGA para o próximo. Não pare o lote.
+Se este chat disser "Unknown skill", chame `ler_skill` (nome da skill) e siga o texto: ela funciona em qualquer chat com o plugin.
+
+1. Levante candidatos na Eletroleste lendo SÓ nome, código e preço (use `javascript_tool` devolvendo uma lista curta em JSON; nunca leia a página inteira, gasta token). Use o preço AZUL (maior) como custo. Varra várias categorias (bombas, torneiras, válvulas de descarga, filtros, louças, caixas d'água, chuveiros, conexões grandes, ferramentas).
+2. Preço de venda: calcule com `calcular_preco` (custo → preço). Fique com os de preço de venda no patamar pedido (ex.: acima de R$200).
+3. Duplicados: chame UMA vez `avaliar_produtos_candidatos` com os nomes. Se ela disser que a API do Mercado Livre bloqueou a lista (fonte "fichas locais" ou "nenhuma"), confira UMA vez no painel do Mercado Livre pelo Chrome (busca por título/SKU) só os candidatos finais. `search_products` e `get_my_items` sem filtro estão bloqueados pelo Mercado Livre: não use. Demanda/vendidos: a API quase nunca devolve; NÃO exija isso. Prefira produtos que existem no catálogo (`catalogo` preenchido).
+4. Faça o fluxo de cada um. Se faltar EAN depois de `pesquisar_dados_produto`, WebSearch (3x) e Gemini no Chrome (3x), marque o produto como pendente e SIGA para o próximo. Não pare o lote nem espere resposta minha.

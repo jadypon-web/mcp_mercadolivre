@@ -2,6 +2,10 @@
 // 1) já tenho anúncio parecido? (varre meus anúncios ativos e pausados, com cache)
 // 2) quanto o catálogo do Mercado Livre vende e a que preço? (preço do vencedor do catálogo e vendidos)
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 type Get = <T>(path: string, params?: Record<string, string | number | undefined>) => Promise<T>;
 
 interface Meu {
@@ -40,28 +44,66 @@ async function paralelo<T, R>(lista: T[], n: number, fn: (x: T) => Promise<R>): 
   return out;
 }
 
-export async function meusAnuncios(get: Get, userId: number, forcar = false): Promise<Meu[]> {
-  if (!forcar && cache && Date.now() - cache.em < 10 * 60_000) return cache.itens;
-  const ids: string[] = [];
+export const tentativas: string[] = [];
+
+async function listarIds(get: Get, userId: number): Promise<string[]> {
+  const ids = new Set<string>();
   for (const status of ["active", "paused"]) {
-    for (let offset = 0; offset < 1000; offset += 100) {
-      const r = await get<{ results?: string[] }>(`/users/${userId}/items/search`, { status, limit: 100, offset });
-      const l = r.results ?? [];
-      ids.push(...l);
-      if (l.length < 100) break;
+    let ok = false;
+    // 1) modo "scan" (recomendado pelo Mercado Livre para listas grandes)
+    try {
+      let scroll: string | undefined;
+      for (let n = 0; n < 30; n++) {
+        const r = await get<{ results?: string[]; scroll_id?: string }>(`/users/${userId}/items/search`, {
+          search_type: "scan",
+          status,
+          limit: 100,
+          scroll_id: scroll,
+        });
+        const l = r.results ?? [];
+        l.forEach((x) => ids.add(x));
+        if (!l.length || !r.scroll_id) break;
+        scroll = r.scroll_id;
+      }
+      ok = true;
+    } catch (e) {
+      tentativas.push(`scan/${status}: ${(e as Error).message.slice(0, 70)}`);
+    }
+    if (ok) continue;
+    // 2) busca comum por páginas
+    try {
+      for (let offset = 0; offset < 1000; offset += 100) {
+        const r = await get<{ results?: string[] }>(`/users/${userId}/items/search`, { status, limit: 100, offset });
+        const l = r.results ?? [];
+        l.forEach((x) => ids.add(x));
+        if (l.length < 100) break;
+      }
+    } catch (e) {
+      tentativas.push(`busca/${status}: ${(e as Error).message.slice(0, 70)}`);
     }
   }
+  return [...ids];
+}
+
+export async function meusAnuncios(get: Get, userId: number, forcar = false): Promise<Meu[]> {
+  if (!forcar && cache && Date.now() - cache.em < 10 * 60_000) return cache.itens;
+  tentativas.length = 0;
+  const ids = await listarIds(get, userId);
   const blocos: string[][] = [];
   for (let i = 0; i < ids.length; i += 20) blocos.push(ids.slice(i, i + 20)); // a API só aceita 20 por vez
   const partes = await paralelo(blocos, 4, async (b) => {
-    const m = await get<Array<{ code: number; body?: Record<string, unknown> }>>("/items", {
-      ids: b.join(","),
-      attributes: "id,title,status,price",
-    });
-    return m.filter((e) => e.code === 200 && e.body).map((e) => e.body as unknown as Meu);
+    for (const attrs of ["id,title,status,price", undefined]) {
+      try {
+        const m = await get<Array<{ code: number; body?: Record<string, unknown> }>>("/items", { ids: b.join(","), attributes: attrs });
+        return m.filter((e) => e.code === 200 && e.body).map((e) => e.body as unknown as Meu);
+      } catch (e) {
+        tentativas.push(`itens: ${(e as Error).message.slice(0, 70)}`);
+      }
+    }
+    return [] as Meu[];
   });
   const itens = partes.flat();
-  cache = { em: Date.now(), itens };
+  if (itens.length) cache = { em: Date.now(), itens };
   return itens;
 }
 
@@ -74,7 +116,7 @@ export interface Linha {
   obs?: string;
 }
 
-export async function avaliarProdutos(get: Get, userId: number, produtos: string[]): Promise<{ meus_anuncios_lidos: number; linhas: Linha[] }> {
+export async function avaliarProdutos(get: Get, userId: number, produtos: string[]): Promise<{ meus_anuncios_lidos: number; fonte_dos_meus_anuncios: string; erros?: string[]; linhas: Linha[] }> {
   let meus: Meu[] = [];
   let erroMeus = "";
   try {
@@ -82,11 +124,26 @@ export async function avaliarProdutos(get: Get, userId: number, produtos: string
   } catch (e) {
     erroMeus = (e as Error).message.slice(0, 120);
   }
+  let fonte = "api";
+  if (!meus.length) {
+    // reserva: fichas dos produtos que já passaram pelo fluxo (guardadas neste computador)
+    try {
+      const dir = path.join(os.homedir(), ".mcp-mercadolivre", "fichas");
+      for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json"))) {
+        const j = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) as { sku?: string; titulo?: string; nome_produto?: string };
+        const t = j.titulo || j.nome_produto;
+        if (t) meus.push({ id: `SKU ${j.sku ?? f.replace(/\.json$/, "")}`, title: t, status: "ficha", price: 0 });
+      }
+      fonte = "fichas locais (a API do Mercado Livre bloqueou a lista dos anúncios)";
+    } catch {
+      fonte = "nenhuma (API bloqueada e sem fichas): confira duplicados pelo painel do Mercado Livre";
+    }
+  }
   const linhas = await paralelo(produtos.slice(0, 30), 4, async (produto): Promise<Linha> => {
     const l: Linha = { produto };
     const parecidos = meus.filter((m) => casou(produto, m.title) >= 0.75).slice(0, 3);
     if (parecidos.length) l.ja_tenho = parecidos.map((m) => ({ id: m.id, titulo: m.title.slice(0, 60), status: m.status }));
-    else if (erroMeus) l.obs = `não consegui ler meus anúncios: ${erroMeus}`;
+    
     try {
       const busca = await get<{ results?: Array<{ id?: string; name?: string }> }>("/products/search", {
         site_id: "MLB",
@@ -118,5 +175,5 @@ export async function avaliarProdutos(get: Get, userId: number, produtos: string
     }
     return l;
   });
-  return { meus_anuncios_lidos: meus.length, linhas };
+  return { meus_anuncios_lidos: meus.length, fonte_dos_meus_anuncios: fonte, ...(tentativas.length ? { erros: [...new Set(tentativas)].slice(0, 4) } : {}), linhas };
 }
