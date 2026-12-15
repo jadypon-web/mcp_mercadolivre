@@ -30,6 +30,7 @@ import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini } from "./gemini.js";
+import { pesquisarDadosProduto } from "./pesquisa.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
   attributeInput,
@@ -86,6 +87,7 @@ const FULL_DESCRIPTION = new Set([
   "preparar_anuncio",
   "calcular_preco",
   "perguntar_gemini",
+  "pesquisar_dados_produto",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -2381,6 +2383,24 @@ registerTool(
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : undefined,
         preco,
       });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "pesquisar_dados_produto",
+  {
+    description:
+      "FREE product-data search done inside the plugin (no browser, almost no tokens). Searches the web, opens the best pages and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN only comes from pages of the exact product. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Fields in nao_achei still missing: then use Gemini in Chrome (last option).",
+    inputSchema: {
+      produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
+    },
+  },
+  async ({ produto }) => {
+    try {
+      return ok(await pesquisarDadosProduto(produto));
     } catch (err) {
       return fail(err);
     }

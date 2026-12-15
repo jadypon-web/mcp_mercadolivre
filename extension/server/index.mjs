@@ -3228,28 +3228,28 @@ var require_utils = __commonJS({
       for (let i = left.length; i < parts.length; i++) expanded.push(parts[i]);
       return compressIPv6ZeroRun(expanded);
     }
-    function normalizeIPv6(host) {
-      const bracketed = host[0] === "[" && host[host.length - 1] === "]";
-      const hasBracket = host[0] === "[" || host[host.length - 1] === "]";
-      if (hasBracket && !bracketed) return { host, isIPV6: false, error: true };
-      let input = bracketed ? host.slice(1, -1) : host;
+    function normalizeIPv6(host2) {
+      const bracketed = host2[0] === "[" && host2[host2.length - 1] === "]";
+      const hasBracket = host2[0] === "[" || host2[host2.length - 1] === "]";
+      if (hasBracket && !bracketed) return { host: host2, isIPV6: false, error: true };
+      let input = bracketed ? host2.slice(1, -1) : host2;
       if (bracketed && isIPvFuture(input)) {
         input = input.toLowerCase();
         return { host: `[${input}]`, escapedHost: input, isIPV6: false, isIPVFuture: true };
       }
       if (findToken(input, ":") < 2) {
-        return { host, isIPV6: false, error: bracketed };
+        return { host: host2, isIPV6: false, error: bracketed };
       }
       let zoneIdentifier = "";
       const zoneSeparator = input.indexOf("%");
       if (zoneSeparator !== -1) {
         const separatorLength = input.slice(zoneSeparator, zoneSeparator + 3).toLowerCase() === "%25" ? 3 : 1;
         zoneIdentifier = input.slice(zoneSeparator + separatorLength);
-        if (!isZoneIdentifier(zoneIdentifier)) return { host, isIPV6: false, error: true };
+        if (!isZoneIdentifier(zoneIdentifier)) return { host: host2, isIPV6: false, error: true };
         input = input.slice(0, zoneSeparator);
       }
       const address = normalizeIPv6Address(input);
-      if (address === void 0) return { host, isIPV6: false, error: true };
+      if (address === void 0) return { host: host2, isIPV6: false, error: true };
       return {
         host: address + (zoneIdentifier ? "%" + zoneIdentifier : ""),
         escapedHost: address + (zoneIdentifier ? "%25" + zoneIdentifier : ""),
@@ -3341,10 +3341,10 @@ var require_utils = __commonJS({
     var HOST_DELIMS = { "@": "%40", "/": "%2F", "?": "%3F", "#": "%23", ":": "%3A" };
     var HOST_DELIM_RE = /[@/?#:]/g;
     var HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
-    function reescapeHostDelimiters(host, isIP) {
+    function reescapeHostDelimiters(host2, isIP) {
       const re = isIP ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
       re.lastIndex = 0;
-      return host.replace(re, (ch) => HOST_DELIMS[ch]);
+      return host2.replace(re, (ch) => HOST_DELIMS[ch]);
     }
     function normalizePercentEncoding(input, decodeUnreserved = false) {
       if (input.indexOf("%") === -1) {
@@ -3560,20 +3560,20 @@ var require_utils = __commonJS({
         uriTokens.push("@");
       }
       if (component.host !== void 0) {
-        let host = component.host;
-        if (!isIPv4(host)) {
-          let ipV6res = normalizeIPv6(host);
+        let host2 = component.host;
+        if (!isIPv4(host2)) {
+          let ipV6res = normalizeIPv6(host2);
           if (ipV6res.isIPV6 !== true && ipV6res.isIPVFuture !== true) {
-            host = normalizePercentEncoding(host, true);
-            ipV6res = normalizeIPv6(host);
+            host2 = normalizePercentEncoding(host2, true);
+            ipV6res = normalizeIPv6(host2);
           }
           if (ipV6res.isIPV6 === true || ipV6res.isIPVFuture === true) {
-            host = `[${ipV6res.escapedHost}]`;
+            host2 = `[${ipV6res.escapedHost}]`;
           } else {
-            host = reescapeHostDelimiters(host, false);
+            host2 = reescapeHostDelimiters(host2, false);
           }
         }
-        uriTokens.push(host);
+        uriTokens.push(host2);
       }
       if (typeof component.port === "number" || typeof component.port === "string") {
         const port = String(component.port);
@@ -4024,12 +4024,12 @@ var require_fast_uri = __commonJS({
       }
       return false;
     }
-    function isIPLiteral(host) {
-      return host[0] === "[" && host[host.length - 1] === "]";
+    function isIPLiteral(host2) {
+      return host2[0] === "[" && host2[host2.length - 1] === "]";
     }
     function hasMalformedComponentPercentEncoding(matches) {
-      const host = matches[4];
-      return hasMalformedPercentEncoding(matches[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
+      const host2 = matches[4];
+      return hasMalformedPercentEncoding(matches[3]) || host2 !== void 0 && !isIPLiteral(host2) && hasMalformedPercentEncoding(host2) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
     }
     function canonicalizeHost(parsed, options, schemeHandler, isIP) {
       if (!options.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed.host && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && isIP === false && nonSimpleDomain(parsed.host)) {
@@ -4150,11 +4150,11 @@ var require_fast_uri = __commonJS({
           malformedHost = canonicalizeHost(parsed, options, schemeHandler, isIP);
         }
         if (uri.indexOf("%") !== -1 && parsed.host !== void 0 && !malformedIPLiteral) {
-          let host = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
+          let host2 = isIP ? parsed.host : normalizePercentEncoding(parsed.host, true);
           if (!isIP) {
-            host = normalizePercentEncoding(host.toLowerCase());
+            host2 = normalizePercentEncoding(host2.toLowerCase());
           }
-          parsed.host = reescapeHostDelimiters(host, isIP);
+          parsed.host = reescapeHostDelimiters(host2, isIP);
         }
         if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
           if (parsed.path) {
@@ -21545,9 +21545,9 @@ function loadTokens() {
     return null;
   }
 }
-function saveTokens(tokens) {
+function saveTokens(tokens2) {
   fs2.mkdirSync(path2.dirname(config2.tokensFile), { recursive: true });
-  fs2.writeFileSync(config2.tokensFile, JSON.stringify(tokens, null, 2), {
+  fs2.writeFileSync(config2.tokensFile, JSON.stringify(tokens2, null, 2), {
     mode: 384
   });
   enforceTokenPermissions();
@@ -21601,13 +21601,13 @@ async function requestToken(body) {
     );
   }
   const tr = data;
-  const tokens = {
+  const tokens2 = {
     access_token: tr.access_token,
     refresh_token: tr.refresh_token,
     expires_at: Date.now() + tr.expires_in * 1e3
   };
-  saveTokens(tokens);
-  return tokens;
+  saveTokens(tokens2);
+  return tokens2;
 }
 async function exchangeCodeForTokens(code) {
   return requestToken({
@@ -21636,9 +21636,9 @@ async function refreshTokens() {
   return refreshPromise;
 }
 async function getValidAccessToken() {
-  const tokens = loadTokens();
-  if (tokens && tokens.expires_at - REFRESH_MARGIN_MS > Date.now()) {
-    return tokens.access_token;
+  const tokens2 = loadTokens();
+  if (tokens2 && tokens2.expires_at - REFRESH_MARGIN_MS > Date.now()) {
+    return tokens2.access_token;
   }
   const refreshed = await refreshTokens();
   return refreshed.access_token;
@@ -21800,7 +21800,8 @@ var ALL_TOOLS = [
   "salvar_ficha_produto",
   "calcular_preco",
   "preparar_anuncio",
-  "perguntar_gemini"
+  "perguntar_gemini",
+  "pesquisar_dados_produto"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -22606,6 +22607,223 @@ async function perguntarGemini(pergunta) {
   throw new Error(`${SEM_API} (${errors.join(" | ").slice(0, 300)})`);
 }
 
+// src/pesquisa.ts
+var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+var PULAR = /(youtube|youtu\.be|facebook|instagram|pinterest|tiktok|twitter|x\.com|reclameaqui|wikipedia|linkedin|olx\.com|shopee|aliexpress|amazon\.com\/s)/i;
+var PARADA = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "com", "para", "em", "e", "a", "o", "x", "un", "p\xE7", "pc", "kit", "cx", "caixa"]);
+async function buscar(url, init = {}, ms = 9e3, maxBytes = 9e5) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, {
+      ...init,
+      signal: ctl.signal,
+      headers: { "User-Agent": UA, "Accept-Language": "pt-BR,pt;q=0.9", Accept: "text/html,*/*", ...init.headers ?? {} }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const ct = res.headers.get("content-type") ?? "";
+    if (ct && !/text|html|json|xml/i.test(ct)) throw new Error("n\xE3o \xE9 p\xE1gina");
+    const buf = Buffer.from(await res.arrayBuffer());
+    return buf.subarray(0, maxBytes).toString("utf8");
+  } finally {
+    clearTimeout(t);
+  }
+}
+function host(u) {
+  try {
+    return new URL(u).hostname.replace(/^www\./, "");
+  } catch {
+    return u;
+  }
+}
+function linksDuckDuckGo(html) {
+  const out = [];
+  for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"/g)) {
+    let h = m[1].replace(/&amp;/g, "&");
+    if (h.startsWith("//")) h = "https:" + h;
+    try {
+      const u = new URL(h);
+      const real = u.searchParams.get("uddg");
+      out.push(real ? decodeURIComponent(real) : h);
+    } catch {
+    }
+  }
+  return out;
+}
+function linksBing(html) {
+  const out = [];
+  for (const m of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"/g)) {
+    let h = m[1].replace(/&amp;/g, "&");
+    try {
+      const u = new URL(h);
+      const enc = u.searchParams.get("u");
+      if (u.hostname.endsWith("bing.com") && enc && enc.startsWith("a1")) {
+        h = Buffer.from(enc.slice(2).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
+      }
+      if (/^https?:/i.test(h)) out.push(h);
+    } catch {
+    }
+  }
+  return out;
+}
+async function links(q) {
+  const erros = [];
+  try {
+    const html = await buscar("https://html.duckduckgo.com/html/", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `q=${encodeURIComponent(q)}&kl=br-pt`
+    });
+    const l = linksDuckDuckGo(html);
+    if (l.length) return { lista: l };
+    erros.push("duckduckgo: sem resultados (pode ter bloqueado)");
+  } catch (e) {
+    erros.push(`duckduckgo: ${e.message}`);
+  }
+  try {
+    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=pt-BR&cc=BR`);
+    const l = linksBing(html);
+    if (l.length) return { lista: l };
+    erros.push("bing: sem resultados (pode ter bloqueado)");
+  } catch (e) {
+    erros.push(`bing: ${e.message}`);
+  }
+  return { lista: [], erro: erros.join(" | ") };
+}
+function paraTexto(html) {
+  return html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<\/(p|div|li|tr|h\d|br|td|th|dt|dd)>/gi, " | ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
+}
+function numero(s) {
+  let v = s.trim();
+  if (v.includes(",")) v = v.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "");
+  return parseFloat(v);
+}
+function eanValido(c) {
+  if (!/^\d{8}$|^\d{12,14}$/.test(c)) return false;
+  const d = c.split("").map(Number);
+  const dv = d.pop();
+  let soma = 0;
+  d.reverse().forEach((n, i) => soma += n * (i % 2 === 0 ? 3 : 1));
+  return (10 - soma % 10) % 10 === dv;
+}
+function tokens(produto) {
+  return Array.from(
+    new Set(
+      produto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((t) => t.length >= 2 && !PARADA.has(t))
+    )
+  );
+}
+function relevancia(produto, html) {
+  const tk = tokens(produto);
+  if (!tk.length) return 0;
+  const titulo = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "") + " " + (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "");
+  const alvo = (titulo + " " + paraTexto(html).slice(0, 4e3)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  return tk.filter((t) => alvo.includes(t)).length / tk.length;
+}
+function extrair(html) {
+  const texto = paraTexto(html);
+  const c = {};
+  for (const m of html.matchAll(/["']gtin(?:8|12|13|14)?["']\s*:\s*["']?(\d{8,14})/gi)) {
+    if (eanValido(m[1])) {
+      c.ean = m[1];
+      break;
+    }
+  }
+  if (!c.ean) {
+    for (const m of texto.matchAll(/(?:\bean\b|\bgtin\b|c[óo]digo de barras|c[óo]d\.? ?de barras)[^\d]{0,25}(\d{12,14})/gi)) {
+      if (eanValido(m[1])) {
+        c.ean = m[1];
+        break;
+      }
+    }
+  }
+  const peso = texto.match(/peso(?: l[ií]quido| bruto| do produto| da embalagem| aproximado| unit[áa]rio)?[^\d]{0,22}([\d.,]+)\s*(kg|g|gramas|quilos?)\b/i);
+  if (peso) {
+    const n = numero(peso[1]);
+    const g = /^k|^quilo/i.test(peso[2]) ? n * 1e3 : n;
+    if (g > 0 && g < 2e5) c.peso_g = Math.round(g * 10) / 10;
+  }
+  const medida = (rot) => {
+    const m = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?[^\\d]{0,22}([\\d.,]+)\\s*(mm|cm|m)\\b`, "i"));
+    if (!m) return void 0;
+    const n = numero(m[1]);
+    const cm = /^mm/i.test(m[2]) ? n / 10 : /^m$/i.test(m[2]) ? n * 100 : n;
+    return cm > 0 && cm < 1e3 ? Math.round(cm * 100) / 100 : void 0;
+  };
+  c.altura_cm = medida("altura");
+  c.largura_cm = medida("largura");
+  c.comprimento_cm = medida("comprimento") ?? medida("profundidade");
+  c.diametro_cm = medida("di[\xE2a]metro");
+  const ncm = texto.match(/\bncm\b[^\d]{0,15}(\d{4}\.?\d{2}\.?\d{2})/i);
+  if (ncm) c.ncm = ncm[1].replace(/\./g, "");
+  const cest = texto.match(/\bcest\b[^\d]{0,15}(\d{2}\.?\d{3}\.?\d{2})/i);
+  if (cest) c.cest = cest[1].replace(/\./g, "");
+  for (const k of Object.keys(c)) if (c[k] === void 0) delete c[k];
+  return c;
+}
+var ROTULO = {
+  peso_g: "peso (gramas)",
+  altura_cm: "altura (cm)",
+  largura_cm: "largura (cm)",
+  comprimento_cm: "comprimento (cm)",
+  diametro_cm: "di\xE2metro (cm)",
+  ncm: "NCM",
+  cest: "CEST",
+  ean: "EAN"
+};
+async function pesquisarDadosProduto(produto) {
+  const consultas = [`${produto} ficha t\xE9cnica peso dimens\xF5es`, `${produto} EAN c\xF3digo de barras NCM`];
+  const vistos = /* @__PURE__ */ new Set();
+  const urls = [];
+  const erros = [];
+  for (const q of consultas) {
+    const r = await links(q);
+    if (r.erro) erros.push(r.erro);
+    for (const u of r.lista) {
+      const h = host(u);
+      if (PULAR.test(u) || vistos.has(h)) continue;
+      vistos.add(h);
+      urls.push(u);
+    }
+    if (urls.length >= 8) break;
+  }
+  if (!urls.length) {
+    throw new Error(
+      `A pesquisa gr\xE1tis n\xE3o conseguiu abrir resultados (${erros.join(" | ").slice(0, 250)}). Pr\xF3ximo passo: Gemini pelo Chrome (gemini.google.com/app, uma mensagem s\xF3) ou WebSearch.`
+    );
+  }
+  const paginas = await Promise.all(
+    urls.slice(0, 8).map(async (u) => {
+      try {
+        const html = await buscar(u, {}, 8e3);
+        return { u, html, rel: relevancia(produto, html) };
+      } catch {
+        return null;
+      }
+    })
+  );
+  const lidas = paginas.filter((p) => p !== null && p.html.length > 500);
+  const achou = {};
+  for (const p of lidas.sort((a, b) => b.rel - a.rel)) {
+    if (p.rel < 0.4) continue;
+    const exato = p.rel >= 0.7;
+    const campos = extrair(p.html);
+    for (const k of Object.keys(campos)) {
+      if (k === "ean" && !exato) continue;
+      if (ROTULO[k] in achou) continue;
+      achou[ROTULO[k]] = { valor: campos[k], site: host(p.u), ...exato ? {} : { parecido: true } };
+    }
+  }
+  const nao_achei = Object.values(ROTULO).filter((r) => !(r in achou));
+  return {
+    achou,
+    nao_achei,
+    paginas_lidas: lidas.length,
+    ...lidas.length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {}
+  };
+}
+
 // src/presets.ts
 import fs6 from "node:fs";
 import os4 from "node:os";
@@ -23004,6 +23222,7 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "preparar_anuncio",
   "calcular_preco",
   "perguntar_gemini",
+  "pesquisar_dados_produto",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -24638,6 +24857,22 @@ registerTool(
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : void 0,
         preco
       });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "pesquisar_dados_produto",
+  {
+    description: "FREE product-data search done inside the plugin (no browser, almost no tokens). Searches the web, opens the best pages and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN only comes from pages of the exact product. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Fields in nao_achei still missing: then use Gemini in Chrome (last option).",
+    inputSchema: {
+      produto: external_exports.string().min(5).describe("Exact product name + brand + model/supplier code")
+    }
+  },
+  async ({ produto }) => {
+    try {
+      return ok(await pesquisarDadosProduto(produto));
     } catch (err) {
       return fail(err);
     }
