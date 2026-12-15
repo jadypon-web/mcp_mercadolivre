@@ -71068,13 +71068,17 @@ async function pesquisarDadosProduto(produto, catalogo) {
     if (l2.ean_embalagem) poe("ean_embalagem", l2.ean_embalagem, host(p.u) + " (ficha t\xE9cnica)", false);
     if (l2.peso_g) poe("peso_g", l2.peso_g, host(p.u) + " (ficha t\xE9cnica)", false);
   }
-  for (const p of lidas.filter((x2) => !x2.pdf).sort((a2, b2) => b2.rel - a2.rel)) {
-    if (p.rel < 0.4) continue;
-    const exato = p.rel >= 0.7;
-    const campos = extrairDeTexto(p.texto, p.html);
-    for (const k2 of Object.keys(campos)) {
-      if (k2 === "ean" && !exato) continue;
-      poe(k2, campos[k2], host(p.u), !exato);
+  const DIMS = ["altura_cm", "largura_cm", "comprimento_cm", "diametro_cm"];
+  const lojas = lidas.filter((x2) => !x2.pdf && x2.rel >= 0.4).sort((a2, b2) => b2.rel - a2.rel).map((p) => ({ p, exato: p.rel >= 0.7, campos: extrairDeTexto(p.texto, p.html) }));
+  const melhorDims = [...lojas].filter((l2) => DIMS.some((d2) => d2 in l2.campos) && !DIMS.some((d2) => ROTULO[d2] in achou)).sort((a2, b2) => DIMS.filter((d2) => d2 in b2.campos).length - DIMS.filter((d2) => d2 in a2.campos).length || Number(b2.exato) - Number(a2.exato))[0];
+  if (melhorDims) {
+    for (const d2 of DIMS) if (d2 in melhorDims.campos) poe(d2, melhorDims.campos[d2], host(melhorDims.p.u), !melhorDims.exato);
+  }
+  for (const l2 of lojas) {
+    for (const k2 of Object.keys(l2.campos)) {
+      if (DIMS.includes(k2)) continue;
+      if (k2 === "ean" && !l2.exato) continue;
+      poe(k2, l2.campos[k2], host(l2.p.u), !l2.exato);
     }
   }
   const eanCat = cat?.campos.ean;
@@ -71481,7 +71485,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.12"
+  version: "2.0.13"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
