@@ -18,6 +18,7 @@ export interface Resultado {
   achou: Record<string, Achado>;
   nao_achei: string[];
   paginas_lidas: number;
+  ean_catalogo_nao_confirmado?: string;
   aviso?: string;
 }
 
@@ -40,6 +41,23 @@ async function buscar(url: string, init: RequestInit = {}, ms = 9000, maxBytes =
   }
 }
 
+async function buscarPdf(url: string): Promise<string> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": UA, "Accept-Language": "pt-BR,pt;q=0.9" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.length > 12_000_000) throw new Error("pdf grande demais");
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(buf);
+    const { text } = await extractText(pdf, { mergePages: true });
+    return (Array.isArray(text) ? text.join(" ") : text).replace(/\s+/g, " ").slice(0, 400_000);
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 function host(u: string): string {
   try {
     return new URL(u).hostname.replace(/^www\./, "");
@@ -49,15 +67,23 @@ function host(u: string): string {
 }
 
 // ---------- resultados de busca ----------
-export function linksDuckDuckGo(html: string): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"/g)) {
+export interface Res {
+  url: string;
+  titulo: string;
+}
+function limpa(t: string): string {
+  return t.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
+}
+
+export function linksDuckDuckGo(html: string): Res[] {
+  const out: Res[] = [];
+  for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h = m[1].replace(/&amp;/g, "&");
     if (h.startsWith("//")) h = "https:" + h;
     try {
       const u = new URL(h);
       const real = u.searchParams.get("uddg");
-      out.push(real ? decodeURIComponent(real) : h);
+      out.push({ url: real ? decodeURIComponent(real) : h, titulo: limpa(m[2]) });
     } catch {
       /* ignora */
     }
@@ -65,9 +91,9 @@ export function linksDuckDuckGo(html: string): string[] {
   return out;
 }
 
-export function linksBing(html: string): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"/g)) {
+export function linksBing(html: string): Res[] {
+  const out: Res[] = [];
+  for (const m of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h = m[1].replace(/&amp;/g, "&");
     try {
       const u = new URL(h);
@@ -75,7 +101,7 @@ export function linksBing(html: string): string[] {
       if (u.hostname.endsWith("bing.com") && enc && enc.startsWith("a1")) {
         h = Buffer.from(enc.slice(2).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
       }
-      if (/^https?:/i.test(h)) out.push(h);
+      if (/^https?:/i.test(h)) out.push({ url: h, titulo: limpa(m[2]) });
     } catch {
       /* ignora */
     }
@@ -83,29 +109,125 @@ export function linksBing(html: string): string[] {
   return out;
 }
 
-async function links(q: string): Promise<{ lista: string[]; erro?: string }> {
-  const erros: string[] = [];
+function semAcento(t: string): string {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+async function tavily(q: string, notas: string[]): Promise<Res[]> {
+  const key = (process.env.TAVILY_API_KEY ?? "").trim();
+  if (!key || key.startsWith("${")) return [];
+  try {
+    const res = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ query: q, search_depth: "basic", max_results: 8, include_answer: false, country: "brazil" }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { results?: Array<{ url?: string; title?: string }>; detail?: unknown };
+    if (!res.ok) {
+      notas.push(`tavily: HTTP ${res.status}`);
+      return [];
+    }
+    return (data.results ?? []).filter((r) => r.url).map((r) => ({ url: r.url as string, titulo: r.title ?? "" }));
+  } catch (e) {
+    notas.push(`tavily: ${(e as Error).message}`);
+    return [];
+  }
+}
+
+function chave(nome: string): string {
+  const k = (process.env[nome] ?? "").trim();
+  return !k || k.startsWith("${") ? "" : k;
+}
+
+async function serper(q: string, notas: string[]): Promise<Res[]> {
+  const key = chave("SERPER_API_KEY");
+  if (!key) return [];
+  try {
+    const res = await fetch("https://google.serper.dev/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-KEY": key },
+      body: JSON.stringify({ q, gl: "br", hl: "pt-br", num: 10 }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { organic?: Array<{ link?: string; title?: string }> };
+    if (!res.ok) {
+      notas.push(`serper: HTTP ${res.status}`);
+      return [];
+    }
+    return (data.organic ?? []).filter((r) => r.link).map((r) => ({ url: r.link as string, titulo: r.title ?? "" }));
+  } catch (e) {
+    notas.push(`serper: ${(e as Error).message}`);
+    return [];
+  }
+}
+
+async function exa(q: string, notas: string[]): Promise<Res[]> {
+  const key = chave("EXA_API_KEY");
+  if (!key) return [];
+  try {
+    const res = await fetch("https://api.exa.ai/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": key },
+      body: JSON.stringify({ query: q, numResults: 8, type: "auto" }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { results?: Array<{ url?: string; title?: string }> };
+    if (!res.ok) {
+      notas.push(`exa: HTTP ${res.status}`);
+      return [];
+    }
+    return (data.results ?? []).filter((r) => r.url).map((r) => ({ url: r.url as string, titulo: r.title ?? "" }));
+  } catch (e) {
+    notas.push(`exa: ${(e as Error).message}`);
+    return [];
+  }
+}
+
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Insiste: cada fonte é tentada até 3 vezes (com pausa) antes de passar para a próxima.
+async function insistir(nome: string, fn: () => Promise<Res[]>, notas: string[]): Promise<Res[]> {
+  for (let i = 0; i < 3; i++) {
+    const r = await fn();
+    if (r.length) return r;
+    if (i < 2) await espera(700 * (i + 1));
+  }
+  notas.push(`${nome}: sem resposta após 3 tentativas`);
+  return [];
+}
+
+async function links(q: string, notas: string[]): Promise<Res[]> {
+  // fontes com chave (grátis), na ordem; se uma não responder, tenta a próxima
+  const fontes: Array<[string, () => Promise<Res[]>]> = [
+    ["tavily", () => tavily(q, notas)],
+    ["serper", () => serper(q, notas)],
+    ["exa", () => exa(q, notas)],
+  ];
+  for (const [nome, fn] of fontes) {
+    if (!chave(nome.toUpperCase() + "_API_KEY")) continue;
+    const r = await insistir(nome, fn, notas);
+    if (r.length) return r;
+  }
+  const qq = semAcento(q);
   try {
     const html = await buscar("https://html.duckduckgo.com/html/", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `q=${encodeURIComponent(q)}&kl=br-pt`,
+      body: `q=${encodeURIComponent(qq)}&kl=br-pt`,
     });
     const l = linksDuckDuckGo(html);
-    if (l.length) return { lista: l };
-    erros.push("duckduckgo: sem resultados (pode ter bloqueado)");
+    if (l.length) return l;
+    notas.push("ddg: sem resultados");
   } catch (e) {
-    erros.push(`duckduckgo: ${(e as Error).message}`);
+    notas.push(`ddg: ${(e as Error).message}`);
   }
   try {
-    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=pt-BR&cc=BR`);
+    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(qq)}&setlang=pt-BR&cc=BR&mkt=pt-BR`);
     const l = linksBing(html);
-    if (l.length) return { lista: l };
-    erros.push("bing: sem resultados (pode ter bloqueado)");
+    if (l.length) return l;
+    notas.push("bing: sem resultados");
   } catch (e) {
-    erros.push(`bing: ${(e as Error).message}`);
+    notas.push(`bing: ${(e as Error).message}`);
   }
-  return { lista: [], erro: erros.join(" | ") };
+  return [];
 }
 
 // ---------- extração ----------
@@ -131,6 +253,7 @@ export function numero(s: string): number {
 
 export function eanValido(c: string): boolean {
   if (!/^\d{8}$|^\d{12,14}$/.test(c)) return false;
+  if (c.length === 12 && /^(789|790)/.test(c)) return false; // EAN brasileiro cortado
   const d = c.split("").map(Number);
   const dv = d.pop()!;
   let soma = 0;
@@ -174,7 +297,32 @@ export interface Campos {
 }
 
 export function extrair(html: string): Campos {
-  let texto = paraTexto(html);
+  return extrairDeTexto(paraTexto(html), html);
+}
+
+// Tabelas de ficha técnica de fabricante: "11793 REGISTRO ESFERA SOLD 25MM 10 160,5 7891960200028 7891960708609"
+// (código, descrição, unidades por caixa, peso em gramas, EAN unitário, EAN da embalagem).
+export function linhaDeTabela(texto: string, produto: string): { ean: string; ean_embalagem?: string; peso_g?: number; casou: number } | null {
+  const tk = tokens(produto).filter((t) => !/^(pvc|tigre|amanco|krona|fortlev|docol)$/.test(t));
+  let melhor: { ean: string; ean_embalagem?: string; peso_g?: number; casou: number } | null = null;
+  for (const m of texto.matchAll(/(\d{1,4}(?:[.,]\d{1,2})?)\s+(789\d{10})(?:\s+(789\d{10}))?/g)) {
+    if (!eanValido(m[2])) continue;
+    const ini = Math.max(0, (m.index ?? 0) - 110);
+    const antes = semAcento(texto.slice(ini, m.index ?? 0));
+    const casou = tk.length ? tk.filter((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(antes) || antes.includes(t)).length / tk.length : 0;
+    // medida/bitola do produto (ex.: 25mm, 3/4) tem que aparecer na linha
+    const nums = tk.filter((t) => /\d/.test(t));
+    if (!nums.every((t) => antes.includes(t))) continue;
+    const peso = numero(m[1]);
+    if (!melhor || casou > melhor.casou) {
+      melhor = { ean: m[2], ean_embalagem: m[3] && eanValido(m[3]) ? m[3] : undefined, peso_g: peso > 0 && peso < 50000 ? peso : undefined, casou };
+    }
+  }
+  return melhor && melhor.casou >= 0.75 ? melhor : null;
+}
+
+export function extrairDeTexto(textoBase: string, html = ""): Campos {
+  let texto = textoBase;
   // dados estruturados escondidos no JSON da página (muitos sites carregam a ficha assim)
   const extra: string[] = [];
   for (const m of html.matchAll(/"(?:name|label|title|key)"\s*:\s*"(peso|altura|largura|comprimento|profundidade|di[âa]metro|ncm|cest|ean|gtin)[^"]{0,30}"\s*,\s*"(?:value|text|content)"\s*:\s*"([^"]{1,40})"/gi)) {
@@ -205,7 +353,8 @@ export function extrair(html: string): Campos {
   const pesoRot = texto.match(/peso(?: l[ií]quido| bruto| do produto| da embalagem| aproximado)?\s*\(?\s*(kg|g)\s*\)?[^\d]{0,15}([\d.,]+)/i);
   const pm = peso ? { n: numero(peso[1]), u: peso[2] } : pesoRot ? { n: numero(pesoRot[2]), u: pesoRot[1] } : null;
   if (pm) {
-    const g = /^k|^quilo/i.test(pm.u) ? pm.n * 1000 : pm.n;
+    let g = /^k|^quilo/i.test(pm.u) ? pm.n * 1000 : pm.n;
+    if (!/^k|^quilo/i.test(pm.u) && g > 0 && g < 5) g = g * 1000; // "Peso (g) 0,23" em loja = 0,23 kg
     if (g > 0 && g < 200000) c.peso_g = Math.round(g * 10) / 10;
   }
 
@@ -218,9 +367,24 @@ export function extrair(html: string): Campos {
     const cm = /^mm/i.test(m[2]) ? n / 10 : /^m$/i.test(m[2]) ? n * 100 : n;
     return cm > 0 && cm < 1000 ? Math.round(cm * 100) / 100 : undefined;
   };
-  c.altura_cm = medida("altura");
-  c.largura_cm = medida("largura");
-  c.comprimento_cm = medida("comprimento") ?? medida("profundidade");
+  // "8 cm (largura) x 10 cm (comprimento) x 10 cm (altura)"
+  const tri = [...texto.matchAll(/([\d.,]+)\s*(mm|cm)\s*\(\s*(largura|altura|comprimento|profundidade)\s*\)/gi)];
+  for (const t of tri) {
+    const n = numero(t[1]);
+    const cm = /^mm/i.test(t[2]) ? n / 10 : n;
+    const k = /larg/i.test(t[3]) ? "largura_cm" : /alt/i.test(t[3]) ? "altura_cm" : "comprimento_cm";
+    if (cm > 0 && cm < 1000) (c as Record<string, number>)[k] = Math.round(cm * 100) / 100;
+  }
+  // "6cm x 9cm x 10cm" (ordem não informada: vale para a caixa, só o volume importa)
+  const x3 = texto.match(/dimens[õo]es[^\d]{0,6}([\d.,]+)\s*(mm|cm)?\s*[x×]\s*([\d.,]+)\s*(?:mm|cm)?\s*[x×]\s*([\d.,]+)\s*(mm|cm)/i);
+  if (x3 && c.altura_cm === undefined && c.largura_cm === undefined && c.comprimento_cm === undefined) {
+    const f = /^mm/i.test(x3[5]) ? 0.1 : 1;
+    const v = [x3[1], x3[3], x3[4]].map((t) => Math.round(numero(t) * f * 100) / 100);
+    if (v.every((n) => n > 0 && n < 1000)) [c.altura_cm, c.largura_cm, c.comprimento_cm] = v;
+  }
+  c.altura_cm = c.altura_cm ?? medida("altura");
+  c.largura_cm = c.largura_cm ?? medida("largura");
+  c.comprimento_cm = c.comprimento_cm ?? medida("comprimento") ?? medida("profundidade");
   c.diametro_cm = medida("di[âa]metro");
 
   const ncm = texto.match(/\bncm\b[^\d]{0,15}(\d{4}\.?\d{2}\.?\d{2})/i);
@@ -243,61 +407,159 @@ const ROTULO: Record<keyof Campos, string> = {
   ean: "EAN",
 };
 
-export async function pesquisarDadosProduto(produto: string): Promise<Resultado> {
-  const consultas = [`${produto} ficha técnica peso dimensões`, `${produto} EAN código de barras NCM`];
+export interface ItemCatalogo {
+  name: string;
+  attributes: Array<{ id?: string; name?: string; value?: string }>;
+}
+
+// Dados do catálogo do Mercado Livre (grátis, pela conta já conectada): EAN (GTIN) e,
+// quando existir, peso e medidas. Só vale se o nome do catálogo combina com o produto.
+export function dadosDoCatalogo(produto: string, itens: ItemCatalogo[]): { campos: Campos; exato: boolean; nome: string } | null {
+  const tk = tokens(produto).filter((t) => t !== "pvc"); // "PVC" quase nunca está no nome do catálogo
+  let melhor: { it: ItemCatalogo; casou: number } | null = null;
+  for (const it of itens) {
+    const alvo = semAcento(it.name ?? "");
+    const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
+    if (!melhor || casou > melhor.casou) melhor = { it, casou };
+  }
+  if (!melhor || melhor.casou < 0.6) return null;
+  const exato = melhor.casou >= 0.85;
+  const c: Campos = {};
+  for (const a of melhor.it.attributes ?? []) {
+    const rot = semAcento(`${a.id ?? ""} ${a.name ?? ""}`);
+    const v = String(a.value ?? "");
+    if (/gtin|ean|codigo de barras/.test(rot)) {
+      const e = v.match(/\d{8,14}/g)?.find(eanValido);
+      if (e && !c.ean) c.ean = e;
+    } else if (/peso|weight/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(kg|g)\b/i);
+      if (m) {
+        const n = numero(m[1]);
+        c.peso_g = /^k/i.test(m[2]) ? n * 1000 : n;
+      }
+    } else if (/altura|height/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m) c.altura_cm = (/^mm/i.test(m[2]) ? 0.1 : /^m$/i.test(m[2]) ? 100 : 1) * numero(m[1]);
+    } else if (/largura|width/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m) c.largura_cm = (/^mm/i.test(m[2]) ? 0.1 : /^m$/i.test(m[2]) ? 100 : 1) * numero(m[1]);
+    } else if (/comprimento|length/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m) c.comprimento_cm = (/^mm/i.test(m[2]) ? 0.1 : /^m$/i.test(m[2]) ? 100 : 1) * numero(m[1]);
+    } else if (/\bncm\b/.test(rot)) {
+      const d = v.replace(/\D/g, "");
+      if (d.length === 8) c.ncm = d;
+    }
+  }
+  return Object.keys(c).length ? { campos: c, exato, nome: melhor.it.name } : null;
+}
+
+export async function pesquisarDadosProduto(produto: string, catalogo?: (q: string) => Promise<ItemCatalogo[]>): Promise<Resultado> {
+  const doCatalogo = catalogo ? catalogo(produto).catch(() => [] as ItemCatalogo[]) : Promise.resolve([] as ItemCatalogo[]);
+  const consultas = [`${produto} ficha técnica pdf`, produto, `${produto} comprar`];
+  const tk = tokens(produto);
   const vistos = new Set<string>();
   const urls: string[] = [];
-  const erros: string[] = [];
+  const notas: string[] = [];
+  const amostra: string[] = [];
   for (const q of consultas) {
-    const r = await links(q);
-    if (r.erro) erros.push(r.erro);
-    for (const u of r.lista) {
-      const h = host(u);
-      if (PULAR.test(u) || vistos.has(h)) continue;
-      vistos.add(h);
-      urls.push(u);
+    const lista = await links(q, notas);
+    for (const r of lista) {
+      const h = host(r.url);
+      if (amostra.length < 4) amostra.push(`${h}: ${r.titulo.slice(0, 50)}`);
+      const pdf = /\.pdf(\?|$)/i.test(r.url);
+      if (PULAR.test(r.url) || (!pdf && vistos.has(h)) || vistos.has(r.url)) continue;
+      // só abre resultado cujo título/endereço combina com o produto (evita site sem relação);
+      // PDF de fabricante (ficha técnica) tem título genérico, então exige menos
+      const alvo = semAcento(r.titulo + " " + r.url);
+      const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
+      if (casou < (pdf ? 0.15 : 0.5)) continue;
+      vistos.add(pdf ? r.url : h);
+      urls.push(r.url);
     }
-    if (urls.length >= 8) break;
+    if (urls.length >= 6) break;
   }
-  if (!urls.length) {
+  const cat = dadosDoCatalogo(produto, await doCatalogo);
+  if (!urls.length && !cat) {
     throw new Error(
-      `A pesquisa grátis não conseguiu abrir resultados (${erros.join(" | ").slice(0, 250)}). Próximo passo: Gemini pelo Chrome (gemini.google.com/app, uma mensagem só) ou WebSearch.`
+      `A pesquisa grátis não achou página do produto (${notas.join(" | ").slice(0, 120)}; resultados: ${amostra.join(" ; ").slice(0, 300)}). Próximo passo: WebSearch e, por último, Gemini pelo Chrome.`
     );
   }
 
+  interface Pag {
+    u: string;
+    pdf: boolean;
+    texto: string;
+    html: string;
+    rel: number;
+  }
   const paginas = await Promise.all(
-    urls.slice(0, 8).map(async (u) => {
+    urls.slice(0, 6).map(async (u): Promise<Pag | null> => {
       try {
+        if (/\.pdf(\?|$)/i.test(u)) {
+          const texto = await buscarPdf(u);
+          return { u, pdf: true, texto, html: "", rel: 1 };
+        }
         const html = await buscar(u, {}, 8000);
-        return { u, html, rel: relevancia(produto, html) };
+        return { u, pdf: false, texto: paraTexto(html), html, rel: relevancia(produto, html) };
       } catch {
         return null;
       }
     })
   );
-  const lidas = paginas.filter((p): p is NonNullable<typeof p> => p !== null && p.html.length > 500);
+  const lidas = paginas.filter((p): p is Pag => p !== null && p.texto.length > 300);
 
   const achou: Record<string, Achado> = {};
-  // páginas mais parecidas com o produto primeiro
-  for (const p of lidas.sort((a, b) => b.rel - a.rel)) {
-    if (p.rel < 0.4) continue;
-    const exato = p.rel >= 0.7;
-    const campos = extrair(p.html);
-    for (const k of Object.keys(campos) as Array<keyof Campos>) {
-      if (k === "ean" && !exato) continue; // EAN só de página do produto exato
-      if (ROTULO[k] in achou) continue; // páginas já vêm da mais parecida para a menos
-      achou[ROTULO[k]] = { valor: campos[k] as string | number, site: host(p.u), ...(exato ? {} : { parecido: true }) };
+  const poe = (k: keyof Campos | "ean_embalagem", valor: string | number, site: string, parecido: boolean) => {
+    const rot = k === "ean_embalagem" ? "EAN da embalagem" : ROTULO[k];
+    if (!(rot in achou)) achou[rot] = { valor, site, ...(parecido ? { parecido: true } : {}) };
+  };
+
+  // 0º: catálogo do Mercado Livre
+  if (cat) {
+    for (const k of Object.keys(cat.campos) as Array<keyof Campos>) {
+      if (k === "ean") continue; // EAN do catálogo do ML erra muito: só vale se outra fonte confirmar (abaixo)
+      const v = cat.campos[k];
+      poe(k, typeof v === "number" ? Math.round(v * 100) / 100 : String(v), "catálogo Mercado Livre", !cat.exato);
     }
   }
-  const nao_achei = (Object.values(ROTULO) as string[]).filter((r) => !(r in achou));
+  // 1º: tabelas de ficha técnica de fabricante (EAN e peso oficiais do item exato)
+  for (const p of lidas.filter((x) => x.pdf)) {
+    const l = linhaDeTabela(p.texto, produto);
+    if (!l) continue;
+    poe("ean", l.ean, host(p.u) + " (ficha técnica)", false);
+    if (l.ean_embalagem) poe("ean_embalagem", l.ean_embalagem, host(p.u) + " (ficha técnica)", false);
+    if (l.peso_g) poe("peso_g", l.peso_g, host(p.u) + " (ficha técnica)", false);
+  }
+  // 2º: páginas de loja/fabricante, da mais parecida com o produto para a menos
+  for (const p of lidas.filter((x) => !x.pdf).sort((a, b) => b.rel - a.rel)) {
+    if (p.rel < 0.4) continue;
+    const exato = p.rel >= 0.7;
+    const campos = extrairDeTexto(p.texto, p.html);
+    for (const k of Object.keys(campos) as Array<keyof Campos>) {
+      if (k === "ean" && !exato) continue; // EAN só de página do produto exato
+      poe(k, campos[k] as string | number, host(p.u), !exato);
+    }
+  }
+  // EAN do catálogo só vale se aparece em ficha técnica/página lida
+  const eanCat = cat?.campos.ean;
+  let eanNaoConf: string | undefined;
+  if (eanCat) {
+    const fonte = lidas.find((p) => p.texto.replace(/\D/g, " ").includes(eanCat) || p.texto.includes(eanCat));
+    if (fonte && !("EAN" in achou)) poe("ean", eanCat, `catálogo Mercado Livre + ${host(fonte.u)}`, false);
+    else if (!("EAN" in achou)) eanNaoConf = eanCat;
+  }
+  const todos = [...(Object.values(ROTULO) as string[])];
+  const nao_achei = todos.filter((r) => !(r in achou));
   const diag = Object.keys(achou).length
     ? undefined
-    : lidas.map((p) => `${host(p.u)} rel=${p.rel.toFixed(2)} ${Math.round(p.html.length / 1000)}kb ${Object.keys(extrair(p.html)).join("/") || "-"}`).slice(0, 8);
+    : lidas.map((p) => `${host(p.u)}${p.pdf ? " (pdf)" : ""} rel=${p.rel.toFixed(2)} ${Math.round(p.texto.length / 1000)}kb`).slice(0, 8);
   return {
     ...(diag ? { diag } : {}),
     achou,
     nao_achei,
     paginas_lidas: lidas.length,
-    ...(lidas.length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
+    ...(eanNaoConf ? { ean_catalogo_nao_confirmado: eanNaoConf, aviso: "EAN do catálogo do Mercado Livre NÃO está confirmado em outra fonte (o catálogo traz EAN errado com frequência): não use sem confirmar." } : {}),
+    ...(!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
   };
 }

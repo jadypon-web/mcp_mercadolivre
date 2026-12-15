@@ -61,7 +61,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.2",
+  version: "2.0.12",
 });
 
 const safety = resolveSafety();
@@ -2393,14 +2393,32 @@ registerTool(
   "pesquisar_dados_produto",
   {
     description:
-      "FREE product-data search done inside the plugin (no browser, almost no tokens). Searches the web, opens the best pages and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN only comes from pages of the exact product. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Fields in nao_achei still missing: then use Gemini in Chrome (last option).",
+      "FREE product-data search done inside the plugin (no browser, almost no tokens). Checks the Mercado Livre catalog (EAN/GTIN), manufacturer PDF datasheets and store pages, and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key \"EAN\" = unit barcode, use this one; \"EAN da embalagem\" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Searches through up to 3 free providers (Tavily, Serper, Exa), retrying each 3 times before moving on. Fields in nao_achei still missing: insist with WebSearch, then Gemini in Chrome (last option).",
     inputSchema: {
       produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
     },
   },
   async ({ produto }) => {
     try {
-      return ok(await pesquisarDadosProduto(produto));
+      return ok(
+        await pesquisarDadosProduto(produto, async (q) => {
+          const data = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", {
+            site_id: config.siteId,
+            q,
+            limit: 5,
+          });
+          return (data.results ?? []).map((p) => ({
+            name: String(p.name ?? ""),
+            attributes: Array.isArray(p.attributes)
+              ? (p.attributes as Array<Record<string, unknown>>).map((a) => ({
+                  id: a.id as string | undefined,
+                  name: a.name as string | undefined,
+                  value: a.value_name as string | undefined,
+                }))
+              : [],
+          }));
+        })
+      );
     } catch (err) {
       return fail(err);
     }
