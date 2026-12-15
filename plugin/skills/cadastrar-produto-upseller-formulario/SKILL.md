@@ -3,6 +3,13 @@ name: cadastrar-produto-upseller-formulario
 description: Cadastrar produto no UpSeller pelo formulário no Chrome, pesquisando todos os dados, criando o SKU e guardando a ficha que o anúncio do Mercado Livre usa. Use quando pedirem cadastrar produto, cadastro no UpSeller, criar SKU, registrar produto, "coloca no UpSeller", ou mandarem nome/código da Eletroleste para cadastrar.
 ---
 
+## Regras de execução (valem sempre, em todo anúncio e todo lote)
+
+1. **Trabalhe em silêncio.** Não dê atualização de passo, não narre o que está fazendo, não peça confirmação no meio. Khalil está em outra tarefa e isso gasta token. Só escreva no final.
+2. **Vá até o final.** Complete TODAS as características, a descrição, o EAN, o NCM, o CEST, o peso, as medidas, as fotos e o preço de TODOS os anúncios do pedido. Nenhum campo em branco, nenhum anúncio largado pela metade. Se faltar dado, insista (pesquisa, depois outras fontes) até achar; só marque "pendente" quando todas as fontes falharem.
+3. **Revise um por um no fim.** Depois de terminar todos, passe por cada anúncio na ordem e confira: título, EAN, características e descrição preenchidas, 3 fotos ou mais (primeira = foto principal, modelo exato), preço e atacado (sem exclamação vermelha). Corrija o que achar errado antes de entregar.
+4. **Entregue um resumo único**: por anúncio, uma linha (SKU, link, preço, ok/pendente e o motivo). Nada além disso.
+
 # Cadastrar produto no UpSeller (formulário no Chrome)
 
 Sem planilha, sem perguntar. Recebe nome do produto (e código ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). Vários produtos: um por vez, na mesma aba. Nenhum campo em branco.
