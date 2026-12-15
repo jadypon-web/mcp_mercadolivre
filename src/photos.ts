@@ -165,6 +165,47 @@ export function isLocalImageRef(ref: string): boolean {
 
 // Aceita: URL, id de foto, caminho de arquivo, nome de arquivo (procurado na
 // pasta de fotos) ou pasta inteira (todas as imagens, em ordem de nome).
+
+// Tamanho da imagem lendo só o cabeçalho (JPEG, PNG, WEBP, GIF). O Mercado
+// Livre recusa o anúncio inteiro se UMA foto tiver menos de 500 px num lado
+// e 250 no outro; então a foto pequena é tirada antes de publicar.
+export function imageSize(file: string): { w: number; h: number } | null {
+  try {
+    const fd = fs.openSync(file, "r");
+    const b = Buffer.alloc(65536);
+    const n = fs.readSync(fd, b, 0, b.length, 0);
+    fs.closeSync(fd);
+    if (n > 24 && b.readUInt32BE(0) === 0x89504e47) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    if (n > 10 && b.toString("ascii", 0, 3) === "GIF") return { w: b.readUInt16LE(6), h: b.readUInt16LE(8) };
+    if (n > 30 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") {
+      const t = b.toString("ascii", 12, 16);
+      if (t === "VP8 ") return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+      if (t === "VP8L") { const v = b.readUInt32LE(21); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+      if (t === "VP8X") return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < n) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+  } catch { /* sem tamanho: deixa o ML decidir */ }
+  return null;
+}
+
+export function fotoPequena(file: string): string | null {
+  const s = imageSize(file);
+  if (!s) return null;
+  const maior = Math.max(s.w, s.h), menor = Math.min(s.w, s.h);
+  return maior < 500 || menor < 250 ? `${path.basename(file)} (${s.w}x${s.h} px)` : null;
+}
+
+// Fotos tiradas na última chamada por serem pequenas demais (o anúncio avisa).
+export let fotosDescartadas: string[] = [];
+
 export async function resolvePictureRefs(
   refs: string[] | undefined,
   folder: string | undefined
@@ -198,6 +239,13 @@ export async function resolvePictureRefs(
     order.push({ file });
   }
 
+  fotosDescartadas = [];
+  for (let k = order.length - 1; k >= 0; k--) {
+    const item = order[k];
+    if (typeof item === "string") continue;
+    const p = fotoPequena(item.file);
+    if (p) { fotosDescartadas.unshift(p); order.splice(k, 1); }
+  }
   for (const item of order) if (typeof item !== "string") files.push(item.file);
   const ids = await Promise.all(files.map(uploadFile));
   let i = 0;

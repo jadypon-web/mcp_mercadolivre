@@ -27,18 +27,12 @@ Sem planilha, sem perguntar. Recebe nome do produto (e código ou print do forne
 - **NCM/CEST:** NCM na ficha do fornecedor ("Class. Fiscal") ou pesquisa; CEST pelo NCM, sem pontos.
 - **SKU:** só números e que não exista no UpSeller (pode ser o código Eletroleste se numérico). UpSeller acusou duplicado: some 1 e tente de novo.
 
-## 2. Formulário
-Abra direto `https://app.upseller.com/pt/products/product-add?productType=single`. Preencha quase tudo numa ÚNICA chamada `javascript_tool`:
-```
-const setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change','blur'].forEach(k=>el.dispatchEvent(new Event(k,{bubbles:true})));};
-const fi=l=>[...document.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));
-const campos={'SKU':['...'],'Nome do Produto':['...'],'Custo de Compra':['12,34'],'Descrição':['...'],'Marca':['...'],'Peso do Pacote':['350'],'Tamanho da Embalagem':['22','12','5'],'NCM':['82055900'],'CEST':['0801000']};
-const falta=[];for(const [l,vs] of Object.entries(campos)){const f=fi(l);if(!f){falta.push(l);continue;}[...f.querySelectorAll('input:not([type=checkbox]),textarea')].forEach((e,i)=>{if(vs[i]!=null)setv(e,vs[i]);});}
-return 'sem campo: '+(falta.join(', ')||'nenhum');
-```
-**Código de Barras** e **Categoria** não aceitam JavaScript: `find` + `form_input`/clique por referência. Categoria: a mais próxima das existentes (Ferramentas, Utilidades, Água Fria, Prego…). Não preencher: fotos, preço de varejo, estoque, fornecedores. Print só se algo falhar. Salvar (canto superior direito); sucesso = aviso verde "Com sucesso". Feche a aba.
+## 2. Ficha e formulário (nesta ordem)
+1. `salvar_ficha_produto` com todos os dados (lista na seção 3) ANTES do formulário.
+2. `script_upseller` com `sku` e `categoria` (a mais próxima das existentes: Água Fria, Ferramentas, Utilidades, Prego…) e `link_fornecedor`.
+3. Aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` e `javascript_tool` UMA vez com o script devolvido. Ele preenche tudo (inclusive código de barras, categoria, NCM e CEST) e clica em Salvar. Leia só a linha de resultado: "SALVO com sucesso" = pronto; "SKU duplicado" = SKU + 1, salve a ficha de novo e rode outra vez; "PROBLEMAS" = corrija o dado e rode de novo. Sem print, sem ler a página. Feche a aba.
 
-## 3. Ficha (obrigatório, é o que o anúncio do ML puxa)
+## 3. Dados da ficha (obrigatório, é o que o UpSeller e o anúncio do ML puxam)
 `salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do anúncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Diâmetro, Voltagem…) e `estimados` (campos que vieram de estimativa ou produto parecido).
 
 ## Resposta final (curta)

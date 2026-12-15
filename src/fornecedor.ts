@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { findPhotosDir, fotoPequena } from "./photos.js";
 // Dados do fornecedor Casa Mimosa pela API pública do site (VTEX), sem
 // navegador e sem gastar token com página: nome, marca, referência, EAN,
 // preço (o maior entre preço e "de", regra do Khalil), fotos oficiais,
@@ -14,9 +17,18 @@ async function buscar(termo: string, fq?: string): Promise<Vtex[]> {
   const url = fq
     ? `${BASE}?fq=${encodeURIComponent(fq)}&_from=0&_to=5`
     : `${BASE}/${encodeURIComponent(termo)}?_from=0&_to=5`;
-  const res = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (JadyponHidro MCP)" },
-  });
+  let res: Response | null = null;
+  for (let t = 0; t < 3 && !res; t++) {
+    try {
+      res = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (JadyponHidro MCP)" },
+        signal: AbortSignal.timeout(20000),
+      });
+    } catch {
+      await new Promise((r) => setTimeout(r, 1500 * (t + 1)));
+    }
+  }
+  if (!res) throw new Error("Site da Casa Mimosa não respondeu (3 tentativas). Tente de novo em 1 minuto.");
   if (!res.ok && res.status !== 206) return [];
   const data = await res.json().catch(() => []);
   return Array.isArray(data) ? data : [];
@@ -68,4 +80,35 @@ export async function dadosMimosa(busca: string, max = 3) {
     regra:
       "Custo = custo_site (já é o maior preço). Fotos: passe TODAS em urls_imagem do Buscador de Fotos, na ordem, como referência; a 1ª é a principal. EAN daqui é do fornecedor: vale sem segunda fonte.",
   };
+}
+
+// Baixa as fotos oficiais do fornecedor direto na pasta de fotos (a 1ª é a
+// foto base do anúncio). Não depende do Buscador de Fotos.
+export async function salvarFotosFornecedor(urls: string[], pasta: string, nome: string) {
+  const root = findPhotosDir();
+  const dir = path.isAbsolute(pasta) ? pasta : root ? path.join(root, pasta) : null;
+  if (!dir) throw new Error("Pasta Fotos d produtos não encontrada.");
+  fs.mkdirSync(dir, { recursive: true });
+  const salvas: string[] = [];
+  const problemas: string[] = [];
+  let i = 0;
+  for (const url of urls.slice(0, 8)) {
+    i++;
+    try {
+      let res: Response | null = null;
+      for (let t = 0; t < 3 && !res; t++) {
+        try { res = await fetch(url, { signal: AbortSignal.timeout(20000) }); } catch { await new Promise((r) => setTimeout(r, 1500)); }
+      }
+      if (!res || !res.ok) { problemas.push(`foto ${i}: não baixou`); continue; }
+      const ext = /png/i.test(res.headers.get("content-type") ?? "") ? ".png" : ".jpg";
+      const arq = path.join(dir, `${nome} fornecedor ${i}${ext}`);
+      fs.writeFileSync(arq, Buffer.from(await res.arrayBuffer()));
+      const p = fotoPequena(arq);
+      if (p) { fs.unlinkSync(arq); problemas.push(`foto ${i}: pequena demais ${p}`); continue; }
+      salvas.push(path.basename(arq));
+    } catch (e) {
+      problemas.push(`foto ${i}: ${(e as Error).message.slice(0, 60)}`);
+    }
+  }
+  return { pasta: dir, salvas, ...(problemas.length ? { problemas } : {}) };
 }

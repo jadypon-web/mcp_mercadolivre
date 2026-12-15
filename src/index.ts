@@ -26,7 +26,8 @@ import {
 } from "./safety.js";
 import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
-import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
+import { resolvePictureRefs, findPhotosDir, findImagesByName, fotosDescartadas } from "./photos.js";
+import { scriptUpseller } from "./upseller.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini, temChaveGemini } from "./gemini.js";
@@ -35,7 +36,7 @@ import { pesquisarDadosProduto } from "./pesquisa.js";
 import { avaliarProdutos } from "./candidatos.js";
 import { SKILLS } from "./skills-embutidas.js";
 import { INSTRUCOES } from "./instrucoes.js";
-import { dadosMimosa } from "./fornecedor.js";
+import { dadosMimosa, salvarFotosFornecedor } from "./fornecedor.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
   attributeInput,
@@ -65,7 +66,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.2.0" },
+  { name: "mcp-mercadolivre", version: "2.2.1" },
   { instructions: INSTRUCOES }
 );
 
@@ -96,6 +97,7 @@ const FULL_DESCRIPTION = new Set([
   "avaliar_produtos_candidatos",
   "ler_skill",
   "dados_fornecedor",
+  "script_upseller",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -1149,6 +1151,10 @@ registerTool(
         warnings: created.warnings,
         done: followUps,
       };
+      result.fotos = resolvedPictures.length;
+      if (fotosDescartadas.length) result.fotos_pequenas_tiradas = fotosDescartadas;
+      if (resolvedPictures.length < 3)
+        result.FALTA_FOTO = `Só ${resolvedPictures.length} foto(s). Agora: editor do anúncio no Chrome (https://www.mercadolivre.com.br/anuncios/${itemId}/modificar) → Fotos → "Gerar fotos" (IA do ML) → Adicionar até ter 3 ou mais; arraste a foto do produto (fundo branco) para a 1ª posição → Confirmar.`;
       if (input.check_quality) {
         try {
           const q = await checkListingQuality(itemId);
@@ -2448,6 +2454,7 @@ registerTool(
     },
   },
   async ({ produto }) => {
+    let erroGemini = "";
     if (temChaveGemini()) {
       try {
         const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
@@ -2461,12 +2468,12 @@ registerTool(
         return ok(await pesquisarComGemini(produto, dicas, itens));
       } catch (e) {
         // sem saldo/chave recusada: cai na pesquisa grátis abaixo e avisa
-        console.error("pesquisar_dados_produto: Gemini falhou:", (e as Error).message);
+        erroGemini = (e as Error).message.slice(0, 300);
+        console.error("pesquisar_dados_produto: Gemini falhou:", erroGemini);
       }
     }
     try {
-      return ok(
-        await pesquisarDadosProduto(produto, async (q) => {
+      const r = await pesquisarDadosProduto(produto, async (q) => {
           const data = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", {
             site_id: config.siteId,
             q,
@@ -2482,8 +2489,33 @@ registerTool(
                 }))
               : [],
           }));
-        })
-      );
+        });
+      return ok(erroGemini ? { erro_gemini: erroGemini, ...r } : r);
+    } catch (err) {
+      return fail(erroGemini ? new Error(`Gemini: ${erroGemini} | pesquisa grátis: ${(err as Error).message}. Use perguntar_gemini (texto livre) com tudo que falta.`) : err);
+    }
+  }
+);
+
+registerTool(
+  "script_upseller",
+  {
+    description:
+      "Returns ONE ready JavaScript (javascript_tool) that fills the WHOLE UpSeller product form from the saved product sheet (SKU, title, cost, description, supplier link, brand, weight, package, barcode, category, NCM, CEST) and clicks Salvar: open https://app.upseller.com/pt/products/product-add?productType=single, run it once, read the one-line result. No screenshots, no reading the page. Save the sheet first (salvar_ficha_produto). If the result says 'SKU duplicado', call again with sku_upseller = SKU + 1.",
+    inputSchema: {
+      sku: z.string().regex(/^\d+$/).describe("SKU da ficha"),
+      categoria: z.string().optional().describe("Categoria do UpSeller (padrão Utilidades), ex.: Água Fria, Ferramentas, Prego"),
+      link_fornecedor: z.string().optional(),
+      salvar: z.boolean().optional().describe("Clicar em Salvar no fim (padrão true)"),
+    },
+  },
+  async ({ sku, categoria, link_fornecedor, salvar }) => {
+    try {
+      const f = loadFicha(sku);
+      if (!f) return fail(new Error(`Ficha ${sku} não existe: chame salvar_ficha_produto antes.`));
+      const faltam = (["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"] as const).filter((k) => !f[k]);
+      if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Pesquise e salve antes (nenhum campo vazio no UpSeller).`));
+      return { content: [{ type: "text" as const, text: scriptUpseller(f, categoria ?? "Utilidades", link_fornecedor, salvar !== false) }] };
     } catch (err) {
       return fail(err);
     }
@@ -2494,15 +2526,22 @@ registerTool(
   "dados_fornecedor",
   {
     description:
-      "Casa Mimosa supplier data in ONE free call (public site API, no browser, no Gemini): name, brand, reference, EAN, cost (highest price), official photo URLs, specs, description, link. Use it FIRST for every Casa Mimosa product: the photos are the reference and go first in salvar_foto_produto (urls_imagem); the EAN is valid without a second source. Search by product name or Mimosa reference code.",
+      "Casa Mimosa supplier data in ONE free call (public site API, no browser, no Gemini): name, brand, reference, EAN, cost (highest price), official photo URLs, specs, description, link. Use it FIRST for every Casa Mimosa product; the EAN is valid without a second source. With pasta (+ the exact reference in busca) it also saves the official photos in the photos folder: they are the BASE photos and go FIRST in the sheet; the Buscador de Fotos only completes up to 3+. Search by product name or Mimosa reference code.",
     inputSchema: {
       busca: z.string().min(2).describe("Nome do produto ou referência da Casa Mimosa"),
       max: z.number().int().min(1).max(5).optional().describe("Quantos produtos devolver (padrão 3)"),
+      pasta: z.string().optional().describe("Subpasta de Fotos d produtos: baixa as fotos oficiais do 1º produto achado (use com a referência exata)"),
+      nome_arquivo: z.string().optional().describe("Nome base das fotos (padrão: nome do produto)"),
     },
   },
-  async ({ busca, max }) => {
+  async ({ busca, max, pasta, nome_arquivo }) => {
     try {
-      return ok(await dadosMimosa(busca, max ?? 3));
+      const r = await dadosMimosa(busca, max ?? 3);
+      if (pasta && r.produtos[0]?.fotos.length) {
+        const nome = (nome_arquivo ?? String(r.produtos[0].nome ?? "produto")).replace(/[\\/:*?"<>|]/g, " ").trim();
+        return ok({ ...r, fotos_salvas: await salvarFotosFornecedor(r.produtos[0].fotos, pasta, nome) });
+      }
+      return ok(r);
     } catch (err) {
       return fail(err);
     }

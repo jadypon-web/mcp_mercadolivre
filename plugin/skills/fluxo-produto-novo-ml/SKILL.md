@@ -18,29 +18,29 @@ description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no
 
 ## Passo a passo por produto
 
-### 1. Fornecedor
-- **Casa Mimosa:** `dados_fornecedor` com o nome ou a referência. Traz EAN, custo (já o maior preço), fotos oficiais, especificações e link. Guarde as fotos: são a referência.
-- **Eletroleste:** custo no site (logado no Chrome) lendo só o item com `javascript_tool`; dois preços = o azul, o maior. "Emb." PC0025 = kit de 25 (custo × 25, título "Kit 25 …").
+### 1. Fornecedor (dá a FOTO BASE: a 1ª foto do anúncio vem de onde o produto foi achado)
+- **Casa Mimosa:** `dados_fornecedor` com a referência exata + `pasta` (+ `nome_arquivo`). Traz EAN, custo (já o maior preço), especificações e link, e já salva as fotos oficiais na pasta. Elas são a base.
+- **Eletroleste:** custo no site (logado no Chrome) lendo só o item com `javascript_tool`; dois preços = o azul, o maior. "Emb." PC0025 = kit de 25 (custo × 25, título "Kit 25 …"). A foto base vem pelo Buscador com `codigo` = código Eletroleste.
 
 ### 2. Dados
-- `pesquisar_dados_produto` com nome exato + marca + código do modelo (todas as do lote em paralelo). Ele insiste sozinho até 6 rodadas e devolve `achou`, `nao_achei` e `fotos_paginas`.
-- O que sobrar em `nao_achei`: siga a ordem de fontes da regra 3 até completar. Pergunta ao Gemini: UMA por produto, com todos os campos que faltam e o site de cada dado.
+- `pesquisar_dados_produto` com nome exato + marca + código do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.
+- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca peça "só JSON": aí o Gemini não pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita até completar.
 - Título de venda até 60 caracteres no padrão ML com as palavras que o cliente busca (kit: começa pela quantidade total). Descrição em texto puro, sem promessas de norma.
 
-### 3. Fotos (mínimo 3 diferentes; 1ª = foto principal, produto de pé)
-- `salvar_foto_produto` com `produto`, `marca`, `modelo`, `pasta`, `urls_imagem` = fotos do fornecedor (Mimosa) PRIMEIRO, `codigo` = código Eletroleste (se for de lá) e `paginas_fotos` = `fotos_paginas` da pesquisa.
-- Olhe a imagem que ele devolve e descarte (`descartar_fotos`) foto repetida (mesmo ângulo conta como repetida), desenho técnico, foto de ambiente, pessoa ou outro modelo.
-- Menos de 3: chame de novo com outro termo, página do fabricante, Leroy Merlin, Telhanorte, Amazon, Magalu. Ainda menos de 3: siga, e depois de publicar use "Gerar fotos com IA" no editor do anúncio (passo 5).
+### 3. Fotos (mínimo 3 diferentes; 1ª = foto base do fornecedor)
+- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).
+- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Disponível no Google Play"), desenho técnico, ambiente, pessoa, outro modelo.
+- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.
+- Menos de 3: chame de novo com outro termo/página. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).
 
-### 4. UpSeller (Chrome, jadypon@gmail.com)
-- Formulário `https://app.upseller.com/pt/products/product-add?productType=single`, preenchido por `javascript_tool` numa chamada só (skill `cadastrar-produto-upseller-formulario`, peça o texto com `ler_skill` se precisar). Código de barras e categoria: `find` + `form_input`.
-- SKU só números e inédito: comece no maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1; UpSeller acusou duplicado: +1 e salve de novo.
-- Nenhum campo vazio (custo, CEST incluídos). Depois `salvar_ficha_produto` com todos os dados, `fotos` e `estimados`.
+### 4. UpSeller (uma chamada de JavaScript)
+- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU só números e inédito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.
+- `script_upseller` (sku, categoria do UpSeller: Água Fria, Ferramentas, Utilidades…) → aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` → `javascript_tool` UMA vez com o script → leia só a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a página, sem clicar campo por campo.
 
 ### 5. Mercado Livre
 - `preparar_anuncio` (ficha = SKU) → preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) → `create_item` uma vez (ficha, preço, estoque 25 para produto novo, atacado).
 - Conferência no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Você recebe" bate com o cálculo; exclamação vermelha no atacado = coloque o preço sugerido pelo ML.
-- Anúncio com menos de 3 fotos: editor `.../anuncios/<ID>/modificar` → "Gerar fotos com IA" → aceite as que mostram o produto certo até chegar a 3. Característica vazia: "Sugerir características".
+- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` → seção Fotos → "Gerar fotos" → "Adicionar" nas que mostram o produto certo até ter 3 ou mais → a IA põe a foto dela como capa: arraste a foto base (fundo branco) para a 1ª posição → "Confirmar". Característica vazia: "Sugerir características".
 
 ### 6. Revisão final (obrigatória)
 Para cada anúncio: título, EAN, todas as características, descrição, 3+ fotos sem repetição e principal primeiro, preço e atacado sem alerta. Corrija o que achar e só então entregue a tabela.
