@@ -49,15 +49,23 @@ function host(u: string): string {
 }
 
 // ---------- resultados de busca ----------
-export function linksDuckDuckGo(html: string): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"/g)) {
+export interface Res {
+  url: string;
+  titulo: string;
+}
+function limpa(t: string): string {
+  return t.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
+}
+
+export function linksDuckDuckGo(html: string): Res[] {
+  const out: Res[] = [];
+  for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h = m[1].replace(/&amp;/g, "&");
     if (h.startsWith("//")) h = "https:" + h;
     try {
       const u = new URL(h);
       const real = u.searchParams.get("uddg");
-      out.push(real ? decodeURIComponent(real) : h);
+      out.push({ url: real ? decodeURIComponent(real) : h, titulo: limpa(m[2]) });
     } catch {
       /* ignora */
     }
@@ -65,9 +73,9 @@ export function linksDuckDuckGo(html: string): string[] {
   return out;
 }
 
-export function linksBing(html: string): string[] {
-  const out: string[] = [];
-  for (const m of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"/g)) {
+export function linksBing(html: string): Res[] {
+  const out: Res[] = [];
+  for (const m of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h = m[1].replace(/&amp;/g, "&");
     try {
       const u = new URL(h);
@@ -75,7 +83,7 @@ export function linksBing(html: string): string[] {
       if (u.hostname.endsWith("bing.com") && enc && enc.startsWith("a1")) {
         h = Buffer.from(enc.slice(2).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
       }
-      if (/^https?:/i.test(h)) out.push(h);
+      if (/^https?:/i.test(h)) out.push({ url: h, titulo: limpa(m[2]) });
     } catch {
       /* ignora */
     }
@@ -83,29 +91,33 @@ export function linksBing(html: string): string[] {
   return out;
 }
 
-async function links(q: string): Promise<{ lista: string[]; erro?: string }> {
-  const erros: string[] = [];
+function semAcento(t: string): string {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+async function links(q: string, notas: string[]): Promise<Res[]> {
+  const qq = semAcento(q);
   try {
     const html = await buscar("https://html.duckduckgo.com/html/", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `q=${encodeURIComponent(q)}&kl=br-pt`,
+      body: `q=${encodeURIComponent(qq)}&kl=br-pt`,
     });
     const l = linksDuckDuckGo(html);
-    if (l.length) return { lista: l };
-    erros.push("duckduckgo: sem resultados (pode ter bloqueado)");
+    if (l.length) return l;
+    notas.push("ddg: sem resultados");
   } catch (e) {
-    erros.push(`duckduckgo: ${(e as Error).message}`);
+    notas.push(`ddg: ${(e as Error).message}`);
   }
   try {
-    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=pt-BR&cc=BR`);
+    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(qq)}&setlang=pt-BR&cc=BR&mkt=pt-BR`);
     const l = linksBing(html);
-    if (l.length) return { lista: l };
-    erros.push("bing: sem resultados (pode ter bloqueado)");
+    if (l.length) return l;
+    notas.push("bing: sem resultados");
   } catch (e) {
-    erros.push(`bing: ${(e as Error).message}`);
+    notas.push(`bing: ${(e as Error).message}`);
   }
-  return { lista: [], erro: erros.join(" | ") };
+  return [];
 }
 
 // ---------- extração ----------
@@ -244,29 +256,35 @@ const ROTULO: Record<keyof Campos, string> = {
 };
 
 export async function pesquisarDadosProduto(produto: string): Promise<Resultado> {
-  const consultas = [`${produto} ficha técnica peso dimensões`, `${produto} EAN código de barras NCM`];
+  const consultas = [produto, `${produto} comprar`, `${produto} ficha técnica`];
+  const tk = tokens(produto);
   const vistos = new Set<string>();
   const urls: string[] = [];
-  const erros: string[] = [];
+  const notas: string[] = [];
+  const amostra: string[] = [];
   for (const q of consultas) {
-    const r = await links(q);
-    if (r.erro) erros.push(r.erro);
-    for (const u of r.lista) {
-      const h = host(u);
-      if (PULAR.test(u) || vistos.has(h)) continue;
+    const lista = await links(q, notas);
+    for (const r of lista) {
+      const h = host(r.url);
+      if (amostra.length < 4) amostra.push(`${h}: ${r.titulo.slice(0, 50)}`);
+      if (PULAR.test(r.url) || vistos.has(h)) continue;
+      // só abre resultado cujo título/endereço combina com o produto (evita site sem relação)
+      const alvo = semAcento(r.titulo + " " + r.url);
+      const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
+      if (casou < 0.5) continue;
       vistos.add(h);
-      urls.push(u);
+      urls.push(r.url);
     }
-    if (urls.length >= 8) break;
+    if (urls.length >= 6) break;
   }
   if (!urls.length) {
     throw new Error(
-      `A pesquisa grátis não conseguiu abrir resultados (${erros.join(" | ").slice(0, 250)}). Próximo passo: Gemini pelo Chrome (gemini.google.com/app, uma mensagem só) ou WebSearch.`
+      `A pesquisa grátis não achou página do produto (${notas.join(" | ").slice(0, 120)}; resultados: ${amostra.join(" ; ").slice(0, 300)}). Próximo passo: WebSearch e, por último, Gemini pelo Chrome.`
     );
   }
 
   const paginas = await Promise.all(
-    urls.slice(0, 8).map(async (u) => {
+    urls.slice(0, 6).map(async (u) => {
       try {
         const html = await buscar(u, {}, 8000);
         return { u, html, rel: relevancia(produto, html) };

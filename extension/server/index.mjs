@@ -22636,15 +22636,18 @@ function host(u) {
     return u;
   }
 }
+function limpa(t) {
+  return t.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
+}
 function linksDuckDuckGo(html) {
   const out = [];
-  for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"/g)) {
+  for (const m of html.matchAll(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h = m[1].replace(/&amp;/g, "&");
     if (h.startsWith("//")) h = "https:" + h;
     try {
       const u = new URL(h);
       const real = u.searchParams.get("uddg");
-      out.push(real ? decodeURIComponent(real) : h);
+      out.push({ url: real ? decodeURIComponent(real) : h, titulo: limpa(m[2]) });
     } catch {
     }
   }
@@ -22652,7 +22655,7 @@ function linksDuckDuckGo(html) {
 }
 function linksBing(html) {
   const out = [];
-  for (const m of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"/g)) {
+  for (const m of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h = m[1].replace(/&amp;/g, "&");
     try {
       const u = new URL(h);
@@ -22660,35 +22663,38 @@ function linksBing(html) {
       if (u.hostname.endsWith("bing.com") && enc && enc.startsWith("a1")) {
         h = Buffer.from(enc.slice(2).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
       }
-      if (/^https?:/i.test(h)) out.push(h);
+      if (/^https?:/i.test(h)) out.push({ url: h, titulo: limpa(m[2]) });
     } catch {
     }
   }
   return out;
 }
-async function links(q) {
-  const erros = [];
+function semAcento(t) {
+  return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+async function links(q, notas) {
+  const qq = semAcento(q);
   try {
     const html = await buscar("https://html.duckduckgo.com/html/", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: `q=${encodeURIComponent(q)}&kl=br-pt`
+      body: `q=${encodeURIComponent(qq)}&kl=br-pt`
     });
     const l = linksDuckDuckGo(html);
-    if (l.length) return { lista: l };
-    erros.push("duckduckgo: sem resultados (pode ter bloqueado)");
+    if (l.length) return l;
+    notas.push("ddg: sem resultados");
   } catch (e) {
-    erros.push(`duckduckgo: ${e.message}`);
+    notas.push(`ddg: ${e.message}`);
   }
   try {
-    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=pt-BR&cc=BR`);
+    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(qq)}&setlang=pt-BR&cc=BR&mkt=pt-BR`);
     const l = linksBing(html);
-    if (l.length) return { lista: l };
-    erros.push("bing: sem resultados (pode ter bloqueado)");
+    if (l.length) return l;
+    notas.push("bing: sem resultados");
   } catch (e) {
-    erros.push(`bing: ${e.message}`);
+    notas.push(`bing: ${e.message}`);
   }
-  return { lista: [], erro: erros.join(" | ") };
+  return [];
 }
 function paraTexto(html) {
   return html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, " ").replace(/<\/(p|div|li|tr|h\d|br|td|th|dt|dd)>/gi, " | ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#(\d+);/g, (_m, n) => String.fromCharCode(Number(n))).replace(/\s+/g, " ").trim();
@@ -22783,28 +22789,33 @@ var ROTULO = {
   ean: "EAN"
 };
 async function pesquisarDadosProduto(produto) {
-  const consultas = [`${produto} ficha t\xE9cnica peso dimens\xF5es`, `${produto} EAN c\xF3digo de barras NCM`];
+  const consultas = [produto, `${produto} comprar`, `${produto} ficha t\xE9cnica`];
+  const tk = tokens(produto);
   const vistos = /* @__PURE__ */ new Set();
   const urls = [];
-  const erros = [];
+  const notas = [];
+  const amostra = [];
   for (const q of consultas) {
-    const r = await links(q);
-    if (r.erro) erros.push(r.erro);
-    for (const u of r.lista) {
-      const h = host(u);
-      if (PULAR.test(u) || vistos.has(h)) continue;
+    const lista = await links(q, notas);
+    for (const r of lista) {
+      const h = host(r.url);
+      if (amostra.length < 4) amostra.push(`${h}: ${r.titulo.slice(0, 50)}`);
+      if (PULAR.test(r.url) || vistos.has(h)) continue;
+      const alvo = semAcento(r.titulo + " " + r.url);
+      const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
+      if (casou < 0.5) continue;
       vistos.add(h);
-      urls.push(u);
+      urls.push(r.url);
     }
-    if (urls.length >= 8) break;
+    if (urls.length >= 6) break;
   }
   if (!urls.length) {
     throw new Error(
-      `A pesquisa gr\xE1tis n\xE3o conseguiu abrir resultados (${erros.join(" | ").slice(0, 250)}). Pr\xF3ximo passo: Gemini pelo Chrome (gemini.google.com/app, uma mensagem s\xF3) ou WebSearch.`
+      `A pesquisa gr\xE1tis n\xE3o achou p\xE1gina do produto (${notas.join(" | ").slice(0, 120)}; resultados: ${amostra.join(" ; ").slice(0, 300)}). Pr\xF3ximo passo: WebSearch e, por \xFAltimo, Gemini pelo Chrome.`
     );
   }
   const paginas = await Promise.all(
-    urls.slice(0, 8).map(async (u) => {
+    urls.slice(0, 6).map(async (u) => {
       try {
         const html = await buscar(u, {}, 8e3);
         return { u, html, rel: relevancia(produto, html) };
