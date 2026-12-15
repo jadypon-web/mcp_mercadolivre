@@ -531,14 +531,25 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
     if (l.ean_embalagem) poe("ean_embalagem", l.ean_embalagem, host(p.u) + " (ficha técnica)", false);
     if (l.peso_g) poe("peso_g", l.peso_g, host(p.u) + " (ficha técnica)", false);
   }
-  // 2º: páginas de loja/fabricante, da mais parecida com o produto para a menos
-  for (const p of lidas.filter((x) => !x.pdf).sort((a, b) => b.rel - a.rel)) {
-    if (p.rel < 0.4) continue;
-    const exato = p.rel >= 0.7;
-    const campos = extrairDeTexto(p.texto, p.html);
-    for (const k of Object.keys(campos) as Array<keyof Campos>) {
-      if (k === "ean" && !exato) continue; // EAN só de página do produto exato
-      poe(k, campos[k] as string | number, host(p.u), !exato);
+  // 2º: páginas de loja/fabricante, da mais parecida com o produto para a menos.
+  // Medidas (altura/largura/comprimento/diâmetro) saem TODAS da mesma página, para não
+  // misturar a caixa de um site com a largura da fita de outro.
+  const DIMS: Array<keyof Campos> = ["altura_cm", "largura_cm", "comprimento_cm", "diametro_cm"];
+  const lojas = lidas
+    .filter((x) => !x.pdf && x.rel >= 0.4)
+    .sort((a, b) => b.rel - a.rel)
+    .map((p) => ({ p, exato: p.rel >= 0.7, campos: extrairDeTexto(p.texto, p.html) }));
+  const melhorDims = [...lojas]
+    .filter((l) => DIMS.some((d) => d in l.campos) && !DIMS.some((d) => ROTULO[d] in achou))
+    .sort((a, b) => DIMS.filter((d) => d in b.campos).length - DIMS.filter((d) => d in a.campos).length || Number(b.exato) - Number(a.exato))[0];
+  if (melhorDims) {
+    for (const d of DIMS) if (d in melhorDims.campos) poe(d, melhorDims.campos[d] as number, host(melhorDims.p.u), !melhorDims.exato);
+  }
+  for (const l of lojas) {
+    for (const k of Object.keys(l.campos) as Array<keyof Campos>) {
+      if (DIMS.includes(k)) continue;
+      if (k === "ean" && !l.exato) continue; // EAN só de página do produto exato
+      poe(k, l.campos[k] as string | number, host(l.p.u), !l.exato);
     }
   }
   // EAN do catálogo só vale se aparece em ficha técnica/página lida
