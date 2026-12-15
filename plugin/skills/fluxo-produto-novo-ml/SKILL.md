@@ -12,3 +12,10 @@ Khalil manda o produto (nome e, quase sempre, código da Eletroleste). Faça os 
 3. **Mercado Livre:** skill `anunciar-mercado-livre` com o SKU do passo 2.
 
 Resposta final, curta: pasta das fotos, SKU, link do anúncio, preço, "Você recebe", atacado e pendências (alerta vermelho em primeiro).
+
+## Lote de produtos novos (quando Khalil pede "20 produtos" e você escolhe)
+
+1. Levante candidatos na Eletroleste lendo SÓ nome, código e preço (use `javascript_tool` devolvendo uma lista curta em JSON; nunca leia a página inteira, gasta token). Use o preço AZUL (maior) como custo.
+2. Rode UMA chamada `avaliar_produtos_candidatos` com os nomes. Ela diz, sem gastar token, se já existe anúncio meu parecido (`ja_tenho`), o preço de venda no catálogo do Mercado Livre e quantos já foram vendidos. `search_products` e `get_my_items` sem filtro estão bloqueados pelo Mercado Livre: não use.
+3. Fique com os que: não têm `ja_tenho`, têm `preco_venda` no patamar pedido e `vendidos` alto. Se vier "sem produto igual no catálogo", troque por outro.
+4. Faça o fluxo de cada um. Se faltar EAN depois de `pesquisar_dados_produto`, WebSearch (3x) e Gemini (3x), marque o produto como pendente e SIGA para o próximo. Não pare o lote.
