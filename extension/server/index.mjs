@@ -22722,7 +22722,14 @@ function relevancia(produto, html) {
   return tk.filter((t) => alvo.includes(t)).length / tk.length;
 }
 function extrair(html) {
-  const texto = paraTexto(html);
+  let texto = paraTexto(html);
+  const extra = [];
+  for (const m of html.matchAll(/"(?:name|label|title|key)"\s*:\s*"(peso|altura|largura|comprimento|profundidade|di[âa]metro|ncm|cest|ean|gtin)[^"]{0,30}"\s*,\s*"(?:value|text|content)"\s*:\s*"([^"]{1,40})"/gi)) {
+    extra.push(`${m[1]}: ${m[2]}`);
+  }
+  const w = html.match(/"weight"\s*:\s*(?:\{[^}]*?"value"\s*:\s*"?([\d.,]+)"?[^}]*?"unitCode"\s*:\s*"(KGM|GRM)"|"?([\d.,]+)\s*(kg|g)\b)/i);
+  if (w) extra.push(w[1] ? `peso: ${w[1]} ${/KGM/i.test(w[2]) ? "kg" : "g"}` : `peso: ${w[3]} ${w[4]}`);
+  if (extra.length) texto += " | " + extra.join(" | ");
   const c = {};
   for (const m of html.matchAll(/["']gtin(?:8|12|13|14)?["']\s*:\s*["']?(\d{8,14})/gi)) {
     if (eanValido(m[1])) {
@@ -22739,13 +22746,16 @@ function extrair(html) {
     }
   }
   const peso = texto.match(/peso(?: l[ií]quido| bruto| do produto| da embalagem| aproximado| unit[áa]rio)?[^\d]{0,22}([\d.,]+)\s*(kg|g|gramas|quilos?)\b/i);
-  if (peso) {
-    const n = numero(peso[1]);
-    const g = /^k|^quilo/i.test(peso[2]) ? n * 1e3 : n;
+  const pesoRot = texto.match(/peso(?: l[ií]quido| bruto| do produto| da embalagem| aproximado)?\s*\(?\s*(kg|g)\s*\)?[^\d]{0,15}([\d.,]+)/i);
+  const pm = peso ? { n: numero(peso[1]), u: peso[2] } : pesoRot ? { n: numero(pesoRot[2]), u: pesoRot[1] } : null;
+  if (pm) {
+    const g = /^k|^quilo/i.test(pm.u) ? pm.n * 1e3 : pm.n;
     if (g > 0 && g < 2e5) c.peso_g = Math.round(g * 10) / 10;
   }
   const medida = (rot) => {
-    const m = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?[^\\d]{0,22}([\\d.,]+)\\s*(mm|cm|m)\\b`, "i"));
+    const a = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?[^\\d]{0,22}([\\d.,]+)\\s*(mm|cm|m)\\b`, "i"));
+    const b = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?\\s*\\(?\\s*(mm|cm|m)\\s*\\)?[^\\d]{0,15}([\\d.,]+)`, "i"));
+    const m = a ? [a[0], a[1], a[2]] : b ? [b[0], b[2], b[1]] : null;
     if (!m) return void 0;
     const n = numero(m[1]);
     const cm = /^mm/i.test(m[2]) ? n / 10 : /^m$/i.test(m[2]) ? n * 100 : n;
@@ -22816,7 +22826,9 @@ async function pesquisarDadosProduto(produto) {
     }
   }
   const nao_achei = Object.values(ROTULO).filter((r) => !(r in achou));
+  const diag = Object.keys(achou).length ? void 0 : lidas.map((p) => `${host(p.u)} rel=${p.rel.toFixed(2)} ${Math.round(p.html.length / 1e3)}kb ${Object.keys(extrair(p.html)).join("/") || "-"}`).slice(0, 8);
   return {
+    ...diag ? { diag } : {},
     achou,
     nao_achei,
     paginas_lidas: lidas.length,

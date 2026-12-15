@@ -174,7 +174,15 @@ export interface Campos {
 }
 
 export function extrair(html: string): Campos {
-  const texto = paraTexto(html);
+  let texto = paraTexto(html);
+  // dados estruturados escondidos no JSON da página (muitos sites carregam a ficha assim)
+  const extra: string[] = [];
+  for (const m of html.matchAll(/"(?:name|label|title|key)"\s*:\s*"(peso|altura|largura|comprimento|profundidade|di[âa]metro|ncm|cest|ean|gtin)[^"]{0,30}"\s*,\s*"(?:value|text|content)"\s*:\s*"([^"]{1,40})"/gi)) {
+    extra.push(`${m[1]}: ${m[2]}`);
+  }
+  const w = html.match(/"weight"\s*:\s*(?:\{[^}]*?"value"\s*:\s*"?([\d.,]+)"?[^}]*?"unitCode"\s*:\s*"(KGM|GRM)"|"?([\d.,]+)\s*(kg|g)\b)/i);
+  if (w) extra.push(w[1] ? `peso: ${w[1]} ${/KGM/i.test(w[2]) ? "kg" : "g"}` : `peso: ${w[3]} ${w[4]}`);
+  if (extra.length) texto += " | " + extra.join(" | ");
   const c: Campos = {};
 
   // EAN: JSON-LD/atributos primeiro, depois "EAN: 789..."
@@ -194,14 +202,17 @@ export function extrair(html: string): Campos {
   }
 
   const peso = texto.match(/peso(?: l[ií]quido| bruto| do produto| da embalagem| aproximado| unit[áa]rio)?[^\d]{0,22}([\d.,]+)\s*(kg|g|gramas|quilos?)\b/i);
-  if (peso) {
-    const n = numero(peso[1]);
-    const g = /^k|^quilo/i.test(peso[2]) ? n * 1000 : n;
+  const pesoRot = texto.match(/peso(?: l[ií]quido| bruto| do produto| da embalagem| aproximado)?\s*\(?\s*(kg|g)\s*\)?[^\d]{0,15}([\d.,]+)/i);
+  const pm = peso ? { n: numero(peso[1]), u: peso[2] } : pesoRot ? { n: numero(pesoRot[2]), u: pesoRot[1] } : null;
+  if (pm) {
+    const g = /^k|^quilo/i.test(pm.u) ? pm.n * 1000 : pm.n;
     if (g > 0 && g < 200000) c.peso_g = Math.round(g * 10) / 10;
   }
 
   const medida = (rot: string): number | undefined => {
-    const m = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?[^\\d]{0,22}([\\d.,]+)\\s*(mm|cm|m)\\b`, "i"));
+    const a = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?[^\\d]{0,22}([\\d.,]+)\\s*(mm|cm|m)\\b`, "i"));
+    const b = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?\\s*\\(?\\s*(mm|cm|m)\\s*\\)?[^\\d]{0,15}([\\d.,]+)`, "i"));
+    const m = a ? [a[0], a[1], a[2]] : b ? [b[0], b[2], b[1]] : null;
     if (!m) return undefined;
     const n = numero(m[1]);
     const cm = /^mm/i.test(m[2]) ? n / 10 : /^m$/i.test(m[2]) ? n * 100 : n;
@@ -279,7 +290,11 @@ export async function pesquisarDadosProduto(produto: string): Promise<Resultado>
     }
   }
   const nao_achei = (Object.values(ROTULO) as string[]).filter((r) => !(r in achou));
+  const diag = Object.keys(achou).length
+    ? undefined
+    : lidas.map((p) => `${host(p.u)} rel=${p.rel.toFixed(2)} ${Math.round(p.html.length / 1000)}kb ${Object.keys(extrair(p.html)).join("/") || "-"}`).slice(0, 8);
   return {
+    ...(diag ? { diag } : {}),
     achou,
     nao_achei,
     paginas_lidas: lidas.length,
