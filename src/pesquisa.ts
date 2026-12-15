@@ -440,7 +440,11 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
   // 0º: catálogo do Mercado Livre
   if (cat) {
     for (const k of Object.keys(cat.campos) as Array<keyof Campos>) {
-      if (k === "ean") continue; // EAN do catálogo do ML erra muito: só vale se outra fonte confirmar (abaixo)
+      if (k === "ean") {
+        // Regra do Khalil: se o catálogo do ML é do MESMO produto, o EAN dele vale (evita conflito com o ML)
+        if (cat.exato) poe("ean", cat.campos.ean as string, "catálogo Mercado Livre (mesmo produto)", false);
+        continue;
+      }
       const v = cat.campos[k];
       poe(k, typeof v === "number" ? Math.round(v * 100) / 100 : String(v), "catálogo Mercado Livre", !cat.exato);
     }

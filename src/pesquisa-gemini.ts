@@ -4,7 +4,7 @@
 // pesquisa antiga, mais as páginas com fotos do produto exato.
 
 import { conversarGemini, type Turno } from "./gemini.js";
-import { eanValido, numero, type Achado, type Resultado } from "./pesquisa.js";
+import { dadosDoCatalogo, eanValido, numero, type Achado, type ItemCatalogo, type Resultado } from "./pesquisa.js";
 
 type Campo = "ean" | "peso_g" | "altura_cm" | "largura_cm" | "comprimento_cm" | "diametro_cm" | "ncm" | "cest" | "material" | "cor";
 
@@ -110,7 +110,7 @@ function lerDado(c: Campo, bruto: unknown, invalidos: string[]): Dado | null {
   return { valor: Math.round(n * 100) / 100, fonte, exato };
 }
 
-export async function pesquisarComGemini(produto: string, dicas = ""): Promise<Resultado & { rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
+export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = []): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
   const turnos: Turno[] = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas) }] }];
   const achados = new Map<Campo, Dado>();
   const fotos = new Map<string, string>();
@@ -162,6 +162,24 @@ export async function pesquisarComGemini(produto: string, dicas = ""): Promise<R
     turnos.push({ role: "user", parts: [{ text: perguntaDeInsistencia(faltam, rodada + 1, invalidos) }] });
   }
 
+  // Regra do Khalil: se o catálogo do Mercado Livre é do MESMO produto, o EAN dele vale
+  // (mesmo que o Gemini tenha achado outro) para não dar conflito com o ML. O resto do
+  // catálogo só preenche o que o Gemini não achou.
+  let eanDivergente: string | undefined;
+  const cat = catalogo.length ? dadosDoCatalogo(produto, catalogo) : null;
+  if (cat?.exato) {
+    const eanCat = cat.campos.ean;
+    if (eanCat) {
+      const g = achados.get("ean");
+      if (g && String(g.valor) !== eanCat) eanDivergente = String(g.valor);
+      achados.set("ean", { valor: eanCat, fonte: "catálogo Mercado Livre (mesmo produto)", exato: true });
+    }
+    const mapa: Array<[Campo, number | string | undefined]> = [
+      ["peso_g", cat.campos.peso_g], ["altura_cm", cat.campos.altura_cm], ["largura_cm", cat.campos.largura_cm],
+      ["comprimento_cm", cat.campos.comprimento_cm], ["diametro_cm", cat.campos.diametro_cm], ["ncm", cat.campos.ncm],
+    ];
+    for (const [c, v] of mapa) if (v !== undefined && !achados.has(c)) achados.set(c, { valor: typeof v === "number" ? Math.round(v * 100) / 100 : v, fonte: "catálogo Mercado Livre", exato: true });
+  }
   const achou: Record<string, Achado> = {};
   for (const [c, d] of achados) achou[ROT[c]] = { valor: d.valor, site: d.fonte, ...(d.exato ? {} : { parecido: true }) };
   const nao_achei = OBRIGATORIOS.filter((c) => !achados.has(c)).map((c) => ROT[c]);
@@ -172,6 +190,7 @@ export async function pesquisarComGemini(produto: string, dicas = ""): Promise<R
     rodadas: rodada,
     fotos_paginas: [...fotos].map(([pagina, obs]) => ({ pagina, ...(obs ? { obs } : {}) })),
     fontes: [...fontes].slice(0, 8),
+    ...(eanDivergente ? { ean_gemini_divergente: eanDivergente } : {}),
     ...(nao_achei.length ? { aviso: `Depois de ${rodada} rodadas o Gemini não achou: ${nao_achei.join(", ")}.${ultimoErro ? " Último erro: " + ultimoErro.slice(0, 120) : ""}` } : {}),
   };
 }

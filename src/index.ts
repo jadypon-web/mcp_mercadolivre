@@ -64,7 +64,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.17",
+  version: "2.0.18",
 });
 
 const safety = resolveSafety();
@@ -2439,7 +2439,7 @@ registerTool(
   "pesquisar_dados_produto",
   {
     description:
-      "Product-data research by Gemini with Google Search (paid key, billing on). Use it FIRST for missing data. One call does everything: it asks Gemini, checks the answer and keeps insisting (up to 6 rounds, with the conversation history) only on what is still missing, until EAN, weight, height, width, length, NCM and CEST are filled, and also returns pages with professional photos of the exact model (fotos_paginas). Give exact name + brand + model/code. Result: achou {field:{valor,site,parecido?}}, nao_achei, fotos_paginas. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). EAN is already checked (valid check digit, exact model only). If a key is not set, it falls back to a free site scan. Fields still in nao_achei after the rounds: try WebSearch, then Gemini in Chrome.",
+      "Product-data research by Gemini with Google Search (paid key, billing on). Use it FIRST for missing data. One call does everything: it asks Gemini, checks the answer and keeps insisting (up to 6 rounds, with the conversation history) only on what is still missing, until EAN, weight, height, width, length, NCM and CEST are filled, and also returns pages with professional photos of the exact model (fotos_paginas). Give exact name + brand + model/code. EAN RULE: if the Mercado Livre catalog entry is the SAME product, the catalog EAN is used (even if Gemini found another; the other is shown in ean_gemini_divergente) so there is no conflict with Mercado Livre. Result: achou {field:{valor,site,parecido?}}, nao_achei, fotos_paginas. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). EAN is already checked (valid check digit, exact model only). If a key is not set, it falls back to a free site scan. Fields still in nao_achei after the rounds: try WebSearch, then Gemini in Chrome.",
     inputSchema: {
       produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
     },
@@ -2447,12 +2447,15 @@ registerTool(
   async ({ produto }) => {
     if (temChaveGemini()) {
       try {
-        const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 3 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
-        const dicas = (cat.results ?? [])
-          .slice(0, 3)
-          .map((p) => "Catálogo Mercado Livre (pode estar errado, confira): " + String(p.name ?? ""))
-          .join("\n");
-        return ok(await pesquisarComGemini(produto, dicas));
+        const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
+        const itens = (cat.results ?? []).map((p) => ({
+          name: String(p.name ?? ""),
+          attributes: Array.isArray(p.attributes)
+            ? (p.attributes as Array<Record<string, unknown>>).map((a) => ({ id: a.id as string | undefined, name: a.name as string | undefined, value: a.value_name as string | undefined }))
+            : [],
+        }));
+        const dicas = itens.slice(0, 3).map((p) => "Catálogo Mercado Livre (pode estar errado, confira): " + p.name).join("\n");
+        return ok(await pesquisarComGemini(produto, dicas, itens));
       } catch (e) {
         // sem saldo/chave recusada: cai na pesquisa grátis abaixo e avisa
         console.error("pesquisar_dados_produto: Gemini falhou:", (e as Error).message);
