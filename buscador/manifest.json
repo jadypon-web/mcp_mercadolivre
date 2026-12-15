@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "buscador-fotos-ml",
   "display_name": "Buscador de Fotos de Produtos",
-  "version": "1.11.1",
+  "version": "1.11.2",
   "description": "Salva foto de produto na pasta.",
   "author": {
     "name": "JadyponHidro"

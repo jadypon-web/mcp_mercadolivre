@@ -50,14 +50,32 @@ export interface GeminiAnswer {
 
 export type Turno = { role: "user" | "model"; parts: Array<{ text: string }> };
 
+// modelos que recusaram o parâmetro de pensamento: chamados sem ele
+const semPensar = new Set<string>();
+
 async function call(model: string, prompt: string | Turno[], search: boolean): Promise<GeminiAnswer> {
+  try {
+    return await call1(model, prompt, search);
+  } catch (err) {
+    const e = err as Error & { status?: number };
+    if (e.status === 400 && /think/i.test(e.message) && !semPensar.has(model)) {
+      semPensar.add(model);
+      return call1(model, prompt, search);
+    }
+    throw err;
+  }
+}
+
+async function call1(model: string, prompt: string | Turno[], search: boolean): Promise<GeminiAnswer> {
   const body: Record<string, unknown> = {
     contents: typeof prompt === "string" ? [{ role: "user", parts: [{ text: prompt }] }] : prompt,
     generationConfig: {
       temperature: 0.2,
       maxOutputTokens: 6000,
-      // 2.5: pensamento curto, senão ele gasta a resposta pensando
-      ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : {}),
+      // Economia: o Gemini 3 "pensa" no nível alto por padrão e o pensamento é
+      // cobrado como texto de saída (no teste de 15/12, 451 mil tokens de saída
+      // contra 280 mil de entrada). Pesquisa e conferência não precisam disso.
+      ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : semPensar.has(model) ? {} : { thinkingConfig: { thinkingLevel: search ? "low" : "minimal" } }),
     },
   };
   if (search) body.tools = [{ google_search: {} }];

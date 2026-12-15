@@ -151,6 +151,9 @@ function reduz(buf, max = 384) {
   return jpeg.encode({ data: out, width: w, height: h }, 80).data;
 }
 
+// Economia: o Gemini 3 pensa no nível alto por padrão e cobra o pensamento.
+// Comparar fotos e achar páginas não precisa disso.
+const SEM_PENSAR = new Set();
 async function gemini(parts, opc = {}) {
   const key = GKEY();
   if (!key) throw new Error("sem chave do Gemini");
@@ -160,10 +163,11 @@ async function gemini(parts, opc = {}) {
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
           method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-          body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 1500 }, ...(opc.search ? { tools: [{ google_search: {} }] } : {}) }),
+          body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0, maxOutputTokens: 1500, ...(SEM_PENSAR.has(m) ? {} : { thinkingConfig: { thinkingLevel: opc.search ? "low" : "minimal" } }) }, ...(opc.search ? { tools: [{ google_search: {} }] } : {}) }),
         });
         const j = await r.json().catch(() => ({}));
         if (r.status === 404) break;
+        if (r.status === 400 && /think/i.test(j?.error?.message || "") && !SEM_PENSAR.has(m)) { SEM_PENSAR.add(m); t--; continue; }
         if (r.status === 400 && /api key/i.test(j?.error?.message || "")) throw new Error("chave do Gemini inválida");
         if (r.status === 401 || r.status === 403) throw new Error("chave do Gemini recusada ou sem saldo");
         if (!r.ok) { erros.push(`${m}: HTTP ${r.status}`); await new Promise(z => setTimeout(z, 1200 * (t + 1))); continue; }
@@ -329,7 +333,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   };
   let cands = [];
   // páginas achadas pelo Gemini (modelo exato): as imagens delas entram primeiro
-  if (GKEY() && refBuf && paginas.length < 3) {
+  if (GKEY() && refBuf && paginas.length === 0) {
     try { paginas = [...paginas, ...(await paginasComGemini(produto, marca, modelo, codigo))]; } catch (e) { avisos.push("Gemini não achou páginas (" + String(e.message).slice(0, 60) + "): usei só a busca de imagens"); }
   }
   const listas = await Promise.all(paginas.slice(0, 8).map(async pg => {
@@ -417,7 +421,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   return { salvos, avisos, fontes, existentes };
 }
 
-const server = new McpServer({ name: "buscador-fotos-ml", version: "1.11.1" });
+const server = new McpServer({ name: "buscador-fotos-ml", version: "1.11.2" });
 server.tool(
   "salvar_foto_produto",
   "Salva a foto do fornecedor (Eletroleste pelo código; Casa Mimosa: as fotos já salvas pelo preparar_lote/dados_fornecedor com o mesmo nome_arquivo) como REFERÊNCIA e busca outras fotos (de paginas_fotos e da internet). Com a chave do Gemini, só salva foto que o Gemini confirma ser EXATAMENTE o mesmo produto da foto do fornecedor; sem a foto do fornecedor ou sem chave, avisa que não conferiu. Nunca completa com outra imagem. Devolve a lista e UMA imagem com todas as fotos: olhe e descarte (descartar_fotos) qualquer uma que não seja exatamente o produto.",
