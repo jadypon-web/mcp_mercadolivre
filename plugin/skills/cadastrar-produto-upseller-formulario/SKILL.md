@@ -12,6 +12,15 @@ description: Cadastrar produto no UpSeller pelo formulário no Chrome, pesquisan
 5. **Lote de 20:** execute em 4 rodadas de 5 sem parar: pesquisa, fotos, UpSeller, anúncio e revisão dos 5; corrija; só então a rodada seguinte. Produto sem EAN fica pendente e não trava o lote.
 6. **EAN em conflito:** se o catálogo do Mercado Livre sugere um produto EXATAMENTE igual (marca, modelo, cor, medida), use o EAN do catálogo dele, mesmo que outra fonte diga outro. Se for outro modelo/cor/medida, não use.
 7. **Nunca desista e nunca diga "não consegui achar".** O Gemini pago é ilimitado (Khalil comprou crédito justamente para isso). Faltou dado: pergunte de novo, só o que faltou, com outros termos e outros sites, quantas vezes for preciso, até achar. Não devolva campo vazio nem resposta "não achei". Não mande atualizações de andamento: responda UMA vez, quando tudo estiver pronto e revisado.
+8. **Nunca pergunte "posso seguir?" nem peça permissão para o que é óbvio.** Dentro de um pedido, tudo que for passo normal do trabalho (buscar foto fora da fonte, pesquisar de novo, refazer, corrigir, procurar em outro site) você faz direto, sem perguntar. Só pare para perguntar se for algo que o Khalil nunca autorizou e que muda dinheiro ou apaga anúncio existente.
+
+## Fotos: automático, do começo ao fim, sem perguntar
+
+1. A foto do fornecedor (Casa Mimosa ou Eletroleste) é a **referência**, sempre certa. Se for desenho técnico, esquema ou foto de ambiente, ela NÃO vale como principal: descarte e siga.
+2. Para cada produto, chame o Buscador de Fotos com nome, marca, modelo e código. Ele acha no Google/fabricante/lojas as fotos do **modelo exato** e só salva as que o Gemini confirma serem iguais à referência. Se faltar foto para chegar a **3 diferentes** (a primeira = foto principal do produto), chame de novo com outros termos (marca + modelo + código, nome popular, site do fabricante) quantas vezes for preciso.
+3. Se a fonte só tem desenho técnico e nada de fora bate, procure a foto do modelo exato no site do fabricante e nas lojas grandes. Só se realmente não existir foto real do modelo exato, use a IA de geração de fotos do Mercado Livre (já autorizado), sem perguntar.
+4. Nunca complete com foto de modelo parecido. Nunca deixe anúncio com 1 foto.
+5. Não relate "só X de 20 têm foto" nem pergunte se pode buscar fora: faça a busca fora e entregue o lote com 3 fotos em todos. O resumo final só diz ok/pendente por produto.
 
 # Cadastrar produto no UpSeller (formulário no Chrome)
 
