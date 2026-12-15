@@ -224,6 +224,7 @@ async function umProduto(p: ItemLote, pasta: string) {
     ncm_cest: `${f.ncm ?? "?"}/${f.cest ?? "?"}`,
     fotos_fornecedor: fotos.length,
     nome_arquivo: base,
+    codigo_eletroleste: forn === "eletroleste" ? p.referencia : undefined,
     link_fornecedor: link,
     estimados: f.estimados,
     FALTA: faltas.length ? faltas : undefined,
@@ -237,7 +238,7 @@ type Linha = Record<string, unknown>;
 const lotes = new Map<string, { total: number; linhas: Linha[]; pronto: boolean; inicio: number }>();
 
 const PROXIMO =
-  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre, só o que falta) e salvar_ficha_produto. NÃO busque fotos na internet: a ficha já tem a foto do fornecedor. UpSeller: script_upseller de 3 em 3. ML: preparar_anuncio e create_item (price = preco.preco). FALTA_FOTO: script_fotos_ia no editor (IA do ML completa a partir da foto do fornecedor) e depois confira a capa com get_item (pictures[0] tem que ser a do fornecedor; se não, update_item com pictures na ordem certa).";
+  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre, só o que falta) e salvar_ficha_produto. Fotos (trabalho do Claude, sem Gemini): salvar_foto_produto de 5 em 5 ao mesmo tempo com nome_arquivo da linha (Eletroleste: codigo); olhe a imagem e descarte as erradas. UpSeller: script_upseller de 3 em 3. ML: preparar_anuncio e create_item (price = preco.preco). FALTA_FOTO: script_fotos_ia no editor (IA do ML completa a partir da foto do fornecedor) e depois confira a capa com get_item (pictures[0] tem que ser a do fornecedor; se não, update_item com pictures na ordem certa).";
 
 async function esperar(id: string, ms: number) {
   const fim = Date.now() + ms;

@@ -128,10 +128,13 @@ function mosaico(arquivos) {
 
 // ---------- Gemini: conferir se a foto é do MESMO produto da foto do fornecedor ----------
 // chave: a do Buscador; se vazia, a do plugin do Mercado Livre (arquivo só do usuário)
+// Fotos são trabalho do Claude, não do Gemini (decisão do Khalil, 15/12): o
+// Buscador não chama o Gemini, a não ser que BUSCADOR_USAR_GEMINI=1. Assim
+// não gasta crédito e fica rápido; o Claude confere a imagem que volta.
 const GKEY = () => {
+  if ((process.env.BUSCADOR_USAR_GEMINI || "").trim() !== "1") return "";
   const v = (process.env.GEMINI_API_KEY || "").trim();
-  if (v && !v.startsWith("${")) return v;
-  try { return fs.readFileSync(path.join(os.homedir(), ".mcp-mercadolivre", "gemini.key"), "utf8").trim(); } catch { return ""; }
+  return v && !v.startsWith("${") ? v : "";
 };
 const GMODELOS = () => { const e = (process.env.GEMINI_MODELS || "").trim(); return e && !e.startsWith("${") ? e.split(",").map(x => x.trim()).filter(Boolean) : ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]; };
 
@@ -310,8 +313,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   }
   if (!refBuf && existentes.length) { try { refBuf = fs.readFileSync(existentes[0]); } catch {} }
   const comGemini = Boolean(GKEY() && refBuf);
-  if (!refBuf) avisos.push("sem foto do fornecedor para comparar: as fotos da internet NÃO foram conferidas contra a original");
-  else if (!GKEY()) avisos.push("SEM CHAVE DO GEMINI: as fotos da internet NÃO foram conferidas (abra o plugin do Mercado Livre uma vez ou preencha a chave nas configurações do Buscador)");
+  if (!refBuf) avisos.push("sem foto do fornecedor na pasta: confira com atenção se as fotos são do modelo exato");
   // mínimo de 3 fotos diferentes no total (regra dos anúncios)
   quantidade = Math.max(quantidade, MINIMO_TOTAL - salvos.length - existentes.length);
   if (quantidade <= 0) return { salvos, avisos, fontes, existentes };
@@ -421,10 +423,10 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   return { salvos, avisos, fontes, existentes };
 }
 
-const server = new McpServer({ name: "buscador-fotos-ml", version: "1.11.2" });
+const server = new McpServer({ name: "buscador-fotos-ml", version: "1.12.0" });
 server.tool(
   "salvar_foto_produto",
-  "Salva a foto do fornecedor (Eletroleste pelo código; Casa Mimosa: as fotos já salvas pelo preparar_lote/dados_fornecedor com o mesmo nome_arquivo) como REFERÊNCIA e busca outras fotos (de paginas_fotos e da internet). Com a chave do Gemini, só salva foto que o Gemini confirma ser EXATAMENTE o mesmo produto da foto do fornecedor; sem a foto do fornecedor ou sem chave, avisa que não conferiu. Nunca completa com outra imagem. Devolve a lista e UMA imagem com todas as fotos: olhe e descarte (descartar_fotos) qualquer uma que não seja exatamente o produto.",
+  "Busca fotos do MODELO EXATO, rápido e sem Gemini: usa como base as fotos do fornecedor já salvas na pasta (mesmo nome_arquivo; Eletroleste: também pelo codigo) e completa com fotos da internet cujo título/página cita a marca e o modelo. Nunca completa com outra imagem. Devolve UMA imagem com todas as fotos: o Claude olha e descarta (descartar_fotos) repetida, outro modelo, logo/selo, desenho ou ambiente. Chame 5 produtos ao mesmo tempo. Ainda faltando foto: IA de fotos do Mercado Livre (script_fotos_ia).",
   {
     produto: z.string().describe("Nome do produto: tipo primeiro (ex.: 'Soquete Vela 21mm Waft')"),
     pasta: z.string().describe("Subpasta de Fotos d produtos, ou caminho completo"),
