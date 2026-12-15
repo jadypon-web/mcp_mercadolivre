@@ -68,7 +68,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.4.0" },
+  { name: "mcp-mercadolivre", version: "2.4.1" },
   { instructions: INSTRUCOES }
 );
 

@@ -140,17 +140,21 @@ async function umProduto(p: ItemLote, pasta: string) {
       name: String(x.name ?? ""),
       attributes: Array.isArray(x.attributes) ? (x.attributes as Array<Record<string, unknown>>).map((a) => ({ id: a.id as string | undefined, name: a.name as string | undefined, value: a.value_name as string | undefined })) : [],
     }));
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 150000);
+    // EAN de graça primeiro (fornecedor, catálogo do ML); o Gemini só procura o que falta
+    if (!ean) {
+      const c = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
+      if (c) { ean = c.ean; eanFonte = c.fonte; }
+    }
+    const conhecidos: Record<string, { valor: string | number; fonte: string; exato: boolean }> = {};
+    if (ean) conhecidos.ean = { valor: ean, fonte: eanFonte ?? "fornecedor", exato: true };
+    if (especificacoes?.["Cor"]) conhecidos.cor = { valor: especificacoes["Cor"], fonte: "fornecedor", exato: true };
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 150000, conhecidos as never);
   } catch (e) {
     faltas.push("Gemini: " + (e as Error).message.slice(0, 80));
   }
   const ach = (pesq?.achou ?? {}) as Record<string, { valor: string | number; site: string; parecido?: boolean }>;
   const num = (k: string) => (ach[k] ? Math.ceil(Number(ach[k].valor)) : undefined);
   if (!ean && ach["EAN"]) { ean = String(ach["EAN"].valor); eanFonte = ach["EAN"].site; }
-  if (!ean) {
-    const c = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
-    if (c) { ean = c.ean; eanFonte = c.fonte; }
-  }
   const estimados = Object.entries(ach).filter(([, v]) => v.parecido).map(([k]) => k);
 
   // categoria e texto do anúncio

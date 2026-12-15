@@ -137,8 +137,16 @@ export function temChaveGemini(): boolean {
 // propósito: quando a pergunta pede "responda só JSON", o Gemini deixa de
 // pesquisar no Google (testado em 15/12/2026 nos 4 modelos), e a pesquisa
 // voltava vazia. Agora: pesquisa em texto livre primeiro, formata depois.
-export async function formatarJson(texto: string, formato: string, modeloPreferido?: string): Promise<string> {
-  const lista = modeloPreferido ? [modeloPreferido, ...models().filter((m) => m !== modeloPreferido)] : models();
+// Economia: só organizar dados já achados (sem pesquisa) vai primeiro para o
+// modelo mais barato ("lite"); se ele não existir ou falhar, cai no normal.
+function modelosBaratos(): string[] {
+  const env = (process.env.GEMINI_MODELS_BARATOS ?? "").trim();
+  const baratos = env && !env.startsWith("${") ? env.split(",").map((m) => m.trim()).filter(Boolean) : ["gemini-flash-lite-latest", "gemini-3.5-flash-lite"];
+  return [...baratos, ...models().filter((m) => !baratos.includes(m))];
+}
+
+export async function formatarJson(texto: string, formato: string, _modeloPreferido?: string): Promise<string> {
+  const lista = modelosBaratos();
   const prompt = "Converta os dados abaixo para JSON, sem inventar nada (o que não estiver no texto fica null).\n" + formato + "\n\nDADOS:\n" + texto;
   for (const m of lista) {
     try {

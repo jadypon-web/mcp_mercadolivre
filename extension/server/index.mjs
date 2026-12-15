@@ -74941,8 +74941,13 @@ async function perguntarGemini(pergunta) {
 function temChaveGemini() {
   return Boolean(apiKey());
 }
-async function formatarJson(texto, formato, modeloPreferido) {
-  const lista = modeloPreferido ? [modeloPreferido, ...models().filter((m2) => m2 !== modeloPreferido)] : models();
+function modelosBaratos() {
+  const env = (process.env.GEMINI_MODELS_BARATOS ?? "").trim();
+  const baratos = env && !env.startsWith("${") ? env.split(",").map((m2) => m2.trim()).filter(Boolean) : ["gemini-flash-lite-latest", "gemini-3.5-flash-lite"];
+  return [...baratos, ...models().filter((m2) => !baratos.includes(m2))];
+}
+async function formatarJson(texto, formato, _modeloPreferido) {
+  const lista = modelosBaratos();
   const prompt = "Converta os dados abaixo para JSON, sem inventar nada (o que n\xE3o estiver no texto fica null).\n" + formato + "\n\nDADOS:\n" + texto;
   for (const m2 of lista) {
     try {
@@ -75387,9 +75392,9 @@ var ROT = {
 var OBRIGATORIOS = ["ean", "peso_g", "altura_cm", "largura_cm", "comprimento_cm", "ncm", "cest"];
 var MAX_RODADAS = 6;
 var FORMATO = 'Responda S\xD3 com um bloco JSON, sem texto fora dele, neste formato (use null no que n\xE3o achar; "exato" = true s\xF3 se o dado \xE9 DESTE produto/modelo, false se \xE9 de produto parecido da mesma marca/linha):\n{"ean":{"valor":"13 d\xEDgitos","fonte":"site","exato":true},"peso_g":{"valor":0,"fonte":"","exato":true},"altura_cm":{...},"largura_cm":{...},"comprimento_cm":{...},"diametro_cm":{...},"ncm":{"valor":"8 d\xEDgitos","fonte":"","exato":true},"cest":{"valor":"7 d\xEDgitos","fonte":"","exato":true},"material":{...},"cor":{...},"fotos":[{"pagina":"endere\xE7o de p\xE1gina com foto profissional DESTE modelo exato","obs":"o que mostra"}]}\nMedidas e peso s\xE3o da EMBALAGEM/produto embalado, em cm e gramas (converta kg para g). EAN \xE9 o c\xF3digo de barras da unidade (n\xE3o da caixa master).';
-function primeiraPergunta(produto, dicas) {
+function primeiraPergunta(produto, dicas, pedir = "EAN/GTIN, peso, altura, largura, comprimento (e di\xE2metro/bitola se houver), NCM, CEST, material, cor") {
   return `Pesquise na internet (Brasil) os dados do produto: ${produto}.
-` + (dicas ? dicas + "\n" : "") + "Preciso de: EAN/GTIN, peso, altura, largura, comprimento (e di\xE2metro/bitola se houver), NCM, CEST, material, cor e p\xE1ginas com fotos profissionais do modelo exato. Procure no site do fabricante, fichas t\xE9cnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). Responda em lista, um dado por linha, com o site de cada um e os links completos das p\xE1ginas de fotos. EAN s\xF3 do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas s\xE3o da embalagem; se o modelo exato n\xE3o publicar, diga o de um produto muito parecido da mesma marca/linha e avise que \xE9 parecido.";
+` + (dicas ? dicas + "\n" : "") + `Preciso de: ${pedir} e p\xE1ginas com fotos profissionais do modelo exato. Procure no site do fabricante, fichas t\xE9cnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). Responda em lista, um dado por linha, com o site de cada um e os links completos das p\xE1ginas de fotos. EAN s\xF3 do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas s\xE3o da embalagem; se o modelo exato n\xE3o publicar, diga o de um produto muito parecido da mesma marca/linha e avise que \xE9 parecido.`;
 }
 function perguntaDeInsistencia(faltam, rodada, invalidos) {
   const nomes = faltam.map((c2) => ROT[c2]).join(", ");
@@ -75451,9 +75456,10 @@ function lerDado(c2, bruto, invalidos) {
   if (c2 === "peso_g" && /kg/i.test(texto) && n2 < 100) n2 = n2 * 1e3;
   return { valor: Math.round(n2 * 100) / 100, fonte, exato };
 }
-async function pesquisarComGemini(produto, dicas = "", catalogo = [], maxRodadas = MAX_RODADAS, prazoMs = 0) {
-  const turnos = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas) }] }];
-  const achados = /* @__PURE__ */ new Map();
+async function pesquisarComGemini(produto, dicas = "", catalogo = [], maxRodadas = MAX_RODADAS, prazoMs = 0, conhecidos = {}) {
+  const achados = new Map(Object.entries(conhecidos).filter(([, v2]) => v2));
+  const pedir = Object.keys(ROT).filter((c2) => !achados.has(c2)).map((c2) => ROT[c2]).join(", ");
+  const turnos = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas, pedir) }] }];
   const fotos = /* @__PURE__ */ new Map();
   const fontes = /* @__PURE__ */ new Set();
   let modelo;
@@ -76249,7 +76255,17 @@ async function umProduto(p, pasta) {
       name: String(x2.name ?? ""),
       attributes: Array.isArray(x2.attributes) ? x2.attributes.map((a2) => ({ id: a2.id, name: a2.name, value: a2.value_name })) : []
     }));
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 15e4);
+    if (!ean) {
+      const c2 = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
+      if (c2) {
+        ean = c2.ean;
+        eanFonte = c2.fonte;
+      }
+    }
+    const conhecidos = {};
+    if (ean) conhecidos.ean = { valor: ean, fonte: eanFonte ?? "fornecedor", exato: true };
+    if (especificacoes?.["Cor"]) conhecidos.cor = { valor: especificacoes["Cor"], fonte: "fornecedor", exato: true };
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 15e4, conhecidos);
   } catch (e3) {
     faltas.push("Gemini: " + e3.message.slice(0, 80));
   }
@@ -76258,13 +76274,6 @@ async function umProduto(p, pasta) {
   if (!ean && ach["EAN"]) {
     ean = String(ach["EAN"].valor);
     eanFonte = ach["EAN"].site;
-  }
-  if (!ean) {
-    const c2 = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
-    if (c2) {
-      ean = c2.ean;
-      eanFonte = c2.fonte;
-    }
   }
   const estimados = Object.entries(ach).filter(([, v2]) => v2.parecido).map(([k2]) => k2);
   const disc = await meliGet(`/sites/${config2.siteId}/domain_discovery/search`, { q: nome, limit: 1 }).catch(() => []);
@@ -76562,7 +76571,7 @@ function listPresets() {
 
 // src/index.ts
 var server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.4.0" },
+  { name: "mcp-mercadolivre", version: "2.4.1" },
   { instructions: INSTRUCOES }
 );
 var safety = resolveSafety();

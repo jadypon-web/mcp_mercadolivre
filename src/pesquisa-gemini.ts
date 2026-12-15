@@ -6,7 +6,7 @@
 import { conversarGemini, formatarJson, type Turno } from "./gemini.js";
 import { dadosDoCatalogo, eanValido, numero, type Achado, type ItemCatalogo, type Resultado } from "./pesquisa.js";
 
-type Campo = "ean" | "peso_g" | "altura_cm" | "largura_cm" | "comprimento_cm" | "diametro_cm" | "ncm" | "cest" | "material" | "cor";
+export type Campo = "ean" | "peso_g" | "altura_cm" | "largura_cm" | "comprimento_cm" | "diametro_cm" | "ncm" | "cest" | "material" | "cor";
 
 const ROT: Record<Campo, string> = {
   ean: "EAN",
@@ -29,11 +29,11 @@ const FORMATO =
   '"fotos":[{"pagina":"endereço de página com foto profissional DESTE modelo exato","obs":"o que mostra"}]}\n' +
   "Medidas e peso são da EMBALAGEM/produto embalado, em cm e gramas (converta kg para g). EAN é o código de barras da unidade (não da caixa master).";
 
-function primeiraPergunta(produto: string, dicas: string): string {
+function primeiraPergunta(produto: string, dicas: string, pedir = "EAN/GTIN, peso, altura, largura, comprimento (e diâmetro/bitola se houver), NCM, CEST, material, cor"): string {
   return (
     `Pesquise na internet (Brasil) os dados do produto: ${produto}.\n` +
     (dicas ? dicas + "\n" : "") +
-    "Preciso de: EAN/GTIN, peso, altura, largura, comprimento (e diâmetro/bitola se houver), NCM, CEST, material, cor e páginas com fotos profissionais do modelo exato. " +
+    `Preciso de: ${pedir} e páginas com fotos profissionais do modelo exato. ` +
     "Procure no site do fabricante, fichas técnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). " +
     "Responda em lista, um dado por linha, com o site de cada um e os links completos das páginas de fotos. " +
     "EAN só do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas são da embalagem; se o modelo exato não publicar, diga o de um produto muito parecido da mesma marca/linha e avise que é parecido."
@@ -54,7 +54,7 @@ function perguntaDeInsistencia(faltam: Campo[], rodada: number, invalidos: strin
   return t;
 }
 
-interface Dado {
+export interface Dado {
   valor: string | number;
   fonte: string;
   exato: boolean;
@@ -111,9 +111,11 @@ function lerDado(c: Campo, bruto: unknown, invalidos: string[]): Dado | null {
   return { valor: Math.round(n * 100) / 100, fonte, exato };
 }
 
-export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = [], maxRodadas = MAX_RODADAS, prazoMs = 0): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
-  const turnos: Turno[] = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas) }] }];
-  const achados = new Map<Campo, Dado>();
+export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = [], maxRodadas = MAX_RODADAS, prazoMs = 0, conhecidos: Partial<Record<Campo, Dado>> = {}): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
+  // Economia: o que já se sabe (fornecedor, catálogo do ML) não se pergunta de novo ao Gemini.
+  const achados = new Map<Campo, Dado>(Object.entries(conhecidos).filter(([, v]) => v) as Array<[Campo, Dado]>);
+  const pedir = (Object.keys(ROT) as Campo[]).filter((c) => !achados.has(c)).map((c) => ROT[c]).join(", ");
+  const turnos: Turno[] = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas, pedir) }] }];
   const fotos = new Map<string, string>();
   const fontes = new Set<string>();
   let modelo: string | undefined;

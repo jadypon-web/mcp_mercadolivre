@@ -135,8 +135,9 @@ const GKEY = () => {
 };
 const GMODELOS = () => { const e = (process.env.GEMINI_MODELS || "").trim(); return e && !e.startsWith("${") ? e.split(",").map(x => x.trim()).filter(Boolean) : ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]; };
 
-// reduz a imagem (lado maior 640) para gastar pouco token e enviar rápido
-function reduz(buf, max = 640) {
+// reduz a imagem (lado maior 384: o Gemini cobra o mínimo por imagem até esse
+// tamanho e ainda dá para comparar modelo, cor e formato) para gastar pouco
+function reduz(buf, max = 384) {
   const img = decodifica(buf);
   if (!img) return null;
   const esc = Math.min(1, max / Math.max(img.width, img.height));
@@ -416,7 +417,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   return { salvos, avisos, fontes, existentes };
 }
 
-const server = new McpServer({ name: "buscador-fotos-ml", version: "1.11.0" });
+const server = new McpServer({ name: "buscador-fotos-ml", version: "1.11.1" });
 server.tool(
   "salvar_foto_produto",
   "Salva a foto do fornecedor (Eletroleste pelo código; Casa Mimosa: as fotos já salvas pelo preparar_lote/dados_fornecedor com o mesmo nome_arquivo) como REFERÊNCIA e busca outras fotos (de paginas_fotos e da internet). Com a chave do Gemini, só salva foto que o Gemini confirma ser EXATAMENTE o mesmo produto da foto do fornecedor; sem a foto do fornecedor ou sem chave, avisa que não conferiu. Nunca completa com outra imagem. Devolve a lista e UMA imagem com todas as fotos: olhe e descarte (descartar_fotos) qualquer uma que não seja exatamente o produto.",
