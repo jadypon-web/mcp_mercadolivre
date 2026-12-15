@@ -68,5 +68,6 @@ if(!g){const sub=[...document.querySelectorAll('*')].filter(e=>e.childElementCou
 let add=0;
 if(antes<QUERO&&g){g.click();for(let k=0;k<QUERO-antes;k++){let b=null;for(let t=0;t<14;t++){b=[...document.querySelectorAll('[role=dialog] button')].find(x=>x.innerText.trim()==='Adicionar'&&!x.disabled);if(b)break;await sleep(1000);}if(!b)break;b.click();add++;await sleep(2000);}
 const d=document.querySelector('[role=dialog]');const c=d&&[...d.querySelectorAll('button')].find(b=>!b.innerText.trim());c&&c.click();await sleep(800);}
-'antes '+antes+' | IA adicionadas '+add+(antes+add<QUERO?' | FALTA: rode de novo este script (a IA ainda estava gerando)':' | agora confira as miniaturas (a do fornecedor tem que ser a 1ª) e clique Confirmar')`;
+let salvo='';if(add){const cf=[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Confirmar'&&x.offsetParent&&!x.disabled);if(cf){cf.click();await sleep(3000);salvo=' | confirmado: '+((document.body.innerText.match(/Você tem \\d+ fotos? para este anúncio/)||['?'])[0]);}}
+'antes '+antes+' | IA adicionadas '+add+salvo+(antes+add<QUERO?' | FALTA: rode de novo este script (a IA ainda estava gerando)':' | confira a capa com get_item (pictures[0] = foto do fornecedor)')`;
 }

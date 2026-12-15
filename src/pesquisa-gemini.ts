@@ -29,13 +29,13 @@ const FORMATO =
   '"fotos":[{"pagina":"endereço de página com foto profissional DESTE modelo exato","obs":"o que mostra"}]}\n' +
   "Medidas e peso são da EMBALAGEM/produto embalado, em cm e gramas (converta kg para g). EAN é o código de barras da unidade (não da caixa master).";
 
-function primeiraPergunta(produto: string, dicas: string, pedir = "EAN/GTIN, peso, altura, largura, comprimento (e diâmetro/bitola se houver), NCM, CEST, material, cor"): string {
+function primeiraPergunta(produto: string, dicas: string, comFotos = true, pedir = "EAN/GTIN, peso, altura, largura, comprimento (e diâmetro/bitola se houver), NCM, CEST, material, cor"): string {
   return (
     `Pesquise na internet (Brasil) os dados do produto: ${produto}.\n` +
     (dicas ? dicas + "\n" : "") +
-    `Preciso de: ${pedir} e páginas com fotos profissionais do modelo exato. ` +
+    `Preciso de: ${pedir}${comFotos ? " e páginas com fotos profissionais do modelo exato" : ""}. ` +
     "Procure no site do fabricante, fichas técnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). " +
-    "Responda em lista, um dado por linha, com o site de cada um e os links completos das páginas de fotos. " +
+    (comFotos ? "Responda em lista, um dado por linha, com o site de cada um e os links completos das páginas de fotos. " : "Responda em lista curta, um dado por linha, com o site de cada um. ") +
     "EAN só do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas são da embalagem; se o modelo exato não publicar, diga o de um produto muito parecido da mesma marca/linha e avise que é parecido."
   );
 }
@@ -111,11 +111,11 @@ function lerDado(c: Campo, bruto: unknown, invalidos: string[]): Dado | null {
   return { valor: Math.round(n * 100) / 100, fonte, exato };
 }
 
-export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = [], maxRodadas = MAX_RODADAS, prazoMs = 0, conhecidos: Partial<Record<Campo, Dado>> = {}): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
+export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = [], maxRodadas = MAX_RODADAS, prazoMs = 0, conhecidos: Partial<Record<Campo, Dado>> = {}, comFotos = true): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
   // Economia: o que já se sabe (fornecedor, catálogo do ML) não se pergunta de novo ao Gemini.
   const achados = new Map<Campo, Dado>(Object.entries(conhecidos).filter(([, v]) => v) as Array<[Campo, Dado]>);
   const pedir = (Object.keys(ROT) as Campo[]).filter((c) => !achados.has(c)).map((c) => ROT[c]).join(", ");
-  const turnos: Turno[] = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas, pedir) }] }];
+  const turnos: Turno[] = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas, comFotos, pedir) }] }];
   const fotos = new Map<string, string>();
   const fontes = new Set<string>();
   let modelo: string | undefined;

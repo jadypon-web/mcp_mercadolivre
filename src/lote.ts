@@ -129,6 +129,13 @@ async function umProduto(p: ItemLote, pasta: string) {
       }
     } else faltas.push("não achei na Casa Mimosa");
   }
+  if (forn === "eletroleste" && p.referencia) {
+    // foto base da Eletroleste (o mesmo endereço que o Buscador usa)
+    const url = `https://www.eletroleste.com.br/images/produtos/${encodeURIComponent(p.referencia.trim())}_3.jpg`;
+    const s = await salvarFotosFornecedor([url], pasta, base).catch(() => null);
+    if (s?.salvas.length) fotos.push(...s.salvas);
+    else faltas.push("foto da Eletroleste: " + (s?.problemas?.join("; ") ?? "não baixou") + " (use o Buscador com codigo)");
+  }
   if (custo && p.quantidade_kit && p.quantidade_kit > 1 && forn !== "mimosa") custo = custo * p.quantidade_kit;
 
   // Gemini com Google: dados que faltam + páginas de fotos
@@ -148,7 +155,7 @@ async function umProduto(p: ItemLote, pasta: string) {
     const conhecidos: Record<string, { valor: string | number; fonte: string; exato: boolean }> = {};
     if (ean) conhecidos.ean = { valor: ean, fonte: eanFonte ?? "fornecedor", exato: true };
     if (especificacoes?.["Cor"]) conhecidos.cor = { valor: especificacoes["Cor"], fonte: "fornecedor", exato: true };
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 150000, conhecidos as never);
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 150000, conhecidos as never, false);
   } catch (e) {
     faltas.push("Gemini: " + (e as Error).message.slice(0, 80));
   }
@@ -217,7 +224,6 @@ async function umProduto(p: ItemLote, pasta: string) {
     ncm_cest: `${f.ncm ?? "?"}/${f.cest ?? "?"}`,
     fotos_fornecedor: fotos.length,
     nome_arquivo: base,
-    fotos_paginas: pesq?.fotos_paginas?.slice(0, 4).map((x) => x.pagina),
     link_fornecedor: link,
     estimados: f.estimados,
     FALTA: faltas.length ? faltas : undefined,
@@ -231,7 +237,7 @@ type Linha = Record<string, unknown>;
 const lotes = new Map<string, { total: number; linhas: Linha[]; pronto: boolean; inicio: number }>();
 
 const PROXIMO =
-  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), até 3+. Depois script_upseller (3 SKUs por script, uma aba do UpSeller), preparar_anuncio e create_item (price = preco.preco); FALTA_FOTO: script_fotos_ia no editor de cada anúncio, no fim. A ficha já junta as fotos da pasta pelo nome, a do fornecedor primeiro.";
+  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre, só o que falta) e salvar_ficha_produto. NÃO busque fotos na internet: a ficha já tem a foto do fornecedor. UpSeller: script_upseller de 3 em 3. ML: preparar_anuncio e create_item (price = preco.preco). FALTA_FOTO: script_fotos_ia no editor (IA do ML completa a partir da foto do fornecedor) e depois confira a capa com get_item (pictures[0] tem que ser a do fornecedor; se não, update_item com pictures na ordem certa).";
 
 async function esperar(id: string, ms: number) {
   const fim = Date.now() + ms;

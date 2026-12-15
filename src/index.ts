@@ -68,7 +68,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.4.2" },
+  { name: "mcp-mercadolivre", version: "2.5.0" },
   { instructions: INSTRUCOES }
 );
 
@@ -2610,7 +2610,7 @@ registerTool(
   "script_fotos_ia",
   {
     description:
-      "JavaScript for the Mercado Livre listing editor (https://www.mercadolivre.com.br/anuncios/<ID>/modificar): opens Fotos, clicks 'Gerar fotos' (ML AI) and adds AI photos until the listing has 3. Run with javascript_tool, then zoom on the thumbnails: the supplier photo must be first (drag it if not) and click Confirmar.",
+      "JavaScript for the Mercado Livre listing editor (https://www.mercadolivre.com.br/anuncios/<ID>/modificar): opens Fotos, clicks 'Gerar fotos' (ML AI) and adds AI photos until the listing has 3 and clicks Confirmar. Run with javascript_tool, then get_item: if pictures[0] is not the supplier photo, update_item with pictures reordered (no screenshots).",
     inputSchema: { minimo: z.number().int().min(1).max(10).optional() },
   },
   async ({ minimo }) => ({ content: [{ type: "text" as const, text: scriptFotosIA(minimo ?? 3) }] })

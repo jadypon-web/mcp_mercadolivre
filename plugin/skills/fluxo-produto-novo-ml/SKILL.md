@@ -19,9 +19,9 @@ description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no
 ## Caminho rápido (lote de 1 a 20): use sempre
 1. `preparar_lote` com TODOS os produtos numa chamada só. Casa Mimosa: `referencia`. Eletroleste: `referencia` = código, `custo` = preço azul (o maior) e `quantidade_kit` = Emb. (leia vários de uma vez no site com UM `javascript_tool`). Ele faz dentro do plugin: dados e fotos oficiais do fornecedor, Gemini com Google, categoria, título, descrição, características, SKU, ficha e preço. Volta uma linha por produto.
 2. Linhas com `FALTA`: `perguntar_gemini` em texto livre (todos os campos que faltam do produto numa pergunta, com o site de cada dado) e `salvar_ficha_produto`. Revise rápido os títulos da tabela.
-3. Fotos: `salvar_foto_produto` com `nome_arquivo` da linha e `paginas_fotos` = `fotos_paginas` (Eletroleste: `codigo`), 5 produtos ao mesmo tempo (várias chamadas na mesma resposta). Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.
+3. Fotos: NÃO pesquise na internet. A ficha já vem com a foto do fornecedor (Mimosa e Eletroleste); o resto é a IA de fotos do ML no passo 5. Buscador de Fotos só para produto que ficou sem foto do fornecedor. Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.
 4. UpSeller: uma aba na lista de produtos do UpSeller; `script_upseller` com 3 SKUs → `javascript_tool` (cadastra e salva os 3); repita de 3 em 3 (o Chrome corta script com mais de ~45 s).
-5. ML: `preparar_anuncio` → `create_item`. Painel só se `frete_fonte` não for "API do ML". `FALTA_FOTO`: no fim, numa aba só: editor do anúncio → `script_fotos_ia` com `javascript_tool` → zoom nas miniaturas (a do fornecedor em 1º; arraste se não) → Confirmar.
+5. ML: `preparar_anuncio` → `create_item`. Painel só se `frete_fonte` não for "API do ML". `FALTA_FOTO`: no fim, numa aba só: editor do anúncio → `script_fotos_ia` com `javascript_tool` → Confirmar → `get_item`: se `pictures[0]` não for a foto do fornecedor, `update_item` com `pictures` na ordem certa.
 6. Revisão um por um e a tabela final.
 
 ## Passo a passo por produto
