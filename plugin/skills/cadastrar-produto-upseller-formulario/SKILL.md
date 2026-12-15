@@ -11,6 +11,7 @@ description: Cadastrar produto no UpSeller pelo formulário no Chrome, pesquisan
 4. **Um resumo único**, uma linha por anúncio: SKU, link, preço, ok/pendente e o motivo.
 5. **Lote de 20:** execute em 4 rodadas de 5 sem parar: pesquisa, fotos, UpSeller, anúncio e revisão dos 5; corrija; só então a rodada seguinte. Produto sem EAN fica pendente e não trava o lote.
 6. **EAN em conflito:** se o catálogo do Mercado Livre sugere um produto EXATAMENTE igual (marca, modelo, cor, medida), use o EAN do catálogo dele, mesmo que outra fonte diga outro. Se for outro modelo/cor/medida, não use.
+7. **Nunca desista e nunca diga "não consegui achar".** O Gemini pago é ilimitado (Khalil comprou crédito justamente para isso). Faltou dado: pergunte de novo, só o que faltou, com outros termos e outros sites, quantas vezes for preciso, até achar. Não devolva campo vazio nem resposta "não achei". Não mande atualizações de andamento: responda UMA vez, quando tudo estiver pronto e revisado.
 
 # Cadastrar produto no UpSeller (formulário no Chrome)
 
@@ -20,7 +21,7 @@ Sem planilha, sem perguntar. Recebe nome do produto (e código ou print do forne
 - **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o código e leia só o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf('Cód.: '+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil já mandou nome, custo e Emb., nem abra. Dois preços (vermelho = promoção, azul = normal): SEMPRE o azul, o maior.
 - **Embalagem mínima:** "Emb." PC0025 = pacote com 25. Só vende fechado: custo = unitário × quantidade, título "Kit 25 …", peso e medidas do kit, descrição com "Conteúdo da embalagem: 25 unidades".
 - **Pesquisa (um turno só):** WebSearch/WebFetch todas em paralelo (EAN, peso embalado em g, embalagem C x L x A em cm, NCM, CEST, material, cor, medidas) e, junto, UMA `search_products` para as palavras que os anúncios repetem no título.
-- **Pesquisa de dados: `perguntar_gemini` primeiro (API paga, com Google, faturamento já ligado).** UMA pergunta por produto com nome exato, marca, código e TODOS os dados que faltam (EAN, peso embalado em g, medidas C x L x A em cm, NCM, CEST, material, cor, e o site de cada dado). Se a resposta vier incompleta, INSISTA: pergunte de novo só o que faltou, até 4 vezes. Só se ainda faltar: WebSearch pelo modelo exato e, por último, Gemini no Chrome. Por fim, valor de produto muito parecido (só peso/medidas/NCM/CEST, nunca EAN nem foto).
+- **Pesquisa de dados: `perguntar_gemini` primeiro (API paga, com Google, faturamento já ligado).** UMA pergunta por produto com nome exato, marca, código e TODOS os dados que faltam (EAN, peso embalado em g, medidas C x L x A em cm, NCM, CEST, material, cor, e o site de cada dado). Se a resposta vier incompleta, INSISTA: pergunte de novo só o que faltou, quantas vezes for preciso. Só se ainda faltar: WebSearch pelo modelo exato e, por último, Gemini no Chrome. Por fim, valor de produto muito parecido (só peso/medidas/NCM/CEST, nunca EAN nem foto).
 
 **Pergunta padrão ao Gemini (use SEMPRE esta, preenchida; uma por produto):**
 
