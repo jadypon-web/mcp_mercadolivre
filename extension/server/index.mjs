@@ -6,6 +6,12 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __require = /* @__PURE__ */ ((x2) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x2, {
+  get: (a2, b2) => (typeof require !== "undefined" ? require : a2)[b2]
+}) : x2)(function(x2) {
+  if (typeof require !== "undefined") return require.apply(this, arguments);
+  throw Error('Dynamic require of "' + x2 + '" is not supported');
+});
 var __esm = (fn2, res, err) => function __init() {
   if (err) throw err[0];
   try {
@@ -14,7 +20,7 @@ var __esm = (fn2, res, err) => function __init() {
     throw err = [e3], e3;
   }
 };
-var __commonJS = (cb, mod) => function __require() {
+var __commonJS = (cb, mod) => function __require2() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   } catch (e3) {
@@ -3271,8 +3277,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path9) {
-      let input = path9;
+    function removeDotSegments(path10) {
+      let input = path10;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3681,8 +3687,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path9 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path9 && path9 !== "/" ? path9 : void 0;
+        const path10 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path10 && path10 !== "/" ? path10 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -6468,11 +6474,11 @@ var require_format = __commonJS({
           }
           function getFormat(fmtDef) {
             const code = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
-            const fmt = gen.scopeValue("formats", { key: schema, ref: fmtDef, code });
+            const fmt2 = gen.scopeValue("formats", { key: schema, ref: fmtDef, code });
             if (typeof fmtDef == "object" && !(fmtDef instanceof RegExp)) {
-              return [fmtDef.type || "string", fmtDef.validate, (0, codegen_1._)`${fmt}.validate`];
+              return [fmtDef.type || "string", fmtDef.validate, (0, codegen_1._)`${fmt2}.validate`];
             }
-            return ["string", fmtDef, fmt];
+            return ["string", fmtDef, fmt2];
           }
           function validCondition() {
             if (typeof formatDef == "object" && !(formatDef instanceof RegExp) && formatDef.async) {
@@ -7134,8 +7140,8 @@ var require_limit = __commonJS({
             ref: self2.formats,
             code: opts.code.formats
           });
-          const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
-          cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt} != "object"`, (0, codegen_1._)`${fmt} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt}.compare != "function"`, compareCode(fmt)));
+          const fmt2 = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
+          cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt2} != "object"`, (0, codegen_1._)`${fmt2} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt2}.compare != "function"`, compareCode(fmt2)));
         }
         function validateFormat() {
           const format = fCxt.schema;
@@ -7145,15 +7151,15 @@ var require_limit = __commonJS({
           if (typeof fmtDef != "object" || fmtDef instanceof RegExp || typeof fmtDef.compare != "function") {
             throw new Error(`"${keyword}": format "${format}" does not define "compare" function`);
           }
-          const fmt = gen.scopeValue("formats", {
+          const fmt2 = gen.scopeValue("formats", {
             key: format,
             ref: fmtDef,
             code: opts.code.formats ? (0, codegen_1._)`${opts.code.formats}${(0, codegen_1.getProperty)(format)}` : void 0
           });
-          cxt.fail$data(compareCode(fmt));
+          cxt.fail$data(compareCode(fmt2));
         }
-        function compareCode(fmt) {
-          return (0, codegen_1._)`${fmt}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
+        function compareCode(fmt2) {
+          return (0, codegen_1._)`${fmt2}.compare(${data}, ${schemaCode}) ${KWDs[keyword].fail} 0`;
         }
       },
       dependencies: ["format"]
@@ -7195,16 +7201,4255 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs9, exportName) {
+    function addFormats(ajv, list, fs10, exportName) {
       var _a2;
       var _b;
       (_a2 = (_b = ajv.opts.code).formats) !== null && _a2 !== void 0 ? _a2 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs9[f2]);
+        ajv.addFormat(f2, fs10[f2]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = formatsPlugin;
+  }
+});
+
+// node_modules/jpeg-js/lib/encoder.js
+var require_encoder = __commonJS({
+  "node_modules/jpeg-js/lib/encoder.js"(exports, module) {
+    var btoa2 = btoa2 || function(buf) {
+      return Buffer.from(buf).toString("base64");
+    };
+    function JPEGEncoder(quality) {
+      var self2 = this;
+      var fround = Math.round;
+      var ffloor = Math.floor;
+      var YTable = new Array(64);
+      var UVTable = new Array(64);
+      var fdtbl_Y = new Array(64);
+      var fdtbl_UV = new Array(64);
+      var YDC_HT;
+      var UVDC_HT;
+      var YAC_HT;
+      var UVAC_HT;
+      var bitcode = new Array(65535);
+      var category = new Array(65535);
+      var outputfDCTQuant = new Array(64);
+      var DU = new Array(64);
+      var byteout = [];
+      var bytenew = 0;
+      var bytepos = 7;
+      var YDU = new Array(64);
+      var UDU = new Array(64);
+      var VDU = new Array(64);
+      var clt = new Array(256);
+      var RGB_YUV_TABLE = new Array(2048);
+      var currentQuality;
+      var ZigZag = [
+        0,
+        1,
+        5,
+        6,
+        14,
+        15,
+        27,
+        28,
+        2,
+        4,
+        7,
+        13,
+        16,
+        26,
+        29,
+        42,
+        3,
+        8,
+        12,
+        17,
+        25,
+        30,
+        41,
+        43,
+        9,
+        11,
+        18,
+        24,
+        31,
+        40,
+        44,
+        53,
+        10,
+        19,
+        23,
+        32,
+        39,
+        45,
+        52,
+        54,
+        20,
+        22,
+        33,
+        38,
+        46,
+        51,
+        55,
+        60,
+        21,
+        34,
+        37,
+        47,
+        50,
+        56,
+        59,
+        61,
+        35,
+        36,
+        48,
+        49,
+        57,
+        58,
+        62,
+        63
+      ];
+      var std_dc_luminance_nrcodes = [0, 0, 1, 5, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0];
+      var std_dc_luminance_values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      var std_ac_luminance_nrcodes = [0, 0, 2, 1, 3, 3, 2, 4, 3, 5, 5, 4, 4, 0, 0, 1, 125];
+      var std_ac_luminance_values = [
+        1,
+        2,
+        3,
+        0,
+        4,
+        17,
+        5,
+        18,
+        33,
+        49,
+        65,
+        6,
+        19,
+        81,
+        97,
+        7,
+        34,
+        113,
+        20,
+        50,
+        129,
+        145,
+        161,
+        8,
+        35,
+        66,
+        177,
+        193,
+        21,
+        82,
+        209,
+        240,
+        36,
+        51,
+        98,
+        114,
+        130,
+        9,
+        10,
+        22,
+        23,
+        24,
+        25,
+        26,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        225,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        241,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250
+      ];
+      var std_dc_chrominance_nrcodes = [0, 0, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0];
+      var std_dc_chrominance_values = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      var std_ac_chrominance_nrcodes = [0, 0, 2, 1, 2, 4, 4, 3, 4, 7, 5, 4, 4, 0, 1, 2, 119];
+      var std_ac_chrominance_values = [
+        0,
+        1,
+        2,
+        3,
+        17,
+        4,
+        5,
+        33,
+        49,
+        6,
+        18,
+        65,
+        81,
+        7,
+        97,
+        113,
+        19,
+        34,
+        50,
+        129,
+        8,
+        20,
+        66,
+        145,
+        161,
+        177,
+        193,
+        9,
+        35,
+        51,
+        82,
+        240,
+        21,
+        98,
+        114,
+        209,
+        10,
+        22,
+        36,
+        52,
+        225,
+        37,
+        241,
+        23,
+        24,
+        25,
+        26,
+        38,
+        39,
+        40,
+        41,
+        42,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        210,
+        211,
+        212,
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        226,
+        227,
+        228,
+        229,
+        230,
+        231,
+        232,
+        233,
+        234,
+        242,
+        243,
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250
+      ];
+      function initQuantTables(sf) {
+        var YQT = [
+          16,
+          11,
+          10,
+          16,
+          24,
+          40,
+          51,
+          61,
+          12,
+          12,
+          14,
+          19,
+          26,
+          58,
+          60,
+          55,
+          14,
+          13,
+          16,
+          24,
+          40,
+          57,
+          69,
+          56,
+          14,
+          17,
+          22,
+          29,
+          51,
+          87,
+          80,
+          62,
+          18,
+          22,
+          37,
+          56,
+          68,
+          109,
+          103,
+          77,
+          24,
+          35,
+          55,
+          64,
+          81,
+          104,
+          113,
+          92,
+          49,
+          64,
+          78,
+          87,
+          103,
+          121,
+          120,
+          101,
+          72,
+          92,
+          95,
+          98,
+          112,
+          100,
+          103,
+          99
+        ];
+        for (var i2 = 0; i2 < 64; i2++) {
+          var t5 = ffloor((YQT[i2] * sf + 50) / 100);
+          if (t5 < 1) {
+            t5 = 1;
+          } else if (t5 > 255) {
+            t5 = 255;
+          }
+          YTable[ZigZag[i2]] = t5;
+        }
+        var UVQT = [
+          17,
+          18,
+          24,
+          47,
+          99,
+          99,
+          99,
+          99,
+          18,
+          21,
+          26,
+          66,
+          99,
+          99,
+          99,
+          99,
+          24,
+          26,
+          56,
+          99,
+          99,
+          99,
+          99,
+          99,
+          47,
+          66,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99,
+          99
+        ];
+        for (var j2 = 0; j2 < 64; j2++) {
+          var u2 = ffloor((UVQT[j2] * sf + 50) / 100);
+          if (u2 < 1) {
+            u2 = 1;
+          } else if (u2 > 255) {
+            u2 = 255;
+          }
+          UVTable[ZigZag[j2]] = u2;
+        }
+        var aasf = [
+          1,
+          1.387039845,
+          1.306562965,
+          1.175875602,
+          1,
+          0.785694958,
+          0.5411961,
+          0.275899379
+        ];
+        var k2 = 0;
+        for (var row = 0; row < 8; row++) {
+          for (var col = 0; col < 8; col++) {
+            fdtbl_Y[k2] = 1 / (YTable[ZigZag[k2]] * aasf[row] * aasf[col] * 8);
+            fdtbl_UV[k2] = 1 / (UVTable[ZigZag[k2]] * aasf[row] * aasf[col] * 8);
+            k2++;
+          }
+        }
+      }
+      function computeHuffmanTbl(nrcodes, std_table) {
+        var codevalue = 0;
+        var pos_in_table = 0;
+        var HT = new Array();
+        for (var k2 = 1; k2 <= 16; k2++) {
+          for (var j2 = 1; j2 <= nrcodes[k2]; j2++) {
+            HT[std_table[pos_in_table]] = [];
+            HT[std_table[pos_in_table]][0] = codevalue;
+            HT[std_table[pos_in_table]][1] = k2;
+            pos_in_table++;
+            codevalue++;
+          }
+          codevalue *= 2;
+        }
+        return HT;
+      }
+      function initHuffmanTbl() {
+        YDC_HT = computeHuffmanTbl(std_dc_luminance_nrcodes, std_dc_luminance_values);
+        UVDC_HT = computeHuffmanTbl(std_dc_chrominance_nrcodes, std_dc_chrominance_values);
+        YAC_HT = computeHuffmanTbl(std_ac_luminance_nrcodes, std_ac_luminance_values);
+        UVAC_HT = computeHuffmanTbl(std_ac_chrominance_nrcodes, std_ac_chrominance_values);
+      }
+      function initCategoryNumber() {
+        var nrlower = 1;
+        var nrupper = 2;
+        for (var cat = 1; cat <= 15; cat++) {
+          for (var nr2 = nrlower; nr2 < nrupper; nr2++) {
+            category[32767 + nr2] = cat;
+            bitcode[32767 + nr2] = [];
+            bitcode[32767 + nr2][1] = cat;
+            bitcode[32767 + nr2][0] = nr2;
+          }
+          for (var nrneg = -(nrupper - 1); nrneg <= -nrlower; nrneg++) {
+            category[32767 + nrneg] = cat;
+            bitcode[32767 + nrneg] = [];
+            bitcode[32767 + nrneg][1] = cat;
+            bitcode[32767 + nrneg][0] = nrupper - 1 + nrneg;
+          }
+          nrlower <<= 1;
+          nrupper <<= 1;
+        }
+      }
+      function initRGBYUVTable() {
+        for (var i2 = 0; i2 < 256; i2++) {
+          RGB_YUV_TABLE[i2] = 19595 * i2;
+          RGB_YUV_TABLE[i2 + 256 >> 0] = 38470 * i2;
+          RGB_YUV_TABLE[i2 + 512 >> 0] = 7471 * i2 + 32768;
+          RGB_YUV_TABLE[i2 + 768 >> 0] = -11059 * i2;
+          RGB_YUV_TABLE[i2 + 1024 >> 0] = -21709 * i2;
+          RGB_YUV_TABLE[i2 + 1280 >> 0] = 32768 * i2 + 8421375;
+          RGB_YUV_TABLE[i2 + 1536 >> 0] = -27439 * i2;
+          RGB_YUV_TABLE[i2 + 1792 >> 0] = -5329 * i2;
+        }
+      }
+      function writeBits(bs2) {
+        var value = bs2[0];
+        var posval = bs2[1] - 1;
+        while (posval >= 0) {
+          if (value & 1 << posval) {
+            bytenew |= 1 << bytepos;
+          }
+          posval--;
+          bytepos--;
+          if (bytepos < 0) {
+            if (bytenew == 255) {
+              writeByte(255);
+              writeByte(0);
+            } else {
+              writeByte(bytenew);
+            }
+            bytepos = 7;
+            bytenew = 0;
+          }
+        }
+      }
+      function writeByte(value) {
+        byteout.push(value);
+      }
+      function writeWord(value) {
+        writeByte(value >> 8 & 255);
+        writeByte(value & 255);
+      }
+      function fDCTQuant(data, fdtbl) {
+        var d0, d1, d2, d3, d4, d5, d6, d7;
+        var dataOff = 0;
+        var i2;
+        var I8 = 8;
+        var I64 = 64;
+        for (i2 = 0; i2 < I8; ++i2) {
+          d0 = data[dataOff];
+          d1 = data[dataOff + 1];
+          d2 = data[dataOff + 2];
+          d3 = data[dataOff + 3];
+          d4 = data[dataOff + 4];
+          d5 = data[dataOff + 5];
+          d6 = data[dataOff + 6];
+          d7 = data[dataOff + 7];
+          var tmp0 = d0 + d7;
+          var tmp7 = d0 - d7;
+          var tmp1 = d1 + d6;
+          var tmp6 = d1 - d6;
+          var tmp2 = d2 + d5;
+          var tmp5 = d2 - d5;
+          var tmp3 = d3 + d4;
+          var tmp4 = d3 - d4;
+          var tmp10 = tmp0 + tmp3;
+          var tmp13 = tmp0 - tmp3;
+          var tmp11 = tmp1 + tmp2;
+          var tmp12 = tmp1 - tmp2;
+          data[dataOff] = tmp10 + tmp11;
+          data[dataOff + 4] = tmp10 - tmp11;
+          var z1 = (tmp12 + tmp13) * 0.707106781;
+          data[dataOff + 2] = tmp13 + z1;
+          data[dataOff + 6] = tmp13 - z1;
+          tmp10 = tmp4 + tmp5;
+          tmp11 = tmp5 + tmp6;
+          tmp12 = tmp6 + tmp7;
+          var z5 = (tmp10 - tmp12) * 0.382683433;
+          var z2 = 0.5411961 * tmp10 + z5;
+          var z4 = 1.306562965 * tmp12 + z5;
+          var z3 = tmp11 * 0.707106781;
+          var z11 = tmp7 + z3;
+          var z13 = tmp7 - z3;
+          data[dataOff + 5] = z13 + z2;
+          data[dataOff + 3] = z13 - z2;
+          data[dataOff + 1] = z11 + z4;
+          data[dataOff + 7] = z11 - z4;
+          dataOff += 8;
+        }
+        dataOff = 0;
+        for (i2 = 0; i2 < I8; ++i2) {
+          d0 = data[dataOff];
+          d1 = data[dataOff + 8];
+          d2 = data[dataOff + 16];
+          d3 = data[dataOff + 24];
+          d4 = data[dataOff + 32];
+          d5 = data[dataOff + 40];
+          d6 = data[dataOff + 48];
+          d7 = data[dataOff + 56];
+          var tmp0p2 = d0 + d7;
+          var tmp7p2 = d0 - d7;
+          var tmp1p2 = d1 + d6;
+          var tmp6p2 = d1 - d6;
+          var tmp2p2 = d2 + d5;
+          var tmp5p2 = d2 - d5;
+          var tmp3p2 = d3 + d4;
+          var tmp4p2 = d3 - d4;
+          var tmp10p2 = tmp0p2 + tmp3p2;
+          var tmp13p2 = tmp0p2 - tmp3p2;
+          var tmp11p2 = tmp1p2 + tmp2p2;
+          var tmp12p2 = tmp1p2 - tmp2p2;
+          data[dataOff] = tmp10p2 + tmp11p2;
+          data[dataOff + 32] = tmp10p2 - tmp11p2;
+          var z1p2 = (tmp12p2 + tmp13p2) * 0.707106781;
+          data[dataOff + 16] = tmp13p2 + z1p2;
+          data[dataOff + 48] = tmp13p2 - z1p2;
+          tmp10p2 = tmp4p2 + tmp5p2;
+          tmp11p2 = tmp5p2 + tmp6p2;
+          tmp12p2 = tmp6p2 + tmp7p2;
+          var z5p2 = (tmp10p2 - tmp12p2) * 0.382683433;
+          var z2p2 = 0.5411961 * tmp10p2 + z5p2;
+          var z4p2 = 1.306562965 * tmp12p2 + z5p2;
+          var z3p2 = tmp11p2 * 0.707106781;
+          var z11p2 = tmp7p2 + z3p2;
+          var z13p2 = tmp7p2 - z3p2;
+          data[dataOff + 40] = z13p2 + z2p2;
+          data[dataOff + 24] = z13p2 - z2p2;
+          data[dataOff + 8] = z11p2 + z4p2;
+          data[dataOff + 56] = z11p2 - z4p2;
+          dataOff++;
+        }
+        var fDCTQuant2;
+        for (i2 = 0; i2 < I64; ++i2) {
+          fDCTQuant2 = data[i2] * fdtbl[i2];
+          outputfDCTQuant[i2] = fDCTQuant2 > 0 ? fDCTQuant2 + 0.5 | 0 : fDCTQuant2 - 0.5 | 0;
+        }
+        return outputfDCTQuant;
+      }
+      function writeAPP0() {
+        writeWord(65504);
+        writeWord(16);
+        writeByte(74);
+        writeByte(70);
+        writeByte(73);
+        writeByte(70);
+        writeByte(0);
+        writeByte(1);
+        writeByte(1);
+        writeByte(0);
+        writeWord(1);
+        writeWord(1);
+        writeByte(0);
+        writeByte(0);
+      }
+      function writeAPP1(exifBuffer) {
+        if (!exifBuffer) return;
+        writeWord(65505);
+        if (exifBuffer[0] === 69 && exifBuffer[1] === 120 && exifBuffer[2] === 105 && exifBuffer[3] === 102) {
+          writeWord(exifBuffer.length + 2);
+        } else {
+          writeWord(exifBuffer.length + 5 + 2);
+          writeByte(69);
+          writeByte(120);
+          writeByte(105);
+          writeByte(102);
+          writeByte(0);
+        }
+        for (var i2 = 0; i2 < exifBuffer.length; i2++) {
+          writeByte(exifBuffer[i2]);
+        }
+      }
+      function writeSOF0(width, height) {
+        writeWord(65472);
+        writeWord(17);
+        writeByte(8);
+        writeWord(height);
+        writeWord(width);
+        writeByte(3);
+        writeByte(1);
+        writeByte(17);
+        writeByte(0);
+        writeByte(2);
+        writeByte(17);
+        writeByte(1);
+        writeByte(3);
+        writeByte(17);
+        writeByte(1);
+      }
+      function writeDQT() {
+        writeWord(65499);
+        writeWord(132);
+        writeByte(0);
+        for (var i2 = 0; i2 < 64; i2++) {
+          writeByte(YTable[i2]);
+        }
+        writeByte(1);
+        for (var j2 = 0; j2 < 64; j2++) {
+          writeByte(UVTable[j2]);
+        }
+      }
+      function writeDHT() {
+        writeWord(65476);
+        writeWord(418);
+        writeByte(0);
+        for (var i2 = 0; i2 < 16; i2++) {
+          writeByte(std_dc_luminance_nrcodes[i2 + 1]);
+        }
+        for (var j2 = 0; j2 <= 11; j2++) {
+          writeByte(std_dc_luminance_values[j2]);
+        }
+        writeByte(16);
+        for (var k2 = 0; k2 < 16; k2++) {
+          writeByte(std_ac_luminance_nrcodes[k2 + 1]);
+        }
+        for (var l2 = 0; l2 <= 161; l2++) {
+          writeByte(std_ac_luminance_values[l2]);
+        }
+        writeByte(1);
+        for (var m2 = 0; m2 < 16; m2++) {
+          writeByte(std_dc_chrominance_nrcodes[m2 + 1]);
+        }
+        for (var n2 = 0; n2 <= 11; n2++) {
+          writeByte(std_dc_chrominance_values[n2]);
+        }
+        writeByte(17);
+        for (var o2 = 0; o2 < 16; o2++) {
+          writeByte(std_ac_chrominance_nrcodes[o2 + 1]);
+        }
+        for (var p = 0; p <= 161; p++) {
+          writeByte(std_ac_chrominance_values[p]);
+        }
+      }
+      function writeCOM(comments) {
+        if (typeof comments === "undefined" || comments.constructor !== Array) return;
+        comments.forEach((e3) => {
+          if (typeof e3 !== "string") return;
+          writeWord(65534);
+          var l2 = e3.length;
+          writeWord(l2 + 2);
+          var i2;
+          for (i2 = 0; i2 < l2; i2++)
+            writeByte(e3.charCodeAt(i2));
+        });
+      }
+      function writeSOS() {
+        writeWord(65498);
+        writeWord(12);
+        writeByte(3);
+        writeByte(1);
+        writeByte(0);
+        writeByte(2);
+        writeByte(17);
+        writeByte(3);
+        writeByte(17);
+        writeByte(0);
+        writeByte(63);
+        writeByte(0);
+      }
+      function processDU(CDU, fdtbl, DC, HTDC, HTAC) {
+        var EOB = HTAC[0];
+        var M16zeroes = HTAC[240];
+        var pos;
+        var I16 = 16;
+        var I63 = 63;
+        var I64 = 64;
+        var DU_DCT = fDCTQuant(CDU, fdtbl);
+        for (var j2 = 0; j2 < I64; ++j2) {
+          DU[ZigZag[j2]] = DU_DCT[j2];
+        }
+        var Diff = DU[0] - DC;
+        DC = DU[0];
+        if (Diff == 0) {
+          writeBits(HTDC[0]);
+        } else {
+          pos = 32767 + Diff;
+          writeBits(HTDC[category[pos]]);
+          writeBits(bitcode[pos]);
+        }
+        var end0pos = 63;
+        for (; end0pos > 0 && DU[end0pos] == 0; end0pos--) {
+        }
+        ;
+        if (end0pos == 0) {
+          writeBits(EOB);
+          return DC;
+        }
+        var i2 = 1;
+        var lng;
+        while (i2 <= end0pos) {
+          var startpos = i2;
+          for (; DU[i2] == 0 && i2 <= end0pos; ++i2) {
+          }
+          var nrzeroes = i2 - startpos;
+          if (nrzeroes >= I16) {
+            lng = nrzeroes >> 4;
+            for (var nrmarker = 1; nrmarker <= lng; ++nrmarker)
+              writeBits(M16zeroes);
+            nrzeroes = nrzeroes & 15;
+          }
+          pos = 32767 + DU[i2];
+          writeBits(HTAC[(nrzeroes << 4) + category[pos]]);
+          writeBits(bitcode[pos]);
+          i2++;
+        }
+        if (end0pos != I63) {
+          writeBits(EOB);
+        }
+        return DC;
+      }
+      function initCharLookupTable() {
+        var sfcc = String.fromCharCode;
+        for (var i2 = 0; i2 < 256; i2++) {
+          clt[i2] = sfcc(i2);
+        }
+      }
+      this.encode = function(image, quality2) {
+        var time_start = (/* @__PURE__ */ new Date()).getTime();
+        if (quality2) setQuality(quality2);
+        byteout = new Array();
+        bytenew = 0;
+        bytepos = 7;
+        writeWord(65496);
+        writeAPP0();
+        writeCOM(image.comments);
+        writeAPP1(image.exifBuffer);
+        writeDQT();
+        writeSOF0(image.width, image.height);
+        writeDHT();
+        writeSOS();
+        var DCY = 0;
+        var DCU = 0;
+        var DCV = 0;
+        bytenew = 0;
+        bytepos = 7;
+        this.encode.displayName = "_encode_";
+        var imageData = image.data;
+        var width = image.width;
+        var height = image.height;
+        var quadWidth = width * 4;
+        var tripleWidth = width * 3;
+        var x2, y2 = 0;
+        var r2, g2, b2;
+        var start, p, col, row, pos;
+        while (y2 < height) {
+          x2 = 0;
+          while (x2 < quadWidth) {
+            start = quadWidth * y2 + x2;
+            p = start;
+            col = -1;
+            row = 0;
+            for (pos = 0; pos < 64; pos++) {
+              row = pos >> 3;
+              col = (pos & 7) * 4;
+              p = start + row * quadWidth + col;
+              if (y2 + row >= height) {
+                p -= quadWidth * (y2 + 1 + row - height);
+              }
+              if (x2 + col >= quadWidth) {
+                p -= x2 + col - quadWidth + 4;
+              }
+              r2 = imageData[p++];
+              g2 = imageData[p++];
+              b2 = imageData[p++];
+              YDU[pos] = (RGB_YUV_TABLE[r2] + RGB_YUV_TABLE[g2 + 256 >> 0] + RGB_YUV_TABLE[b2 + 512 >> 0] >> 16) - 128;
+              UDU[pos] = (RGB_YUV_TABLE[r2 + 768 >> 0] + RGB_YUV_TABLE[g2 + 1024 >> 0] + RGB_YUV_TABLE[b2 + 1280 >> 0] >> 16) - 128;
+              VDU[pos] = (RGB_YUV_TABLE[r2 + 1280 >> 0] + RGB_YUV_TABLE[g2 + 1536 >> 0] + RGB_YUV_TABLE[b2 + 1792 >> 0] >> 16) - 128;
+            }
+            DCY = processDU(YDU, fdtbl_Y, DCY, YDC_HT, YAC_HT);
+            DCU = processDU(UDU, fdtbl_UV, DCU, UVDC_HT, UVAC_HT);
+            DCV = processDU(VDU, fdtbl_UV, DCV, UVDC_HT, UVAC_HT);
+            x2 += 32;
+          }
+          y2 += 8;
+        }
+        if (bytepos >= 0) {
+          var fillbits = [];
+          fillbits[1] = bytepos + 1;
+          fillbits[0] = (1 << bytepos + 1) - 1;
+          writeBits(fillbits);
+        }
+        writeWord(65497);
+        if (typeof module === "undefined") return new Uint8Array(byteout);
+        return Buffer.from(byteout);
+        var jpegDataUri = "data:image/jpeg;base64," + btoa2(byteout.join(""));
+        byteout = [];
+        var duration3 = (/* @__PURE__ */ new Date()).getTime() - time_start;
+        return jpegDataUri;
+      };
+      function setQuality(quality2) {
+        if (quality2 <= 0) {
+          quality2 = 1;
+        }
+        if (quality2 > 100) {
+          quality2 = 100;
+        }
+        if (currentQuality == quality2) return;
+        var sf = 0;
+        if (quality2 < 50) {
+          sf = Math.floor(5e3 / quality2);
+        } else {
+          sf = Math.floor(200 - quality2 * 2);
+        }
+        initQuantTables(sf);
+        currentQuality = quality2;
+      }
+      function init() {
+        var time_start = (/* @__PURE__ */ new Date()).getTime();
+        if (!quality) quality = 50;
+        initCharLookupTable();
+        initHuffmanTbl();
+        initCategoryNumber();
+        initRGBYUVTable();
+        setQuality(quality);
+        var duration3 = (/* @__PURE__ */ new Date()).getTime() - time_start;
+      }
+      init();
+    }
+    if (typeof module !== "undefined") {
+      module.exports = encode;
+    } else if (typeof window !== "undefined") {
+      window["jpeg-js"] = window["jpeg-js"] || {};
+      window["jpeg-js"].encode = encode;
+    }
+    function encode(imgData, qu) {
+      if (typeof qu === "undefined") qu = 50;
+      var encoder = new JPEGEncoder(qu);
+      var data = encoder.encode(imgData, qu);
+      return {
+        data,
+        width: imgData.width,
+        height: imgData.height
+      };
+    }
+  }
+});
+
+// node_modules/jpeg-js/lib/decoder.js
+var require_decoder = __commonJS({
+  "node_modules/jpeg-js/lib/decoder.js"(exports, module) {
+    var JpegImage2 = (function jpegImage() {
+      "use strict";
+      var dctZigZag = new Int32Array([
+        0,
+        1,
+        8,
+        16,
+        9,
+        2,
+        3,
+        10,
+        17,
+        24,
+        32,
+        25,
+        18,
+        11,
+        4,
+        5,
+        12,
+        19,
+        26,
+        33,
+        40,
+        48,
+        41,
+        34,
+        27,
+        20,
+        13,
+        6,
+        7,
+        14,
+        21,
+        28,
+        35,
+        42,
+        49,
+        56,
+        57,
+        50,
+        43,
+        36,
+        29,
+        22,
+        15,
+        23,
+        30,
+        37,
+        44,
+        51,
+        58,
+        59,
+        52,
+        45,
+        38,
+        31,
+        39,
+        46,
+        53,
+        60,
+        61,
+        54,
+        47,
+        55,
+        62,
+        63
+      ]);
+      var dctCos1 = 4017;
+      var dctSin1 = 799;
+      var dctCos3 = 3406;
+      var dctSin3 = 2276;
+      var dctCos6 = 1567;
+      var dctSin6 = 3784;
+      var dctSqrt2 = 5793;
+      var dctSqrt1d2 = 2896;
+      function constructor() {
+      }
+      function buildHuffmanTable2(codeLengths, values) {
+        var k2 = 0, code = [], i2, j2, length = 16;
+        while (length > 0 && !codeLengths[length - 1])
+          length--;
+        code.push({ children: [], index: 0 });
+        var p = code[0], q2;
+        for (i2 = 0; i2 < length; i2++) {
+          for (j2 = 0; j2 < codeLengths[i2]; j2++) {
+            p = code.pop();
+            p.children[p.index] = values[k2];
+            while (p.index > 0) {
+              if (code.length === 0)
+                throw new Error("Could not recreate Huffman Table");
+              p = code.pop();
+            }
+            p.index++;
+            code.push(p);
+            while (code.length <= i2) {
+              code.push(q2 = { children: [], index: 0 });
+              p.children[p.index] = q2.children;
+              p = q2;
+            }
+            k2++;
+          }
+          if (i2 + 1 < length) {
+            code.push(q2 = { children: [], index: 0 });
+            p.children[p.index] = q2.children;
+            p = q2;
+          }
+        }
+        return code[0].children;
+      }
+      function decodeScan2(data, offset, frame, components, resetInterval, spectralStart, spectralEnd, successivePrev, successive, opts) {
+        var precision = frame.precision;
+        var samplesPerLine = frame.samplesPerLine;
+        var scanLines = frame.scanLines;
+        var mcusPerLine = frame.mcusPerLine;
+        var progressive = frame.progressive;
+        var maxH = frame.maxH, maxV = frame.maxV;
+        var startOffset = offset, bitsData = 0, bitsCount = 0;
+        function readBit() {
+          if (bitsCount > 0) {
+            bitsCount--;
+            return bitsData >> bitsCount & 1;
+          }
+          bitsData = data[offset++];
+          if (bitsData == 255) {
+            var nextByte = data[offset++];
+            if (nextByte) {
+              throw new Error("unexpected marker: " + (bitsData << 8 | nextByte).toString(16));
+            }
+          }
+          bitsCount = 7;
+          return bitsData >>> 7;
+        }
+        function decodeHuffman(tree) {
+          var node = tree, bit;
+          while ((bit = readBit()) !== null) {
+            node = node[bit];
+            if (typeof node === "number")
+              return node;
+            if (typeof node !== "object")
+              throw new Error("invalid huffman sequence");
+          }
+          return null;
+        }
+        function receive(length) {
+          var n3 = 0;
+          while (length > 0) {
+            var bit = readBit();
+            if (bit === null) return;
+            n3 = n3 << 1 | bit;
+            length--;
+          }
+          return n3;
+        }
+        function receiveAndExtend(length) {
+          var n3 = receive(length);
+          if (n3 >= 1 << length - 1)
+            return n3;
+          return n3 + (-1 << length) + 1;
+        }
+        function decodeBaseline(component2, zz) {
+          var t5 = decodeHuffman(component2.huffmanTableDC);
+          var diff = t5 === 0 ? 0 : receiveAndExtend(t5);
+          zz[0] = component2.pred += diff;
+          var k3 = 1;
+          while (k3 < 64) {
+            var rs2 = decodeHuffman(component2.huffmanTableAC);
+            var s2 = rs2 & 15, r2 = rs2 >> 4;
+            if (s2 === 0) {
+              if (r2 < 15)
+                break;
+              k3 += 16;
+              continue;
+            }
+            k3 += r2;
+            var z2 = dctZigZag[k3];
+            zz[z2] = receiveAndExtend(s2);
+            k3++;
+          }
+        }
+        function decodeDCFirst(component2, zz) {
+          var t5 = decodeHuffman(component2.huffmanTableDC);
+          var diff = t5 === 0 ? 0 : receiveAndExtend(t5) << successive;
+          zz[0] = component2.pred += diff;
+        }
+        function decodeDCSuccessive(component2, zz) {
+          zz[0] |= readBit() << successive;
+        }
+        var eobrun = 0;
+        function decodeACFirst(component2, zz) {
+          if (eobrun > 0) {
+            eobrun--;
+            return;
+          }
+          var k3 = spectralStart, e3 = spectralEnd;
+          while (k3 <= e3) {
+            var rs2 = decodeHuffman(component2.huffmanTableAC);
+            var s2 = rs2 & 15, r2 = rs2 >> 4;
+            if (s2 === 0) {
+              if (r2 < 15) {
+                eobrun = receive(r2) + (1 << r2) - 1;
+                break;
+              }
+              k3 += 16;
+              continue;
+            }
+            k3 += r2;
+            var z2 = dctZigZag[k3];
+            zz[z2] = receiveAndExtend(s2) * (1 << successive);
+            k3++;
+          }
+        }
+        var successiveACState = 0, successiveACNextValue;
+        function decodeACSuccessive(component2, zz) {
+          var k3 = spectralStart, e3 = spectralEnd, r2 = 0;
+          while (k3 <= e3) {
+            var z2 = dctZigZag[k3];
+            var direction = zz[z2] < 0 ? -1 : 1;
+            switch (successiveACState) {
+              case 0:
+                var rs2 = decodeHuffman(component2.huffmanTableAC);
+                var s2 = rs2 & 15, r2 = rs2 >> 4;
+                if (s2 === 0) {
+                  if (r2 < 15) {
+                    eobrun = receive(r2) + (1 << r2);
+                    successiveACState = 4;
+                  } else {
+                    r2 = 16;
+                    successiveACState = 1;
+                  }
+                } else {
+                  if (s2 !== 1)
+                    throw new Error("invalid ACn encoding");
+                  successiveACNextValue = receiveAndExtend(s2);
+                  successiveACState = r2 ? 2 : 3;
+                }
+                continue;
+              case 1:
+              // skipping r zero items
+              case 2:
+                if (zz[z2])
+                  zz[z2] += (readBit() << successive) * direction;
+                else {
+                  r2--;
+                  if (r2 === 0)
+                    successiveACState = successiveACState == 2 ? 3 : 0;
+                }
+                break;
+              case 3:
+                if (zz[z2])
+                  zz[z2] += (readBit() << successive) * direction;
+                else {
+                  zz[z2] = successiveACNextValue << successive;
+                  successiveACState = 0;
+                }
+                break;
+              case 4:
+                if (zz[z2])
+                  zz[z2] += (readBit() << successive) * direction;
+                break;
+            }
+            k3++;
+          }
+          if (successiveACState === 4) {
+            eobrun--;
+            if (eobrun === 0)
+              successiveACState = 0;
+          }
+        }
+        function decodeMcu(component2, decode2, mcu2, row, col) {
+          var mcuRow = mcu2 / mcusPerLine | 0;
+          var mcuCol = mcu2 % mcusPerLine;
+          var blockRow = mcuRow * component2.v + row;
+          var blockCol = mcuCol * component2.h + col;
+          if (component2.blocks[blockRow] === void 0 && opts.tolerantDecoding)
+            return;
+          decode2(component2, component2.blocks[blockRow][blockCol]);
+        }
+        function decodeBlock(component2, decode2, mcu2) {
+          var blockRow = mcu2 / component2.blocksPerLine | 0;
+          var blockCol = mcu2 % component2.blocksPerLine;
+          if (component2.blocks[blockRow] === void 0 && opts.tolerantDecoding)
+            return;
+          decode2(component2, component2.blocks[blockRow][blockCol]);
+        }
+        var componentsLength = components.length;
+        var component, i2, j2, k2, n2;
+        var decodeFn;
+        if (progressive) {
+          if (spectralStart === 0)
+            decodeFn = successivePrev === 0 ? decodeDCFirst : decodeDCSuccessive;
+          else
+            decodeFn = successivePrev === 0 ? decodeACFirst : decodeACSuccessive;
+        } else {
+          decodeFn = decodeBaseline;
+        }
+        var mcu = 0, marker;
+        var mcuExpected;
+        if (componentsLength == 1) {
+          mcuExpected = components[0].blocksPerLine * components[0].blocksPerColumn;
+        } else {
+          mcuExpected = mcusPerLine * frame.mcusPerColumn;
+        }
+        if (!resetInterval) resetInterval = mcuExpected;
+        var h2, v2;
+        while (mcu < mcuExpected) {
+          for (i2 = 0; i2 < componentsLength; i2++)
+            components[i2].pred = 0;
+          eobrun = 0;
+          if (componentsLength == 1) {
+            component = components[0];
+            for (n2 = 0; n2 < resetInterval; n2++) {
+              decodeBlock(component, decodeFn, mcu);
+              mcu++;
+            }
+          } else {
+            for (n2 = 0; n2 < resetInterval; n2++) {
+              for (i2 = 0; i2 < componentsLength; i2++) {
+                component = components[i2];
+                h2 = component.h;
+                v2 = component.v;
+                for (j2 = 0; j2 < v2; j2++) {
+                  for (k2 = 0; k2 < h2; k2++) {
+                    decodeMcu(component, decodeFn, mcu, j2, k2);
+                  }
+                }
+              }
+              mcu++;
+              if (mcu === mcuExpected) break;
+            }
+          }
+          if (mcu === mcuExpected) {
+            do {
+              if (data[offset] === 255) {
+                if (data[offset + 1] !== 0) {
+                  break;
+                }
+              }
+              offset += 1;
+            } while (offset < data.length - 2);
+          }
+          bitsCount = 0;
+          marker = data[offset] << 8 | data[offset + 1];
+          if (marker < 65280) {
+            throw new Error("marker was not found");
+          }
+          if (marker >= 65488 && marker <= 65495) {
+            offset += 2;
+          } else
+            break;
+        }
+        return offset - startOffset;
+      }
+      function buildComponentData2(frame, component) {
+        var lines = [];
+        var blocksPerLine = component.blocksPerLine;
+        var blocksPerColumn = component.blocksPerColumn;
+        var samplesPerLine = blocksPerLine << 3;
+        var R2 = new Int32Array(64), r2 = new Uint8Array(64);
+        function quantizeAndInverse2(zz, dataOut, dataIn) {
+          var qt2 = component.quantizationTable;
+          var v0, v1, v2, v3, v4, v5, v6, v7, t5;
+          var p = dataIn;
+          var i3;
+          for (i3 = 0; i3 < 64; i3++)
+            p[i3] = zz[i3] * qt2[i3];
+          for (i3 = 0; i3 < 8; ++i3) {
+            var row = 8 * i3;
+            if (p[1 + row] == 0 && p[2 + row] == 0 && p[3 + row] == 0 && p[4 + row] == 0 && p[5 + row] == 0 && p[6 + row] == 0 && p[7 + row] == 0) {
+              t5 = dctSqrt2 * p[0 + row] + 512 >> 10;
+              p[0 + row] = t5;
+              p[1 + row] = t5;
+              p[2 + row] = t5;
+              p[3 + row] = t5;
+              p[4 + row] = t5;
+              p[5 + row] = t5;
+              p[6 + row] = t5;
+              p[7 + row] = t5;
+              continue;
+            }
+            v0 = dctSqrt2 * p[0 + row] + 128 >> 8;
+            v1 = dctSqrt2 * p[4 + row] + 128 >> 8;
+            v2 = p[2 + row];
+            v3 = p[6 + row];
+            v4 = dctSqrt1d2 * (p[1 + row] - p[7 + row]) + 128 >> 8;
+            v7 = dctSqrt1d2 * (p[1 + row] + p[7 + row]) + 128 >> 8;
+            v5 = p[3 + row] << 4;
+            v6 = p[5 + row] << 4;
+            t5 = v0 - v1 + 1 >> 1;
+            v0 = v0 + v1 + 1 >> 1;
+            v1 = t5;
+            t5 = v2 * dctSin6 + v3 * dctCos6 + 128 >> 8;
+            v2 = v2 * dctCos6 - v3 * dctSin6 + 128 >> 8;
+            v3 = t5;
+            t5 = v4 - v6 + 1 >> 1;
+            v4 = v4 + v6 + 1 >> 1;
+            v6 = t5;
+            t5 = v7 + v5 + 1 >> 1;
+            v5 = v7 - v5 + 1 >> 1;
+            v7 = t5;
+            t5 = v0 - v3 + 1 >> 1;
+            v0 = v0 + v3 + 1 >> 1;
+            v3 = t5;
+            t5 = v1 - v2 + 1 >> 1;
+            v1 = v1 + v2 + 1 >> 1;
+            v2 = t5;
+            t5 = v4 * dctSin3 + v7 * dctCos3 + 2048 >> 12;
+            v4 = v4 * dctCos3 - v7 * dctSin3 + 2048 >> 12;
+            v7 = t5;
+            t5 = v5 * dctSin1 + v6 * dctCos1 + 2048 >> 12;
+            v5 = v5 * dctCos1 - v6 * dctSin1 + 2048 >> 12;
+            v6 = t5;
+            p[0 + row] = v0 + v7;
+            p[7 + row] = v0 - v7;
+            p[1 + row] = v1 + v6;
+            p[6 + row] = v1 - v6;
+            p[2 + row] = v2 + v5;
+            p[5 + row] = v2 - v5;
+            p[3 + row] = v3 + v4;
+            p[4 + row] = v3 - v4;
+          }
+          for (i3 = 0; i3 < 8; ++i3) {
+            var col = i3;
+            if (p[1 * 8 + col] == 0 && p[2 * 8 + col] == 0 && p[3 * 8 + col] == 0 && p[4 * 8 + col] == 0 && p[5 * 8 + col] == 0 && p[6 * 8 + col] == 0 && p[7 * 8 + col] == 0) {
+              t5 = dctSqrt2 * dataIn[i3 + 0] + 8192 >> 14;
+              p[0 * 8 + col] = t5;
+              p[1 * 8 + col] = t5;
+              p[2 * 8 + col] = t5;
+              p[3 * 8 + col] = t5;
+              p[4 * 8 + col] = t5;
+              p[5 * 8 + col] = t5;
+              p[6 * 8 + col] = t5;
+              p[7 * 8 + col] = t5;
+              continue;
+            }
+            v0 = dctSqrt2 * p[0 * 8 + col] + 2048 >> 12;
+            v1 = dctSqrt2 * p[4 * 8 + col] + 2048 >> 12;
+            v2 = p[2 * 8 + col];
+            v3 = p[6 * 8 + col];
+            v4 = dctSqrt1d2 * (p[1 * 8 + col] - p[7 * 8 + col]) + 2048 >> 12;
+            v7 = dctSqrt1d2 * (p[1 * 8 + col] + p[7 * 8 + col]) + 2048 >> 12;
+            v5 = p[3 * 8 + col];
+            v6 = p[5 * 8 + col];
+            t5 = v0 - v1 + 1 >> 1;
+            v0 = v0 + v1 + 1 >> 1;
+            v1 = t5;
+            t5 = v2 * dctSin6 + v3 * dctCos6 + 2048 >> 12;
+            v2 = v2 * dctCos6 - v3 * dctSin6 + 2048 >> 12;
+            v3 = t5;
+            t5 = v4 - v6 + 1 >> 1;
+            v4 = v4 + v6 + 1 >> 1;
+            v6 = t5;
+            t5 = v7 + v5 + 1 >> 1;
+            v5 = v7 - v5 + 1 >> 1;
+            v7 = t5;
+            t5 = v0 - v3 + 1 >> 1;
+            v0 = v0 + v3 + 1 >> 1;
+            v3 = t5;
+            t5 = v1 - v2 + 1 >> 1;
+            v1 = v1 + v2 + 1 >> 1;
+            v2 = t5;
+            t5 = v4 * dctSin3 + v7 * dctCos3 + 2048 >> 12;
+            v4 = v4 * dctCos3 - v7 * dctSin3 + 2048 >> 12;
+            v7 = t5;
+            t5 = v5 * dctSin1 + v6 * dctCos1 + 2048 >> 12;
+            v5 = v5 * dctCos1 - v6 * dctSin1 + 2048 >> 12;
+            v6 = t5;
+            p[0 * 8 + col] = v0 + v7;
+            p[7 * 8 + col] = v0 - v7;
+            p[1 * 8 + col] = v1 + v6;
+            p[6 * 8 + col] = v1 - v6;
+            p[2 * 8 + col] = v2 + v5;
+            p[5 * 8 + col] = v2 - v5;
+            p[3 * 8 + col] = v3 + v4;
+            p[4 * 8 + col] = v3 - v4;
+          }
+          for (i3 = 0; i3 < 64; ++i3) {
+            var sample2 = 128 + (p[i3] + 8 >> 4);
+            dataOut[i3] = sample2 < 0 ? 0 : sample2 > 255 ? 255 : sample2;
+          }
+        }
+        requestMemoryAllocation(samplesPerLine * blocksPerColumn * 8);
+        var i2, j2;
+        for (var blockRow = 0; blockRow < blocksPerColumn; blockRow++) {
+          var scanLine = blockRow << 3;
+          for (i2 = 0; i2 < 8; i2++)
+            lines.push(new Uint8Array(samplesPerLine));
+          for (var blockCol = 0; blockCol < blocksPerLine; blockCol++) {
+            quantizeAndInverse2(component.blocks[blockRow][blockCol], r2, R2);
+            var offset = 0, sample = blockCol << 3;
+            for (j2 = 0; j2 < 8; j2++) {
+              var line = lines[scanLine + j2];
+              for (i2 = 0; i2 < 8; i2++)
+                line[sample + i2] = r2[offset++];
+            }
+          }
+        }
+        return lines;
+      }
+      function clampTo8bit(a2) {
+        return a2 < 0 ? 0 : a2 > 255 ? 255 : a2;
+      }
+      constructor.prototype = {
+        load: function load(path10) {
+          var xhr = new XMLHttpRequest();
+          xhr.open("GET", path10, true);
+          xhr.responseType = "arraybuffer";
+          xhr.onload = (function() {
+            var data = new Uint8Array(xhr.response || xhr.mozResponseArrayBuffer);
+            this.parse(data);
+            if (this.onload)
+              this.onload();
+          }).bind(this);
+          xhr.send(null);
+        },
+        parse: function parse3(data) {
+          var maxResolutionInPixels = this.opts.maxResolutionInMP * 1e3 * 1e3;
+          var offset = 0, length = data.length;
+          function readUint16() {
+            var value = data[offset] << 8 | data[offset + 1];
+            offset += 2;
+            return value;
+          }
+          function readDataBlock2() {
+            var length2 = readUint16();
+            var array2 = data.subarray(offset, offset + length2 - 2);
+            offset += array2.length;
+            return array2;
+          }
+          function prepareComponents2(frame2) {
+            var maxH2 = 1, maxV2 = 1;
+            var component2, componentId2;
+            for (componentId2 in frame2.components) {
+              if (frame2.components.hasOwnProperty(componentId2)) {
+                component2 = frame2.components[componentId2];
+                if (maxH2 < component2.h) maxH2 = component2.h;
+                if (maxV2 < component2.v) maxV2 = component2.v;
+              }
+            }
+            var mcusPerLine = Math.ceil(frame2.samplesPerLine / 8 / maxH2);
+            var mcusPerColumn = Math.ceil(frame2.scanLines / 8 / maxV2);
+            for (componentId2 in frame2.components) {
+              if (frame2.components.hasOwnProperty(componentId2)) {
+                component2 = frame2.components[componentId2];
+                var blocksPerLine = Math.ceil(Math.ceil(frame2.samplesPerLine / 8) * component2.h / maxH2);
+                var blocksPerColumn = Math.ceil(Math.ceil(frame2.scanLines / 8) * component2.v / maxV2);
+                var blocksPerLineForMcu = mcusPerLine * component2.h;
+                var blocksPerColumnForMcu = mcusPerColumn * component2.v;
+                var blocksToAllocate = blocksPerColumnForMcu * blocksPerLineForMcu;
+                var blocks = [];
+                requestMemoryAllocation(blocksToAllocate * 256);
+                for (var i3 = 0; i3 < blocksPerColumnForMcu; i3++) {
+                  var row = [];
+                  for (var j3 = 0; j3 < blocksPerLineForMcu; j3++)
+                    row.push(new Int32Array(64));
+                  blocks.push(row);
+                }
+                component2.blocksPerLine = blocksPerLine;
+                component2.blocksPerColumn = blocksPerColumn;
+                component2.blocks = blocks;
+              }
+            }
+            frame2.maxH = maxH2;
+            frame2.maxV = maxV2;
+            frame2.mcusPerLine = mcusPerLine;
+            frame2.mcusPerColumn = mcusPerColumn;
+          }
+          var jfif = null;
+          var adobe = null;
+          var pixels = null;
+          var frame, resetInterval;
+          var quantizationTables = [], frames = [];
+          var huffmanTablesAC = [], huffmanTablesDC = [];
+          var fileMarker = readUint16();
+          var malformedDataOffset = -1;
+          this.comments = [];
+          if (fileMarker != 65496) {
+            throw new Error("SOI not found");
+          }
+          fileMarker = readUint16();
+          while (fileMarker != 65497) {
+            var i2, j2, l2;
+            switch (fileMarker) {
+              case 65280:
+                break;
+              case 65504:
+              // APP0 (Application Specific)
+              case 65505:
+              // APP1
+              case 65506:
+              // APP2
+              case 65507:
+              // APP3
+              case 65508:
+              // APP4
+              case 65509:
+              // APP5
+              case 65510:
+              // APP6
+              case 65511:
+              // APP7
+              case 65512:
+              // APP8
+              case 65513:
+              // APP9
+              case 65514:
+              // APP10
+              case 65515:
+              // APP11
+              case 65516:
+              // APP12
+              case 65517:
+              // APP13
+              case 65518:
+              // APP14
+              case 65519:
+              // APP15
+              case 65534:
+                var appData = readDataBlock2();
+                if (fileMarker === 65534) {
+                  var comment = String.fromCharCode.apply(null, appData);
+                  this.comments.push(comment);
+                }
+                if (fileMarker === 65504) {
+                  if (appData[0] === 74 && appData[1] === 70 && appData[2] === 73 && appData[3] === 70 && appData[4] === 0) {
+                    jfif = {
+                      version: { major: appData[5], minor: appData[6] },
+                      densityUnits: appData[7],
+                      xDensity: appData[8] << 8 | appData[9],
+                      yDensity: appData[10] << 8 | appData[11],
+                      thumbWidth: appData[12],
+                      thumbHeight: appData[13],
+                      thumbData: appData.subarray(14, 14 + 3 * appData[12] * appData[13])
+                    };
+                  }
+                }
+                if (fileMarker === 65505) {
+                  if (appData[0] === 69 && appData[1] === 120 && appData[2] === 105 && appData[3] === 102 && appData[4] === 0) {
+                    this.exifBuffer = appData.subarray(5, appData.length);
+                  }
+                }
+                if (fileMarker === 65518) {
+                  if (appData[0] === 65 && appData[1] === 100 && appData[2] === 111 && appData[3] === 98 && appData[4] === 101 && appData[5] === 0) {
+                    adobe = {
+                      version: appData[6],
+                      flags0: appData[7] << 8 | appData[8],
+                      flags1: appData[9] << 8 | appData[10],
+                      transformCode: appData[11]
+                    };
+                  }
+                }
+                break;
+              case 65499:
+                var quantizationTablesLength = readUint16();
+                var quantizationTablesEnd = quantizationTablesLength + offset - 2;
+                while (offset < quantizationTablesEnd) {
+                  var quantizationTableSpec = data[offset++];
+                  requestMemoryAllocation(64 * 4);
+                  var tableData = new Int32Array(64);
+                  if (quantizationTableSpec >> 4 === 0) {
+                    for (j2 = 0; j2 < 64; j2++) {
+                      var z2 = dctZigZag[j2];
+                      tableData[z2] = data[offset++];
+                    }
+                  } else if (quantizationTableSpec >> 4 === 1) {
+                    for (j2 = 0; j2 < 64; j2++) {
+                      var z2 = dctZigZag[j2];
+                      tableData[z2] = readUint16();
+                    }
+                  } else
+                    throw new Error("DQT: invalid table spec");
+                  quantizationTables[quantizationTableSpec & 15] = tableData;
+                }
+                break;
+              case 65472:
+              // SOF0 (Start of Frame, Baseline DCT)
+              case 65473:
+              // SOF1 (Start of Frame, Extended DCT)
+              case 65474:
+                readUint16();
+                frame = {};
+                frame.extended = fileMarker === 65473;
+                frame.progressive = fileMarker === 65474;
+                frame.precision = data[offset++];
+                frame.scanLines = readUint16();
+                frame.samplesPerLine = readUint16();
+                frame.components = {};
+                frame.componentsOrder = [];
+                var pixelsInFrame = frame.scanLines * frame.samplesPerLine;
+                if (pixelsInFrame > maxResolutionInPixels) {
+                  var exceededAmount = Math.ceil((pixelsInFrame - maxResolutionInPixels) / 1e6);
+                  throw new Error(`maxResolutionInMP limit exceeded by ${exceededAmount}MP`);
+                }
+                var componentsCount = data[offset++], componentId;
+                var maxH = 0, maxV = 0;
+                for (i2 = 0; i2 < componentsCount; i2++) {
+                  componentId = data[offset];
+                  var h2 = data[offset + 1] >> 4;
+                  var v2 = data[offset + 1] & 15;
+                  var qId = data[offset + 2];
+                  if (h2 <= 0 || v2 <= 0) {
+                    throw new Error("Invalid sampling factor, expected values above 0");
+                  }
+                  frame.componentsOrder.push(componentId);
+                  frame.components[componentId] = {
+                    h: h2,
+                    v: v2,
+                    quantizationIdx: qId
+                  };
+                  offset += 3;
+                }
+                prepareComponents2(frame);
+                frames.push(frame);
+                break;
+              case 65476:
+                var huffmanLength = readUint16();
+                for (i2 = 2; i2 < huffmanLength; ) {
+                  var huffmanTableSpec = data[offset++];
+                  var codeLengths = new Uint8Array(16);
+                  var codeLengthSum = 0;
+                  for (j2 = 0; j2 < 16; j2++, offset++) {
+                    codeLengthSum += codeLengths[j2] = data[offset];
+                  }
+                  requestMemoryAllocation(16 + codeLengthSum);
+                  var huffmanValues = new Uint8Array(codeLengthSum);
+                  for (j2 = 0; j2 < codeLengthSum; j2++, offset++)
+                    huffmanValues[j2] = data[offset];
+                  i2 += 17 + codeLengthSum;
+                  (huffmanTableSpec >> 4 === 0 ? huffmanTablesDC : huffmanTablesAC)[huffmanTableSpec & 15] = buildHuffmanTable2(codeLengths, huffmanValues);
+                }
+                break;
+              case 65501:
+                readUint16();
+                resetInterval = readUint16();
+                break;
+              case 65500:
+                readUint16();
+                readUint16();
+                break;
+              case 65498:
+                var scanLength = readUint16();
+                var selectorsCount = data[offset++];
+                var components = [], component;
+                for (i2 = 0; i2 < selectorsCount; i2++) {
+                  component = frame.components[data[offset++]];
+                  var tableSpec = data[offset++];
+                  component.huffmanTableDC = huffmanTablesDC[tableSpec >> 4];
+                  component.huffmanTableAC = huffmanTablesAC[tableSpec & 15];
+                  components.push(component);
+                }
+                var spectralStart = data[offset++];
+                var spectralEnd = data[offset++];
+                var successiveApproximation = data[offset++];
+                var processed = decodeScan2(
+                  data,
+                  offset,
+                  frame,
+                  components,
+                  resetInterval,
+                  spectralStart,
+                  spectralEnd,
+                  successiveApproximation >> 4,
+                  successiveApproximation & 15,
+                  this.opts
+                );
+                offset += processed;
+                break;
+              case 65535:
+                if (data[offset] !== 255) {
+                  offset--;
+                }
+                break;
+              default:
+                if (data[offset - 3] == 255 && data[offset - 2] >= 192 && data[offset - 2] <= 254) {
+                  offset -= 3;
+                  break;
+                } else if (fileMarker === 224 || fileMarker == 225) {
+                  if (malformedDataOffset !== -1) {
+                    throw new Error(`first unknown JPEG marker at offset ${malformedDataOffset.toString(16)}, second unknown JPEG marker ${fileMarker.toString(16)} at offset ${(offset - 1).toString(16)}`);
+                  }
+                  malformedDataOffset = offset - 1;
+                  const nextOffset = readUint16();
+                  if (data[offset + nextOffset - 2] === 255) {
+                    offset += nextOffset - 2;
+                    break;
+                  }
+                }
+                throw new Error("unknown JPEG marker " + fileMarker.toString(16));
+            }
+            fileMarker = readUint16();
+          }
+          if (frames.length != 1)
+            throw new Error("only single frame JPEGs supported");
+          for (var i2 = 0; i2 < frames.length; i2++) {
+            var cp = frames[i2].components;
+            for (var j2 in cp) {
+              cp[j2].quantizationTable = quantizationTables[cp[j2].quantizationIdx];
+              delete cp[j2].quantizationIdx;
+            }
+          }
+          this.width = frame.samplesPerLine;
+          this.height = frame.scanLines;
+          this.jfif = jfif;
+          this.adobe = adobe;
+          this.components = [];
+          for (var i2 = 0; i2 < frame.componentsOrder.length; i2++) {
+            var component = frame.components[frame.componentsOrder[i2]];
+            this.components.push({
+              lines: buildComponentData2(frame, component),
+              scaleX: component.h / frame.maxH,
+              scaleY: component.v / frame.maxV
+            });
+          }
+        },
+        getData: function getData(width, height) {
+          var scaleX = this.width / width, scaleY = this.height / height;
+          var component1, component2, component3, component4;
+          var component1Line, component2Line, component3Line, component4Line;
+          var x2, y2;
+          var offset = 0;
+          var Y2, Cb, Cr2, K2, C2, M2, Ye2, R2, G2, B2;
+          var colorTransform;
+          var dataLength = width * height * this.components.length;
+          requestMemoryAllocation(dataLength);
+          var data = new Uint8Array(dataLength);
+          switch (this.components.length) {
+            case 1:
+              component1 = this.components[0];
+              for (y2 = 0; y2 < height; y2++) {
+                component1Line = component1.lines[0 | y2 * component1.scaleY * scaleY];
+                for (x2 = 0; x2 < width; x2++) {
+                  Y2 = component1Line[0 | x2 * component1.scaleX * scaleX];
+                  data[offset++] = Y2;
+                }
+              }
+              break;
+            case 2:
+              component1 = this.components[0];
+              component2 = this.components[1];
+              for (y2 = 0; y2 < height; y2++) {
+                component1Line = component1.lines[0 | y2 * component1.scaleY * scaleY];
+                component2Line = component2.lines[0 | y2 * component2.scaleY * scaleY];
+                for (x2 = 0; x2 < width; x2++) {
+                  Y2 = component1Line[0 | x2 * component1.scaleX * scaleX];
+                  data[offset++] = Y2;
+                  Y2 = component2Line[0 | x2 * component2.scaleX * scaleX];
+                  data[offset++] = Y2;
+                }
+              }
+              break;
+            case 3:
+              colorTransform = true;
+              if (this.adobe && this.adobe.transformCode)
+                colorTransform = true;
+              else if (typeof this.opts.colorTransform !== "undefined")
+                colorTransform = !!this.opts.colorTransform;
+              component1 = this.components[0];
+              component2 = this.components[1];
+              component3 = this.components[2];
+              for (y2 = 0; y2 < height; y2++) {
+                component1Line = component1.lines[0 | y2 * component1.scaleY * scaleY];
+                component2Line = component2.lines[0 | y2 * component2.scaleY * scaleY];
+                component3Line = component3.lines[0 | y2 * component3.scaleY * scaleY];
+                for (x2 = 0; x2 < width; x2++) {
+                  if (!colorTransform) {
+                    R2 = component1Line[0 | x2 * component1.scaleX * scaleX];
+                    G2 = component2Line[0 | x2 * component2.scaleX * scaleX];
+                    B2 = component3Line[0 | x2 * component3.scaleX * scaleX];
+                  } else {
+                    Y2 = component1Line[0 | x2 * component1.scaleX * scaleX];
+                    Cb = component2Line[0 | x2 * component2.scaleX * scaleX];
+                    Cr2 = component3Line[0 | x2 * component3.scaleX * scaleX];
+                    R2 = clampTo8bit(Y2 + 1.402 * (Cr2 - 128));
+                    G2 = clampTo8bit(Y2 - 0.3441363 * (Cb - 128) - 0.71413636 * (Cr2 - 128));
+                    B2 = clampTo8bit(Y2 + 1.772 * (Cb - 128));
+                  }
+                  data[offset++] = R2;
+                  data[offset++] = G2;
+                  data[offset++] = B2;
+                }
+              }
+              break;
+            case 4:
+              if (!this.adobe)
+                throw new Error("Unsupported color mode (4 components)");
+              colorTransform = false;
+              if (this.adobe && this.adobe.transformCode)
+                colorTransform = true;
+              else if (typeof this.opts.colorTransform !== "undefined")
+                colorTransform = !!this.opts.colorTransform;
+              component1 = this.components[0];
+              component2 = this.components[1];
+              component3 = this.components[2];
+              component4 = this.components[3];
+              for (y2 = 0; y2 < height; y2++) {
+                component1Line = component1.lines[0 | y2 * component1.scaleY * scaleY];
+                component2Line = component2.lines[0 | y2 * component2.scaleY * scaleY];
+                component3Line = component3.lines[0 | y2 * component3.scaleY * scaleY];
+                component4Line = component4.lines[0 | y2 * component4.scaleY * scaleY];
+                for (x2 = 0; x2 < width; x2++) {
+                  if (!colorTransform) {
+                    C2 = component1Line[0 | x2 * component1.scaleX * scaleX];
+                    M2 = component2Line[0 | x2 * component2.scaleX * scaleX];
+                    Ye2 = component3Line[0 | x2 * component3.scaleX * scaleX];
+                    K2 = component4Line[0 | x2 * component4.scaleX * scaleX];
+                  } else {
+                    Y2 = component1Line[0 | x2 * component1.scaleX * scaleX];
+                    Cb = component2Line[0 | x2 * component2.scaleX * scaleX];
+                    Cr2 = component3Line[0 | x2 * component3.scaleX * scaleX];
+                    K2 = component4Line[0 | x2 * component4.scaleX * scaleX];
+                    C2 = 255 - clampTo8bit(Y2 + 1.402 * (Cr2 - 128));
+                    M2 = 255 - clampTo8bit(Y2 - 0.3441363 * (Cb - 128) - 0.71413636 * (Cr2 - 128));
+                    Ye2 = 255 - clampTo8bit(Y2 + 1.772 * (Cb - 128));
+                  }
+                  data[offset++] = 255 - C2;
+                  data[offset++] = 255 - M2;
+                  data[offset++] = 255 - Ye2;
+                  data[offset++] = 255 - K2;
+                }
+              }
+              break;
+            default:
+              throw new Error("Unsupported color mode");
+          }
+          return data;
+        },
+        copyToImageData: function copyToImageData(imageData, formatAsRGBA) {
+          var width = imageData.width, height = imageData.height;
+          var imageDataArray = imageData.data;
+          var data = this.getData(width, height);
+          var i2 = 0, j2 = 0, x2, y2;
+          var Y2, K2, C2, M2, R2, G2, B2;
+          switch (this.components.length) {
+            case 1:
+              for (y2 = 0; y2 < height; y2++) {
+                for (x2 = 0; x2 < width; x2++) {
+                  Y2 = data[i2++];
+                  imageDataArray[j2++] = Y2;
+                  imageDataArray[j2++] = Y2;
+                  imageDataArray[j2++] = Y2;
+                  if (formatAsRGBA) {
+                    imageDataArray[j2++] = 255;
+                  }
+                }
+              }
+              break;
+            case 3:
+              for (y2 = 0; y2 < height; y2++) {
+                for (x2 = 0; x2 < width; x2++) {
+                  R2 = data[i2++];
+                  G2 = data[i2++];
+                  B2 = data[i2++];
+                  imageDataArray[j2++] = R2;
+                  imageDataArray[j2++] = G2;
+                  imageDataArray[j2++] = B2;
+                  if (formatAsRGBA) {
+                    imageDataArray[j2++] = 255;
+                  }
+                }
+              }
+              break;
+            case 4:
+              for (y2 = 0; y2 < height; y2++) {
+                for (x2 = 0; x2 < width; x2++) {
+                  C2 = data[i2++];
+                  M2 = data[i2++];
+                  Y2 = data[i2++];
+                  K2 = data[i2++];
+                  R2 = 255 - clampTo8bit(C2 * (1 - K2 / 255) + K2);
+                  G2 = 255 - clampTo8bit(M2 * (1 - K2 / 255) + K2);
+                  B2 = 255 - clampTo8bit(Y2 * (1 - K2 / 255) + K2);
+                  imageDataArray[j2++] = R2;
+                  imageDataArray[j2++] = G2;
+                  imageDataArray[j2++] = B2;
+                  if (formatAsRGBA) {
+                    imageDataArray[j2++] = 255;
+                  }
+                }
+              }
+              break;
+            default:
+              throw new Error("Unsupported color mode");
+          }
+        }
+      };
+      var totalBytesAllocated = 0;
+      var maxMemoryUsageBytes = 0;
+      function requestMemoryAllocation(increaseAmount = 0) {
+        var totalMemoryImpactBytes = totalBytesAllocated + increaseAmount;
+        if (totalMemoryImpactBytes > maxMemoryUsageBytes) {
+          var exceededAmount = Math.ceil((totalMemoryImpactBytes - maxMemoryUsageBytes) / 1024 / 1024);
+          throw new Error(`maxMemoryUsageInMB limit exceeded by at least ${exceededAmount}MB`);
+        }
+        totalBytesAllocated = totalMemoryImpactBytes;
+      }
+      constructor.resetMaxMemoryUsage = function(maxMemoryUsageBytes_) {
+        totalBytesAllocated = 0;
+        maxMemoryUsageBytes = maxMemoryUsageBytes_;
+      };
+      constructor.getBytesAllocated = function() {
+        return totalBytesAllocated;
+      };
+      constructor.requestMemoryAllocation = requestMemoryAllocation;
+      return constructor;
+    })();
+    if (typeof module !== "undefined") {
+      module.exports = decode;
+    } else if (typeof window !== "undefined") {
+      window["jpeg-js"] = window["jpeg-js"] || {};
+      window["jpeg-js"].decode = decode;
+    }
+    function decode(jpegData, userOpts = {}) {
+      var defaultOpts = {
+        // "undefined" means "Choose whether to transform colors based on the image’s color model."
+        colorTransform: void 0,
+        useTArray: false,
+        formatAsRGBA: true,
+        tolerantDecoding: true,
+        maxResolutionInMP: 100,
+        // Don't decode more than 100 megapixels
+        maxMemoryUsageInMB: 512
+        // Don't decode if memory footprint is more than 512MB
+      };
+      var opts = { ...defaultOpts, ...userOpts };
+      var arr = new Uint8Array(jpegData);
+      var decoder = new JpegImage2();
+      decoder.opts = opts;
+      JpegImage2.resetMaxMemoryUsage(opts.maxMemoryUsageInMB * 1024 * 1024);
+      decoder.parse(arr);
+      var channels = opts.formatAsRGBA ? 4 : 3;
+      var bytesNeeded = decoder.width * decoder.height * channels;
+      try {
+        JpegImage2.requestMemoryAllocation(bytesNeeded);
+        var image = {
+          width: decoder.width,
+          height: decoder.height,
+          exifBuffer: decoder.exifBuffer,
+          data: opts.useTArray ? new Uint8Array(bytesNeeded) : Buffer.alloc(bytesNeeded)
+        };
+        if (decoder.comments.length > 0) {
+          image["comments"] = decoder.comments;
+        }
+      } catch (err) {
+        if (err instanceof RangeError) {
+          throw new Error("Could not allocate enough memory for the image. Required: " + bytesNeeded);
+        }
+        if (err instanceof ReferenceError) {
+          if (err.message === "Buffer is not defined") {
+            throw new Error("Buffer is not globally defined in this environment. Consider setting useTArray to true");
+          }
+        }
+        throw err;
+      }
+      decoder.copyToImageData(image, opts.formatAsRGBA);
+      return image;
+    }
+  }
+});
+
+// node_modules/jpeg-js/index.js
+var require_jpeg_js = __commonJS({
+  "node_modules/jpeg-js/index.js"(exports, module) {
+    var encode = require_encoder();
+    var decode = require_decoder();
+    module.exports = {
+      encode,
+      decode
+    };
+  }
+});
+
+// node_modules/pngjs/lib/chunkstream.js
+var require_chunkstream = __commonJS({
+  "node_modules/pngjs/lib/chunkstream.js"(exports, module) {
+    "use strict";
+    var util2 = __require("util");
+    var Stream2 = __require("stream");
+    var ChunkStream = module.exports = function() {
+      Stream2.call(this);
+      this._buffers = [];
+      this._buffered = 0;
+      this._reads = [];
+      this._paused = false;
+      this._encoding = "utf8";
+      this.writable = true;
+    };
+    util2.inherits(ChunkStream, Stream2);
+    ChunkStream.prototype.read = function(length, callback) {
+      this._reads.push({
+        length: Math.abs(length),
+        // if length < 0 then at most this length
+        allowLess: length < 0,
+        func: callback
+      });
+      process.nextTick(
+        function() {
+          this._process();
+          if (this._paused && this._reads && this._reads.length > 0) {
+            this._paused = false;
+            this.emit("drain");
+          }
+        }.bind(this)
+      );
+    };
+    ChunkStream.prototype.write = function(data, encoding) {
+      if (!this.writable) {
+        this.emit("error", new Error("Stream not writable"));
+        return false;
+      }
+      let dataBuffer;
+      if (Buffer.isBuffer(data)) {
+        dataBuffer = data;
+      } else {
+        dataBuffer = Buffer.from(data, encoding || this._encoding);
+      }
+      this._buffers.push(dataBuffer);
+      this._buffered += dataBuffer.length;
+      this._process();
+      if (this._reads && this._reads.length === 0) {
+        this._paused = true;
+      }
+      return this.writable && !this._paused;
+    };
+    ChunkStream.prototype.end = function(data, encoding) {
+      if (data) {
+        this.write(data, encoding);
+      }
+      this.writable = false;
+      if (!this._buffers) {
+        return;
+      }
+      if (this._buffers.length === 0) {
+        this._end();
+      } else {
+        this._buffers.push(null);
+        this._process();
+      }
+    };
+    ChunkStream.prototype.destroySoon = ChunkStream.prototype.end;
+    ChunkStream.prototype._end = function() {
+      if (this._reads.length > 0) {
+        this.emit("error", new Error("Unexpected end of input"));
+      }
+      this.destroy();
+    };
+    ChunkStream.prototype.destroy = function() {
+      if (!this._buffers) {
+        return;
+      }
+      this.writable = false;
+      this._reads = null;
+      this._buffers = null;
+      this.emit("close");
+    };
+    ChunkStream.prototype._processReadAllowingLess = function(read) {
+      this._reads.shift();
+      let smallerBuf = this._buffers[0];
+      if (smallerBuf.length > read.length) {
+        this._buffered -= read.length;
+        this._buffers[0] = smallerBuf.slice(read.length);
+        read.func.call(this, smallerBuf.slice(0, read.length));
+      } else {
+        this._buffered -= smallerBuf.length;
+        this._buffers.shift();
+        read.func.call(this, smallerBuf);
+      }
+    };
+    ChunkStream.prototype._processRead = function(read) {
+      this._reads.shift();
+      let pos = 0;
+      let count = 0;
+      let data = Buffer.alloc(read.length);
+      while (pos < read.length) {
+        let buf = this._buffers[count++];
+        let len = Math.min(buf.length, read.length - pos);
+        buf.copy(data, pos, 0, len);
+        pos += len;
+        if (len !== buf.length) {
+          this._buffers[--count] = buf.slice(len);
+        }
+      }
+      if (count > 0) {
+        this._buffers.splice(0, count);
+      }
+      this._buffered -= read.length;
+      read.func.call(this, data);
+    };
+    ChunkStream.prototype._process = function() {
+      try {
+        while (this._buffered > 0 && this._reads && this._reads.length > 0) {
+          let read = this._reads[0];
+          if (read.allowLess) {
+            this._processReadAllowingLess(read);
+          } else if (this._buffered >= read.length) {
+            this._processRead(read);
+          } else {
+            break;
+          }
+        }
+        if (this._buffers && !this.writable) {
+          this._end();
+        }
+      } catch (ex) {
+        this.emit("error", ex);
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/interlace.js
+var require_interlace = __commonJS({
+  "node_modules/pngjs/lib/interlace.js"(exports) {
+    "use strict";
+    var imagePasses = [
+      {
+        // pass 1 - 1px
+        x: [0],
+        y: [0]
+      },
+      {
+        // pass 2 - 1px
+        x: [4],
+        y: [0]
+      },
+      {
+        // pass 3 - 2px
+        x: [0, 4],
+        y: [4]
+      },
+      {
+        // pass 4 - 4px
+        x: [2, 6],
+        y: [0, 4]
+      },
+      {
+        // pass 5 - 8px
+        x: [0, 2, 4, 6],
+        y: [2, 6]
+      },
+      {
+        // pass 6 - 16px
+        x: [1, 3, 5, 7],
+        y: [0, 2, 4, 6]
+      },
+      {
+        // pass 7 - 32px
+        x: [0, 1, 2, 3, 4, 5, 6, 7],
+        y: [1, 3, 5, 7]
+      }
+    ];
+    exports.getImagePasses = function(width, height) {
+      let images = [];
+      let xLeftOver = width % 8;
+      let yLeftOver = height % 8;
+      let xRepeats = (width - xLeftOver) / 8;
+      let yRepeats = (height - yLeftOver) / 8;
+      for (let i2 = 0; i2 < imagePasses.length; i2++) {
+        let pass = imagePasses[i2];
+        let passWidth = xRepeats * pass.x.length;
+        let passHeight = yRepeats * pass.y.length;
+        for (let j2 = 0; j2 < pass.x.length; j2++) {
+          if (pass.x[j2] < xLeftOver) {
+            passWidth++;
+          } else {
+            break;
+          }
+        }
+        for (let j2 = 0; j2 < pass.y.length; j2++) {
+          if (pass.y[j2] < yLeftOver) {
+            passHeight++;
+          } else {
+            break;
+          }
+        }
+        if (passWidth > 0 && passHeight > 0) {
+          images.push({ width: passWidth, height: passHeight, index: i2 });
+        }
+      }
+      return images;
+    };
+    exports.getInterlaceIterator = function(width) {
+      return function(x2, y2, pass) {
+        let outerXLeftOver = x2 % imagePasses[pass].x.length;
+        let outerX = (x2 - outerXLeftOver) / imagePasses[pass].x.length * 8 + imagePasses[pass].x[outerXLeftOver];
+        let outerYLeftOver = y2 % imagePasses[pass].y.length;
+        let outerY = (y2 - outerYLeftOver) / imagePasses[pass].y.length * 8 + imagePasses[pass].y[outerYLeftOver];
+        return outerX * 4 + outerY * width * 4;
+      };
+    };
+  }
+});
+
+// node_modules/pngjs/lib/paeth-predictor.js
+var require_paeth_predictor = __commonJS({
+  "node_modules/pngjs/lib/paeth-predictor.js"(exports, module) {
+    "use strict";
+    module.exports = function paethPredictor2(left, above, upLeft) {
+      let paeth = left + above - upLeft;
+      let pLeft = Math.abs(paeth - left);
+      let pAbove = Math.abs(paeth - above);
+      let pUpLeft = Math.abs(paeth - upLeft);
+      if (pLeft <= pAbove && pLeft <= pUpLeft) {
+        return left;
+      }
+      if (pAbove <= pUpLeft) {
+        return above;
+      }
+      return upLeft;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-parse.js
+var require_filter_parse = __commonJS({
+  "node_modules/pngjs/lib/filter-parse.js"(exports, module) {
+    "use strict";
+    var interlaceUtils = require_interlace();
+    var paethPredictor2 = require_paeth_predictor();
+    function getByteWidth(width, bpp, depth) {
+      let byteWidth = width * bpp;
+      if (depth !== 8) {
+        byteWidth = Math.ceil(byteWidth / (8 / depth));
+      }
+      return byteWidth;
+    }
+    var Filter2 = module.exports = function(bitmapInfo, dependencies) {
+      let width = bitmapInfo.width;
+      let height = bitmapInfo.height;
+      let interlace = bitmapInfo.interlace;
+      let bpp = bitmapInfo.bpp;
+      let depth = bitmapInfo.depth;
+      this.read = dependencies.read;
+      this.write = dependencies.write;
+      this.complete = dependencies.complete;
+      this._imageIndex = 0;
+      this._images = [];
+      if (interlace) {
+        let passes = interlaceUtils.getImagePasses(width, height);
+        for (let i2 = 0; i2 < passes.length; i2++) {
+          this._images.push({
+            byteWidth: getByteWidth(passes[i2].width, bpp, depth),
+            height: passes[i2].height,
+            lineIndex: 0
+          });
+        }
+      } else {
+        this._images.push({
+          byteWidth: getByteWidth(width, bpp, depth),
+          height,
+          lineIndex: 0
+        });
+      }
+      if (depth === 8) {
+        this._xComparison = bpp;
+      } else if (depth === 16) {
+        this._xComparison = bpp * 2;
+      } else {
+        this._xComparison = 1;
+      }
+    };
+    Filter2.prototype.start = function() {
+      this.read(
+        this._images[this._imageIndex].byteWidth + 1,
+        this._reverseFilterLine.bind(this)
+      );
+    };
+    Filter2.prototype._unFilterType1 = function(rawData, unfilteredLine, byteWidth) {
+      let xComparison = this._xComparison;
+      let xBiggerThan = xComparison - 1;
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let rawByte = rawData[1 + x2];
+        let f1Left = x2 > xBiggerThan ? unfilteredLine[x2 - xComparison] : 0;
+        unfilteredLine[x2] = rawByte + f1Left;
+      }
+    };
+    Filter2.prototype._unFilterType2 = function(rawData, unfilteredLine, byteWidth) {
+      let lastLine = this._lastLine;
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let rawByte = rawData[1 + x2];
+        let f2Up = lastLine ? lastLine[x2] : 0;
+        unfilteredLine[x2] = rawByte + f2Up;
+      }
+    };
+    Filter2.prototype._unFilterType3 = function(rawData, unfilteredLine, byteWidth) {
+      let xComparison = this._xComparison;
+      let xBiggerThan = xComparison - 1;
+      let lastLine = this._lastLine;
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let rawByte = rawData[1 + x2];
+        let f3Up = lastLine ? lastLine[x2] : 0;
+        let f3Left = x2 > xBiggerThan ? unfilteredLine[x2 - xComparison] : 0;
+        let f3Add = Math.floor((f3Left + f3Up) / 2);
+        unfilteredLine[x2] = rawByte + f3Add;
+      }
+    };
+    Filter2.prototype._unFilterType4 = function(rawData, unfilteredLine, byteWidth) {
+      let xComparison = this._xComparison;
+      let xBiggerThan = xComparison - 1;
+      let lastLine = this._lastLine;
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let rawByte = rawData[1 + x2];
+        let f4Up = lastLine ? lastLine[x2] : 0;
+        let f4Left = x2 > xBiggerThan ? unfilteredLine[x2 - xComparison] : 0;
+        let f4UpLeft = x2 > xBiggerThan && lastLine ? lastLine[x2 - xComparison] : 0;
+        let f4Add = paethPredictor2(f4Left, f4Up, f4UpLeft);
+        unfilteredLine[x2] = rawByte + f4Add;
+      }
+    };
+    Filter2.prototype._reverseFilterLine = function(rawData) {
+      let filter = rawData[0];
+      let unfilteredLine;
+      let currentImage = this._images[this._imageIndex];
+      let byteWidth = currentImage.byteWidth;
+      if (filter === 0) {
+        unfilteredLine = rawData.slice(1, byteWidth + 1);
+      } else {
+        unfilteredLine = Buffer.alloc(byteWidth);
+        switch (filter) {
+          case 1:
+            this._unFilterType1(rawData, unfilteredLine, byteWidth);
+            break;
+          case 2:
+            this._unFilterType2(rawData, unfilteredLine, byteWidth);
+            break;
+          case 3:
+            this._unFilterType3(rawData, unfilteredLine, byteWidth);
+            break;
+          case 4:
+            this._unFilterType4(rawData, unfilteredLine, byteWidth);
+            break;
+          default:
+            throw new Error("Unrecognised filter type - " + filter);
+        }
+      }
+      this.write(unfilteredLine);
+      currentImage.lineIndex++;
+      if (currentImage.lineIndex >= currentImage.height) {
+        this._lastLine = null;
+        this._imageIndex++;
+        currentImage = this._images[this._imageIndex];
+      } else {
+        this._lastLine = unfilteredLine;
+      }
+      if (currentImage) {
+        this.read(currentImage.byteWidth + 1, this._reverseFilterLine.bind(this));
+      } else {
+        this._lastLine = null;
+        this.complete();
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-parse-async.js
+var require_filter_parse_async = __commonJS({
+  "node_modules/pngjs/lib/filter-parse-async.js"(exports, module) {
+    "use strict";
+    var util2 = __require("util");
+    var ChunkStream = require_chunkstream();
+    var Filter2 = require_filter_parse();
+    var FilterAsync = module.exports = function(bitmapInfo) {
+      ChunkStream.call(this);
+      let buffers = [];
+      let that = this;
+      this._filter = new Filter2(bitmapInfo, {
+        read: this.read.bind(this),
+        write: function(buffer) {
+          buffers.push(buffer);
+        },
+        complete: function() {
+          that.emit("complete", Buffer.concat(buffers));
+        }
+      });
+      this._filter.start();
+    };
+    util2.inherits(FilterAsync, ChunkStream);
+  }
+});
+
+// node_modules/pngjs/lib/constants.js
+var require_constants = __commonJS({
+  "node_modules/pngjs/lib/constants.js"(exports, module) {
+    "use strict";
+    module.exports = {
+      PNG_SIGNATURE: [137, 80, 78, 71, 13, 10, 26, 10],
+      TYPE_IHDR: 1229472850,
+      TYPE_IEND: 1229278788,
+      TYPE_IDAT: 1229209940,
+      TYPE_PLTE: 1347179589,
+      TYPE_tRNS: 1951551059,
+      // eslint-disable-line camelcase
+      TYPE_gAMA: 1732332865,
+      // eslint-disable-line camelcase
+      // color-type bits
+      COLORTYPE_GRAYSCALE: 0,
+      COLORTYPE_PALETTE: 1,
+      COLORTYPE_COLOR: 2,
+      COLORTYPE_ALPHA: 4,
+      // e.g. grayscale and alpha
+      // color-type combinations
+      COLORTYPE_PALETTE_COLOR: 3,
+      COLORTYPE_COLOR_ALPHA: 6,
+      COLORTYPE_TO_BPP_MAP: {
+        0: 1,
+        2: 3,
+        3: 1,
+        4: 2,
+        6: 4
+      },
+      GAMMA_DIVISION: 1e5
+    };
+  }
+});
+
+// node_modules/pngjs/lib/crc.js
+var require_crc = __commonJS({
+  "node_modules/pngjs/lib/crc.js"(exports, module) {
+    "use strict";
+    var crcTable2 = [];
+    (function() {
+      for (let i2 = 0; i2 < 256; i2++) {
+        let currentCrc = i2;
+        for (let j2 = 0; j2 < 8; j2++) {
+          if (currentCrc & 1) {
+            currentCrc = 3988292384 ^ currentCrc >>> 1;
+          } else {
+            currentCrc = currentCrc >>> 1;
+          }
+        }
+        crcTable2[i2] = currentCrc;
+      }
+    })();
+    var CrcCalculator = module.exports = function() {
+      this._crc = -1;
+    };
+    CrcCalculator.prototype.write = function(data) {
+      for (let i2 = 0; i2 < data.length; i2++) {
+        this._crc = crcTable2[(this._crc ^ data[i2]) & 255] ^ this._crc >>> 8;
+      }
+      return true;
+    };
+    CrcCalculator.prototype.crc32 = function() {
+      return this._crc ^ -1;
+    };
+    CrcCalculator.crc32 = function(buf) {
+      let crc = -1;
+      for (let i2 = 0; i2 < buf.length; i2++) {
+        crc = crcTable2[(crc ^ buf[i2]) & 255] ^ crc >>> 8;
+      }
+      return crc ^ -1;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/parser.js
+var require_parser = __commonJS({
+  "node_modules/pngjs/lib/parser.js"(exports, module) {
+    "use strict";
+    var constants = require_constants();
+    var CrcCalculator = require_crc();
+    var Parser2 = module.exports = function(options, dependencies) {
+      this._options = options;
+      options.checkCRC = options.checkCRC !== false;
+      this._hasIHDR = false;
+      this._hasIEND = false;
+      this._emittedHeadersFinished = false;
+      this._palette = [];
+      this._colorType = 0;
+      this._chunks = {};
+      this._chunks[constants.TYPE_IHDR] = this._handleIHDR.bind(this);
+      this._chunks[constants.TYPE_IEND] = this._handleIEND.bind(this);
+      this._chunks[constants.TYPE_IDAT] = this._handleIDAT.bind(this);
+      this._chunks[constants.TYPE_PLTE] = this._handlePLTE.bind(this);
+      this._chunks[constants.TYPE_tRNS] = this._handleTRNS.bind(this);
+      this._chunks[constants.TYPE_gAMA] = this._handleGAMA.bind(this);
+      this.read = dependencies.read;
+      this.error = dependencies.error;
+      this.metadata = dependencies.metadata;
+      this.gamma = dependencies.gamma;
+      this.transColor = dependencies.transColor;
+      this.palette = dependencies.palette;
+      this.parsed = dependencies.parsed;
+      this.inflateData = dependencies.inflateData;
+      this.finished = dependencies.finished;
+      this.simpleTransparency = dependencies.simpleTransparency;
+      this.headersFinished = dependencies.headersFinished || function() {
+      };
+    };
+    Parser2.prototype.start = function() {
+      this.read(constants.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+    };
+    Parser2.prototype._parseSignature = function(data) {
+      let signature = constants.PNG_SIGNATURE;
+      for (let i2 = 0; i2 < signature.length; i2++) {
+        if (data[i2] !== signature[i2]) {
+          this.error(new Error("Invalid file signature"));
+          return;
+        }
+      }
+      this.read(8, this._parseChunkBegin.bind(this));
+    };
+    Parser2.prototype._parseChunkBegin = function(data) {
+      let length = data.readUInt32BE(0);
+      let type = data.readUInt32BE(4);
+      let name = "";
+      for (let i2 = 4; i2 < 8; i2++) {
+        name += String.fromCharCode(data[i2]);
+      }
+      let ancillary = Boolean(data[4] & 32);
+      if (!this._hasIHDR && type !== constants.TYPE_IHDR) {
+        this.error(new Error("Expected IHDR on beggining"));
+        return;
+      }
+      this._crc = new CrcCalculator();
+      this._crc.write(Buffer.from(name));
+      if (this._chunks[type]) {
+        return this._chunks[type](length);
+      }
+      if (!ancillary) {
+        this.error(new Error("Unsupported critical chunk type " + name));
+        return;
+      }
+      this.read(length + 4, this._skipChunk.bind(this));
+    };
+    Parser2.prototype._skipChunk = function() {
+      this.read(8, this._parseChunkBegin.bind(this));
+    };
+    Parser2.prototype._handleChunkEnd = function() {
+      this.read(4, this._parseChunkEnd.bind(this));
+    };
+    Parser2.prototype._parseChunkEnd = function(data) {
+      let fileCrc = data.readInt32BE(0);
+      let calcCrc = this._crc.crc32();
+      if (this._options.checkCRC && calcCrc !== fileCrc) {
+        this.error(new Error("Crc error - " + fileCrc + " - " + calcCrc));
+        return;
+      }
+      if (!this._hasIEND) {
+        this.read(8, this._parseChunkBegin.bind(this));
+      }
+    };
+    Parser2.prototype._handleIHDR = function(length) {
+      this.read(length, this._parseIHDR.bind(this));
+    };
+    Parser2.prototype._parseIHDR = function(data) {
+      this._crc.write(data);
+      let width = data.readUInt32BE(0);
+      let height = data.readUInt32BE(4);
+      let depth = data[8];
+      let colorType = data[9];
+      let compr = data[10];
+      let filter = data[11];
+      let interlace = data[12];
+      if (depth !== 8 && depth !== 4 && depth !== 2 && depth !== 1 && depth !== 16) {
+        this.error(new Error("Unsupported bit depth " + depth));
+        return;
+      }
+      if (!(colorType in constants.COLORTYPE_TO_BPP_MAP)) {
+        this.error(new Error("Unsupported color type"));
+        return;
+      }
+      if (compr !== 0) {
+        this.error(new Error("Unsupported compression method"));
+        return;
+      }
+      if (filter !== 0) {
+        this.error(new Error("Unsupported filter method"));
+        return;
+      }
+      if (interlace !== 0 && interlace !== 1) {
+        this.error(new Error("Unsupported interlace method"));
+        return;
+      }
+      this._colorType = colorType;
+      let bpp = constants.COLORTYPE_TO_BPP_MAP[this._colorType];
+      this._hasIHDR = true;
+      this.metadata({
+        width,
+        height,
+        depth,
+        interlace: Boolean(interlace),
+        palette: Boolean(colorType & constants.COLORTYPE_PALETTE),
+        color: Boolean(colorType & constants.COLORTYPE_COLOR),
+        alpha: Boolean(colorType & constants.COLORTYPE_ALPHA),
+        bpp,
+        colorType
+      });
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handlePLTE = function(length) {
+      this.read(length, this._parsePLTE.bind(this));
+    };
+    Parser2.prototype._parsePLTE = function(data) {
+      this._crc.write(data);
+      let entries = Math.floor(data.length / 3);
+      for (let i2 = 0; i2 < entries; i2++) {
+        this._palette.push([data[i2 * 3], data[i2 * 3 + 1], data[i2 * 3 + 2], 255]);
+      }
+      this.palette(this._palette);
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handleTRNS = function(length) {
+      this.simpleTransparency();
+      this.read(length, this._parseTRNS.bind(this));
+    };
+    Parser2.prototype._parseTRNS = function(data) {
+      this._crc.write(data);
+      if (this._colorType === constants.COLORTYPE_PALETTE_COLOR) {
+        if (this._palette.length === 0) {
+          this.error(new Error("Transparency chunk must be after palette"));
+          return;
+        }
+        if (data.length > this._palette.length) {
+          this.error(new Error("More transparent colors than palette size"));
+          return;
+        }
+        for (let i2 = 0; i2 < data.length; i2++) {
+          this._palette[i2][3] = data[i2];
+        }
+        this.palette(this._palette);
+      }
+      if (this._colorType === constants.COLORTYPE_GRAYSCALE) {
+        this.transColor([data.readUInt16BE(0)]);
+      }
+      if (this._colorType === constants.COLORTYPE_COLOR) {
+        this.transColor([
+          data.readUInt16BE(0),
+          data.readUInt16BE(2),
+          data.readUInt16BE(4)
+        ]);
+      }
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handleGAMA = function(length) {
+      this.read(length, this._parseGAMA.bind(this));
+    };
+    Parser2.prototype._parseGAMA = function(data) {
+      this._crc.write(data);
+      this.gamma(data.readUInt32BE(0) / constants.GAMMA_DIVISION);
+      this._handleChunkEnd();
+    };
+    Parser2.prototype._handleIDAT = function(length) {
+      if (!this._emittedHeadersFinished) {
+        this._emittedHeadersFinished = true;
+        this.headersFinished();
+      }
+      this.read(-length, this._parseIDAT.bind(this, length));
+    };
+    Parser2.prototype._parseIDAT = function(length, data) {
+      this._crc.write(data);
+      if (this._colorType === constants.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+        throw new Error("Expected palette not found");
+      }
+      this.inflateData(data);
+      let leftOverLength = length - data.length;
+      if (leftOverLength > 0) {
+        this._handleIDAT(leftOverLength);
+      } else {
+        this._handleChunkEnd();
+      }
+    };
+    Parser2.prototype._handleIEND = function(length) {
+      this.read(length, this._parseIEND.bind(this));
+    };
+    Parser2.prototype._parseIEND = function(data) {
+      this._crc.write(data);
+      this._hasIEND = true;
+      this._handleChunkEnd();
+      if (this.finished) {
+        this.finished();
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/bitmapper.js
+var require_bitmapper = __commonJS({
+  "node_modules/pngjs/lib/bitmapper.js"(exports) {
+    "use strict";
+    var interlaceUtils = require_interlace();
+    var pixelBppMapper = [
+      // 0 - dummy entry
+      function() {
+      },
+      // 1 - L
+      // 0: 0, 1: 0, 2: 0, 3: 0xff
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos === data.length) {
+          throw new Error("Ran out of data");
+        }
+        let pixel = data[rawPos];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = 255;
+      },
+      // 2 - LA
+      // 0: 0, 1: 0, 2: 0, 3: 1
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos + 1 >= data.length) {
+          throw new Error("Ran out of data");
+        }
+        let pixel = data[rawPos];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = data[rawPos + 1];
+      },
+      // 3 - RGB
+      // 0: 0, 1: 1, 2: 2, 3: 0xff
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos + 2 >= data.length) {
+          throw new Error("Ran out of data");
+        }
+        pxData[pxPos] = data[rawPos];
+        pxData[pxPos + 1] = data[rawPos + 1];
+        pxData[pxPos + 2] = data[rawPos + 2];
+        pxData[pxPos + 3] = 255;
+      },
+      // 4 - RGBA
+      // 0: 0, 1: 1, 2: 2, 3: 3
+      function(pxData, data, pxPos, rawPos) {
+        if (rawPos + 3 >= data.length) {
+          throw new Error("Ran out of data");
+        }
+        pxData[pxPos] = data[rawPos];
+        pxData[pxPos + 1] = data[rawPos + 1];
+        pxData[pxPos + 2] = data[rawPos + 2];
+        pxData[pxPos + 3] = data[rawPos + 3];
+      }
+    ];
+    var pixelBppCustomMapper = [
+      // 0 - dummy entry
+      function() {
+      },
+      // 1 - L
+      // 0: 0, 1: 0, 2: 0, 3: 0xff
+      function(pxData, pixelData, pxPos, maxBit) {
+        let pixel = pixelData[0];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = maxBit;
+      },
+      // 2 - LA
+      // 0: 0, 1: 0, 2: 0, 3: 1
+      function(pxData, pixelData, pxPos) {
+        let pixel = pixelData[0];
+        pxData[pxPos] = pixel;
+        pxData[pxPos + 1] = pixel;
+        pxData[pxPos + 2] = pixel;
+        pxData[pxPos + 3] = pixelData[1];
+      },
+      // 3 - RGB
+      // 0: 0, 1: 1, 2: 2, 3: 0xff
+      function(pxData, pixelData, pxPos, maxBit) {
+        pxData[pxPos] = pixelData[0];
+        pxData[pxPos + 1] = pixelData[1];
+        pxData[pxPos + 2] = pixelData[2];
+        pxData[pxPos + 3] = maxBit;
+      },
+      // 4 - RGBA
+      // 0: 0, 1: 1, 2: 2, 3: 3
+      function(pxData, pixelData, pxPos) {
+        pxData[pxPos] = pixelData[0];
+        pxData[pxPos + 1] = pixelData[1];
+        pxData[pxPos + 2] = pixelData[2];
+        pxData[pxPos + 3] = pixelData[3];
+      }
+    ];
+    function bitRetriever(data, depth) {
+      let leftOver = [];
+      let i2 = 0;
+      function split() {
+        if (i2 === data.length) {
+          throw new Error("Ran out of data");
+        }
+        let byte = data[i2];
+        i2++;
+        let byte8, byte7, byte6, byte5, byte4, byte3, byte2, byte1;
+        switch (depth) {
+          default:
+            throw new Error("unrecognised depth");
+          case 16:
+            byte2 = data[i2];
+            i2++;
+            leftOver.push((byte << 8) + byte2);
+            break;
+          case 4:
+            byte2 = byte & 15;
+            byte1 = byte >> 4;
+            leftOver.push(byte1, byte2);
+            break;
+          case 2:
+            byte4 = byte & 3;
+            byte3 = byte >> 2 & 3;
+            byte2 = byte >> 4 & 3;
+            byte1 = byte >> 6 & 3;
+            leftOver.push(byte1, byte2, byte3, byte4);
+            break;
+          case 1:
+            byte8 = byte & 1;
+            byte7 = byte >> 1 & 1;
+            byte6 = byte >> 2 & 1;
+            byte5 = byte >> 3 & 1;
+            byte4 = byte >> 4 & 1;
+            byte3 = byte >> 5 & 1;
+            byte2 = byte >> 6 & 1;
+            byte1 = byte >> 7 & 1;
+            leftOver.push(byte1, byte2, byte3, byte4, byte5, byte6, byte7, byte8);
+            break;
+        }
+      }
+      return {
+        get: function(count) {
+          while (leftOver.length < count) {
+            split();
+          }
+          let returner = leftOver.slice(0, count);
+          leftOver = leftOver.slice(count);
+          return returner;
+        },
+        resetAfterLine: function() {
+          leftOver.length = 0;
+        },
+        end: function() {
+          if (i2 !== data.length) {
+            throw new Error("extra data found");
+          }
+        }
+      };
+    }
+    function mapImage8Bit(image, pxData, getPxPos, bpp, data, rawPos) {
+      let imageWidth = image.width;
+      let imageHeight = image.height;
+      let imagePass = image.index;
+      for (let y2 = 0; y2 < imageHeight; y2++) {
+        for (let x2 = 0; x2 < imageWidth; x2++) {
+          let pxPos = getPxPos(x2, y2, imagePass);
+          pixelBppMapper[bpp](pxData, data, pxPos, rawPos);
+          rawPos += bpp;
+        }
+      }
+      return rawPos;
+    }
+    function mapImageCustomBit(image, pxData, getPxPos, bpp, bits, maxBit) {
+      let imageWidth = image.width;
+      let imageHeight = image.height;
+      let imagePass = image.index;
+      for (let y2 = 0; y2 < imageHeight; y2++) {
+        for (let x2 = 0; x2 < imageWidth; x2++) {
+          let pixelData = bits.get(bpp);
+          let pxPos = getPxPos(x2, y2, imagePass);
+          pixelBppCustomMapper[bpp](pxData, pixelData, pxPos, maxBit);
+        }
+        bits.resetAfterLine();
+      }
+    }
+    exports.dataToBitMap = function(data, bitmapInfo) {
+      let width = bitmapInfo.width;
+      let height = bitmapInfo.height;
+      let depth = bitmapInfo.depth;
+      let bpp = bitmapInfo.bpp;
+      let interlace = bitmapInfo.interlace;
+      let bits;
+      if (depth !== 8) {
+        bits = bitRetriever(data, depth);
+      }
+      let pxData;
+      if (depth <= 8) {
+        pxData = Buffer.alloc(width * height * 4);
+      } else {
+        pxData = new Uint16Array(width * height * 4);
+      }
+      let maxBit = Math.pow(2, depth) - 1;
+      let rawPos = 0;
+      let images;
+      let getPxPos;
+      if (interlace) {
+        images = interlaceUtils.getImagePasses(width, height);
+        getPxPos = interlaceUtils.getInterlaceIterator(width, height);
+      } else {
+        let nonInterlacedPxPos = 0;
+        getPxPos = function() {
+          let returner = nonInterlacedPxPos;
+          nonInterlacedPxPos += 4;
+          return returner;
+        };
+        images = [{ width, height }];
+      }
+      for (let imageIndex = 0; imageIndex < images.length; imageIndex++) {
+        if (depth === 8) {
+          rawPos = mapImage8Bit(
+            images[imageIndex],
+            pxData,
+            getPxPos,
+            bpp,
+            data,
+            rawPos
+          );
+        } else {
+          mapImageCustomBit(
+            images[imageIndex],
+            pxData,
+            getPxPos,
+            bpp,
+            bits,
+            maxBit
+          );
+        }
+      }
+      if (depth === 8) {
+        if (rawPos !== data.length) {
+          throw new Error("extra data found");
+        }
+      } else {
+        bits.end();
+      }
+      return pxData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/format-normaliser.js
+var require_format_normaliser = __commonJS({
+  "node_modules/pngjs/lib/format-normaliser.js"(exports, module) {
+    "use strict";
+    function dePalette(indata, outdata, width, height, palette) {
+      let pxPos = 0;
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x2 = 0; x2 < width; x2++) {
+          let color = palette[indata[pxPos]];
+          if (!color) {
+            throw new Error("index " + indata[pxPos] + " not in palette");
+          }
+          for (let i2 = 0; i2 < 4; i2++) {
+            outdata[pxPos + i2] = color[i2];
+          }
+          pxPos += 4;
+        }
+      }
+    }
+    function replaceTransparentColor(indata, outdata, width, height, transColor) {
+      let pxPos = 0;
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x2 = 0; x2 < width; x2++) {
+          let makeTrans = false;
+          if (transColor.length === 1) {
+            if (transColor[0] === indata[pxPos]) {
+              makeTrans = true;
+            }
+          } else if (transColor[0] === indata[pxPos] && transColor[1] === indata[pxPos + 1] && transColor[2] === indata[pxPos + 2]) {
+            makeTrans = true;
+          }
+          if (makeTrans) {
+            for (let i2 = 0; i2 < 4; i2++) {
+              outdata[pxPos + i2] = 0;
+            }
+          }
+          pxPos += 4;
+        }
+      }
+    }
+    function scaleDepth(indata, outdata, width, height, depth) {
+      let maxOutSample = 255;
+      let maxInSample = Math.pow(2, depth) - 1;
+      let pxPos = 0;
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x2 = 0; x2 < width; x2++) {
+          for (let i2 = 0; i2 < 4; i2++) {
+            outdata[pxPos + i2] = Math.floor(
+              indata[pxPos + i2] * maxOutSample / maxInSample + 0.5
+            );
+          }
+          pxPos += 4;
+        }
+      }
+    }
+    module.exports = function(indata, imageData, skipRescale = false) {
+      let depth = imageData.depth;
+      let width = imageData.width;
+      let height = imageData.height;
+      let colorType = imageData.colorType;
+      let transColor = imageData.transColor;
+      let palette = imageData.palette;
+      let outdata = indata;
+      if (colorType === 3) {
+        dePalette(indata, outdata, width, height, palette);
+      } else {
+        if (transColor) {
+          replaceTransparentColor(indata, outdata, width, height, transColor);
+        }
+        if (depth !== 8 && !skipRescale) {
+          if (depth === 16) {
+            outdata = Buffer.alloc(width * height * 4);
+          }
+          scaleDepth(indata, outdata, width, height, depth);
+        }
+      }
+      return outdata;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/parser-async.js
+var require_parser_async = __commonJS({
+  "node_modules/pngjs/lib/parser-async.js"(exports, module) {
+    "use strict";
+    var util2 = __require("util");
+    var zlib = __require("zlib");
+    var ChunkStream = require_chunkstream();
+    var FilterAsync = require_filter_parse_async();
+    var Parser2 = require_parser();
+    var bitmapper = require_bitmapper();
+    var formatNormaliser = require_format_normaliser();
+    var ParserAsync = module.exports = function(options) {
+      ChunkStream.call(this);
+      this._parser = new Parser2(options, {
+        read: this.read.bind(this),
+        error: this._handleError.bind(this),
+        metadata: this._handleMetaData.bind(this),
+        gamma: this.emit.bind(this, "gamma"),
+        palette: this._handlePalette.bind(this),
+        transColor: this._handleTransColor.bind(this),
+        finished: this._finished.bind(this),
+        inflateData: this._inflateData.bind(this),
+        simpleTransparency: this._simpleTransparency.bind(this),
+        headersFinished: this._headersFinished.bind(this)
+      });
+      this._options = options;
+      this.writable = true;
+      this._parser.start();
+    };
+    util2.inherits(ParserAsync, ChunkStream);
+    ParserAsync.prototype._handleError = function(err) {
+      this.emit("error", err);
+      this.writable = false;
+      this.destroy();
+      if (this._inflate && this._inflate.destroy) {
+        this._inflate.destroy();
+      }
+      if (this._filter) {
+        this._filter.destroy();
+        this._filter.on("error", function() {
+        });
+      }
+      this.errord = true;
+    };
+    ParserAsync.prototype._inflateData = function(data) {
+      if (!this._inflate) {
+        if (this._bitmapInfo.interlace) {
+          this._inflate = zlib.createInflate();
+          this._inflate.on("error", this.emit.bind(this, "error"));
+          this._filter.on("complete", this._complete.bind(this));
+          this._inflate.pipe(this._filter);
+        } else {
+          let rowSize = (this._bitmapInfo.width * this._bitmapInfo.bpp * this._bitmapInfo.depth + 7 >> 3) + 1;
+          let imageSize2 = rowSize * this._bitmapInfo.height;
+          let chunkSize = Math.max(imageSize2, zlib.Z_MIN_CHUNK);
+          this._inflate = zlib.createInflate({ chunkSize });
+          let leftToInflate = imageSize2;
+          let emitError = this.emit.bind(this, "error");
+          this._inflate.on("error", function(err) {
+            if (!leftToInflate) {
+              return;
+            }
+            emitError(err);
+          });
+          this._filter.on("complete", this._complete.bind(this));
+          let filterWrite = this._filter.write.bind(this._filter);
+          this._inflate.on("data", function(chunk) {
+            if (!leftToInflate) {
+              return;
+            }
+            if (chunk.length > leftToInflate) {
+              chunk = chunk.slice(0, leftToInflate);
+            }
+            leftToInflate -= chunk.length;
+            filterWrite(chunk);
+          });
+          this._inflate.on("end", this._filter.end.bind(this._filter));
+        }
+      }
+      this._inflate.write(data);
+    };
+    ParserAsync.prototype._handleMetaData = function(metaData) {
+      this._metaData = metaData;
+      this._bitmapInfo = Object.create(metaData);
+      this._filter = new FilterAsync(this._bitmapInfo);
+    };
+    ParserAsync.prototype._handleTransColor = function(transColor) {
+      this._bitmapInfo.transColor = transColor;
+    };
+    ParserAsync.prototype._handlePalette = function(palette) {
+      this._bitmapInfo.palette = palette;
+    };
+    ParserAsync.prototype._simpleTransparency = function() {
+      this._metaData.alpha = true;
+    };
+    ParserAsync.prototype._headersFinished = function() {
+      this.emit("metadata", this._metaData);
+    };
+    ParserAsync.prototype._finished = function() {
+      if (this.errord) {
+        return;
+      }
+      if (!this._inflate) {
+        this.emit("error", "No Inflate block");
+      } else {
+        this._inflate.end();
+      }
+    };
+    ParserAsync.prototype._complete = function(filteredData) {
+      if (this.errord) {
+        return;
+      }
+      let normalisedBitmapData;
+      try {
+        let bitmapData = bitmapper.dataToBitMap(filteredData, this._bitmapInfo);
+        normalisedBitmapData = formatNormaliser(
+          bitmapData,
+          this._bitmapInfo,
+          this._options.skipRescale
+        );
+        bitmapData = null;
+      } catch (ex) {
+        this._handleError(ex);
+        return;
+      }
+      this.emit("parsed", normalisedBitmapData);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/bitpacker.js
+var require_bitpacker = __commonJS({
+  "node_modules/pngjs/lib/bitpacker.js"(exports, module) {
+    "use strict";
+    var constants = require_constants();
+    module.exports = function(dataIn, width, height, options) {
+      let outHasAlpha = [constants.COLORTYPE_COLOR_ALPHA, constants.COLORTYPE_ALPHA].indexOf(
+        options.colorType
+      ) !== -1;
+      if (options.colorType === options.inputColorType) {
+        let bigEndian = (function() {
+          let buffer = new ArrayBuffer(2);
+          new DataView(buffer).setInt16(
+            0,
+            256,
+            true
+            /* littleEndian */
+          );
+          return new Int16Array(buffer)[0] !== 256;
+        })();
+        if (options.bitDepth === 8 || options.bitDepth === 16 && bigEndian) {
+          return dataIn;
+        }
+      }
+      let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
+      let maxValue = 255;
+      let inBpp = constants.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+      if (inBpp === 4 && !options.inputHasAlpha) {
+        inBpp = 3;
+      }
+      let outBpp = constants.COLORTYPE_TO_BPP_MAP[options.colorType];
+      if (options.bitDepth === 16) {
+        maxValue = 65535;
+        outBpp *= 2;
+      }
+      let outData = Buffer.alloc(width * height * outBpp);
+      let inIndex = 0;
+      let outIndex = 0;
+      let bgColor = options.bgColor || {};
+      if (bgColor.red === void 0) {
+        bgColor.red = maxValue;
+      }
+      if (bgColor.green === void 0) {
+        bgColor.green = maxValue;
+      }
+      if (bgColor.blue === void 0) {
+        bgColor.blue = maxValue;
+      }
+      function getRGBA2() {
+        let red;
+        let green;
+        let blue;
+        let alpha = maxValue;
+        switch (options.inputColorType) {
+          case constants.COLORTYPE_COLOR_ALPHA:
+            alpha = data[inIndex + 3];
+            red = data[inIndex];
+            green = data[inIndex + 1];
+            blue = data[inIndex + 2];
+            break;
+          case constants.COLORTYPE_COLOR:
+            red = data[inIndex];
+            green = data[inIndex + 1];
+            blue = data[inIndex + 2];
+            break;
+          case constants.COLORTYPE_ALPHA:
+            alpha = data[inIndex + 1];
+            red = data[inIndex];
+            green = red;
+            blue = red;
+            break;
+          case constants.COLORTYPE_GRAYSCALE:
+            red = data[inIndex];
+            green = red;
+            blue = red;
+            break;
+          default:
+            throw new Error(
+              "input color type:" + options.inputColorType + " is not supported at present"
+            );
+        }
+        if (options.inputHasAlpha) {
+          if (!outHasAlpha) {
+            alpha /= maxValue;
+            red = Math.min(
+              Math.max(Math.round((1 - alpha) * bgColor.red + alpha * red), 0),
+              maxValue
+            );
+            green = Math.min(
+              Math.max(Math.round((1 - alpha) * bgColor.green + alpha * green), 0),
+              maxValue
+            );
+            blue = Math.min(
+              Math.max(Math.round((1 - alpha) * bgColor.blue + alpha * blue), 0),
+              maxValue
+            );
+          }
+        }
+        return { red, green, blue, alpha };
+      }
+      for (let y2 = 0; y2 < height; y2++) {
+        for (let x2 = 0; x2 < width; x2++) {
+          let rgba = getRGBA2(data, inIndex);
+          switch (options.colorType) {
+            case constants.COLORTYPE_COLOR_ALPHA:
+            case constants.COLORTYPE_COLOR:
+              if (options.bitDepth === 8) {
+                outData[outIndex] = rgba.red;
+                outData[outIndex + 1] = rgba.green;
+                outData[outIndex + 2] = rgba.blue;
+                if (outHasAlpha) {
+                  outData[outIndex + 3] = rgba.alpha;
+                }
+              } else {
+                outData.writeUInt16BE(rgba.red, outIndex);
+                outData.writeUInt16BE(rgba.green, outIndex + 2);
+                outData.writeUInt16BE(rgba.blue, outIndex + 4);
+                if (outHasAlpha) {
+                  outData.writeUInt16BE(rgba.alpha, outIndex + 6);
+                }
+              }
+              break;
+            case constants.COLORTYPE_ALPHA:
+            case constants.COLORTYPE_GRAYSCALE: {
+              let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
+              if (options.bitDepth === 8) {
+                outData[outIndex] = grayscale;
+                if (outHasAlpha) {
+                  outData[outIndex + 1] = rgba.alpha;
+                }
+              } else {
+                outData.writeUInt16BE(grayscale, outIndex);
+                if (outHasAlpha) {
+                  outData.writeUInt16BE(rgba.alpha, outIndex + 2);
+                }
+              }
+              break;
+            }
+            default:
+              throw new Error("unrecognised color Type " + options.colorType);
+          }
+          inIndex += inBpp;
+          outIndex += outBpp;
+        }
+      }
+      return outData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-pack.js
+var require_filter_pack = __commonJS({
+  "node_modules/pngjs/lib/filter-pack.js"(exports, module) {
+    "use strict";
+    var paethPredictor2 = require_paeth_predictor();
+    function filterNone(pxData, pxPos, byteWidth, rawData, rawPos) {
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        rawData[rawPos + x2] = pxData[pxPos + x2];
+      }
+    }
+    function filterSumNone(pxData, pxPos, byteWidth) {
+      let sum = 0;
+      let length = pxPos + byteWidth;
+      for (let i2 = pxPos; i2 < length; i2++) {
+        sum += Math.abs(pxData[i2]);
+      }
+      return sum;
+    }
+    function filterSub(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let left = x2 >= bpp ? pxData[pxPos + x2 - bpp] : 0;
+        let val = pxData[pxPos + x2] - left;
+        rawData[rawPos + x2] = val;
+      }
+    }
+    function filterSumSub(pxData, pxPos, byteWidth, bpp) {
+      let sum = 0;
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let left = x2 >= bpp ? pxData[pxPos + x2 - bpp] : 0;
+        let val = pxData[pxPos + x2] - left;
+        sum += Math.abs(val);
+      }
+      return sum;
+    }
+    function filterUp(pxData, pxPos, byteWidth, rawData, rawPos) {
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let up = pxPos > 0 ? pxData[pxPos + x2 - byteWidth] : 0;
+        let val = pxData[pxPos + x2] - up;
+        rawData[rawPos + x2] = val;
+      }
+    }
+    function filterSumUp(pxData, pxPos, byteWidth) {
+      let sum = 0;
+      let length = pxPos + byteWidth;
+      for (let x2 = pxPos; x2 < length; x2++) {
+        let up = pxPos > 0 ? pxData[x2 - byteWidth] : 0;
+        let val = pxData[x2] - up;
+        sum += Math.abs(val);
+      }
+      return sum;
+    }
+    function filterAvg(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let left = x2 >= bpp ? pxData[pxPos + x2 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x2 - byteWidth] : 0;
+        let val = pxData[pxPos + x2] - (left + up >> 1);
+        rawData[rawPos + x2] = val;
+      }
+    }
+    function filterSumAvg(pxData, pxPos, byteWidth, bpp) {
+      let sum = 0;
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let left = x2 >= bpp ? pxData[pxPos + x2 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x2 - byteWidth] : 0;
+        let val = pxData[pxPos + x2] - (left + up >> 1);
+        sum += Math.abs(val);
+      }
+      return sum;
+    }
+    function filterPaeth(pxData, pxPos, byteWidth, rawData, rawPos, bpp) {
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let left = x2 >= bpp ? pxData[pxPos + x2 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x2 - byteWidth] : 0;
+        let upleft = pxPos > 0 && x2 >= bpp ? pxData[pxPos + x2 - (byteWidth + bpp)] : 0;
+        let val = pxData[pxPos + x2] - paethPredictor2(left, up, upleft);
+        rawData[rawPos + x2] = val;
+      }
+    }
+    function filterSumPaeth(pxData, pxPos, byteWidth, bpp) {
+      let sum = 0;
+      for (let x2 = 0; x2 < byteWidth; x2++) {
+        let left = x2 >= bpp ? pxData[pxPos + x2 - bpp] : 0;
+        let up = pxPos > 0 ? pxData[pxPos + x2 - byteWidth] : 0;
+        let upleft = pxPos > 0 && x2 >= bpp ? pxData[pxPos + x2 - (byteWidth + bpp)] : 0;
+        let val = pxData[pxPos + x2] - paethPredictor2(left, up, upleft);
+        sum += Math.abs(val);
+      }
+      return sum;
+    }
+    var filters = {
+      0: filterNone,
+      1: filterSub,
+      2: filterUp,
+      3: filterAvg,
+      4: filterPaeth
+    };
+    var filterSums = {
+      0: filterSumNone,
+      1: filterSumSub,
+      2: filterSumUp,
+      3: filterSumAvg,
+      4: filterSumPaeth
+    };
+    module.exports = function(pxData, width, height, options, bpp) {
+      let filterTypes;
+      if (!("filterType" in options) || options.filterType === -1) {
+        filterTypes = [0, 1, 2, 3, 4];
+      } else if (typeof options.filterType === "number") {
+        filterTypes = [options.filterType];
+      } else {
+        throw new Error("unrecognised filter types");
+      }
+      if (options.bitDepth === 16) {
+        bpp *= 2;
+      }
+      let byteWidth = width * bpp;
+      let rawPos = 0;
+      let pxPos = 0;
+      let rawData = Buffer.alloc((byteWidth + 1) * height);
+      let sel = filterTypes[0];
+      for (let y2 = 0; y2 < height; y2++) {
+        if (filterTypes.length > 1) {
+          let min = Infinity;
+          for (let i2 = 0; i2 < filterTypes.length; i2++) {
+            let sum = filterSums[filterTypes[i2]](pxData, pxPos, byteWidth, bpp);
+            if (sum < min) {
+              sel = filterTypes[i2];
+              min = sum;
+            }
+          }
+        }
+        rawData[rawPos] = sel;
+        rawPos++;
+        filters[sel](pxData, pxPos, byteWidth, rawData, rawPos, bpp);
+        rawPos += byteWidth;
+        pxPos += byteWidth;
+      }
+      return rawData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/packer.js
+var require_packer = __commonJS({
+  "node_modules/pngjs/lib/packer.js"(exports, module) {
+    "use strict";
+    var constants = require_constants();
+    var CrcStream = require_crc();
+    var bitPacker = require_bitpacker();
+    var filter = require_filter_pack();
+    var zlib = __require("zlib");
+    var Packer = module.exports = function(options) {
+      this._options = options;
+      options.deflateChunkSize = options.deflateChunkSize || 32 * 1024;
+      options.deflateLevel = options.deflateLevel != null ? options.deflateLevel : 9;
+      options.deflateStrategy = options.deflateStrategy != null ? options.deflateStrategy : 3;
+      options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
+      options.deflateFactory = options.deflateFactory || zlib.createDeflate;
+      options.bitDepth = options.bitDepth || 8;
+      options.colorType = typeof options.colorType === "number" ? options.colorType : constants.COLORTYPE_COLOR_ALPHA;
+      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants.COLORTYPE_COLOR_ALPHA;
+      if ([
+        constants.COLORTYPE_GRAYSCALE,
+        constants.COLORTYPE_COLOR,
+        constants.COLORTYPE_COLOR_ALPHA,
+        constants.COLORTYPE_ALPHA
+      ].indexOf(options.colorType) === -1) {
+        throw new Error(
+          "option color type:" + options.colorType + " is not supported at present"
+        );
+      }
+      if ([
+        constants.COLORTYPE_GRAYSCALE,
+        constants.COLORTYPE_COLOR,
+        constants.COLORTYPE_COLOR_ALPHA,
+        constants.COLORTYPE_ALPHA
+      ].indexOf(options.inputColorType) === -1) {
+        throw new Error(
+          "option input color type:" + options.inputColorType + " is not supported at present"
+        );
+      }
+      if (options.bitDepth !== 8 && options.bitDepth !== 16) {
+        throw new Error(
+          "option bit depth:" + options.bitDepth + " is not supported at present"
+        );
+      }
+    };
+    Packer.prototype.getDeflateOptions = function() {
+      return {
+        chunkSize: this._options.deflateChunkSize,
+        level: this._options.deflateLevel,
+        strategy: this._options.deflateStrategy
+      };
+    };
+    Packer.prototype.createDeflate = function() {
+      return this._options.deflateFactory(this.getDeflateOptions());
+    };
+    Packer.prototype.filterData = function(data, width, height) {
+      let packedData = bitPacker(data, width, height, this._options);
+      let bpp = constants.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+      let filteredData = filter(packedData, width, height, this._options, bpp);
+      return filteredData;
+    };
+    Packer.prototype._packChunk = function(type, data) {
+      let len = data ? data.length : 0;
+      let buf = Buffer.alloc(len + 12);
+      buf.writeUInt32BE(len, 0);
+      buf.writeUInt32BE(type, 4);
+      if (data) {
+        data.copy(buf, 8);
+      }
+      buf.writeInt32BE(
+        CrcStream.crc32(buf.slice(4, buf.length - 4)),
+        buf.length - 4
+      );
+      return buf;
+    };
+    Packer.prototype.packGAMA = function(gamma) {
+      let buf = Buffer.alloc(4);
+      buf.writeUInt32BE(Math.floor(gamma * constants.GAMMA_DIVISION), 0);
+      return this._packChunk(constants.TYPE_gAMA, buf);
+    };
+    Packer.prototype.packIHDR = function(width, height) {
+      let buf = Buffer.alloc(13);
+      buf.writeUInt32BE(width, 0);
+      buf.writeUInt32BE(height, 4);
+      buf[8] = this._options.bitDepth;
+      buf[9] = this._options.colorType;
+      buf[10] = 0;
+      buf[11] = 0;
+      buf[12] = 0;
+      return this._packChunk(constants.TYPE_IHDR, buf);
+    };
+    Packer.prototype.packIDAT = function(data) {
+      return this._packChunk(constants.TYPE_IDAT, data);
+    };
+    Packer.prototype.packIEND = function() {
+      return this._packChunk(constants.TYPE_IEND, null);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/packer-async.js
+var require_packer_async = __commonJS({
+  "node_modules/pngjs/lib/packer-async.js"(exports, module) {
+    "use strict";
+    var util2 = __require("util");
+    var Stream2 = __require("stream");
+    var constants = require_constants();
+    var Packer = require_packer();
+    var PackerAsync = module.exports = function(opt) {
+      Stream2.call(this);
+      let options = opt || {};
+      this._packer = new Packer(options);
+      this._deflate = this._packer.createDeflate();
+      this.readable = true;
+    };
+    util2.inherits(PackerAsync, Stream2);
+    PackerAsync.prototype.pack = function(data, width, height, gamma) {
+      this.emit("data", Buffer.from(constants.PNG_SIGNATURE));
+      this.emit("data", this._packer.packIHDR(width, height));
+      if (gamma) {
+        this.emit("data", this._packer.packGAMA(gamma));
+      }
+      let filteredData = this._packer.filterData(data, width, height);
+      this._deflate.on("error", this.emit.bind(this, "error"));
+      this._deflate.on(
+        "data",
+        function(compressedData) {
+          this.emit("data", this._packer.packIDAT(compressedData));
+        }.bind(this)
+      );
+      this._deflate.on(
+        "end",
+        function() {
+          this.emit("data", this._packer.packIEND());
+          this.emit("end");
+        }.bind(this)
+      );
+      this._deflate.end(filteredData);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/sync-inflate.js
+var require_sync_inflate = __commonJS({
+  "node_modules/pngjs/lib/sync-inflate.js"(exports, module) {
+    "use strict";
+    var assert3 = __require("assert").ok;
+    var zlib = __require("zlib");
+    var util2 = __require("util");
+    var kMaxLength = __require("buffer").kMaxLength;
+    function Inflate(opts) {
+      if (!(this instanceof Inflate)) {
+        return new Inflate(opts);
+      }
+      if (opts && opts.chunkSize < zlib.Z_MIN_CHUNK) {
+        opts.chunkSize = zlib.Z_MIN_CHUNK;
+      }
+      zlib.Inflate.call(this, opts);
+      this._offset = this._offset === void 0 ? this._outOffset : this._offset;
+      this._buffer = this._buffer || this._outBuffer;
+      if (opts && opts.maxLength != null) {
+        this._maxLength = opts.maxLength;
+      }
+    }
+    function createInflate(opts) {
+      return new Inflate(opts);
+    }
+    function _close(engine, callback) {
+      if (callback) {
+        process.nextTick(callback);
+      }
+      if (!engine._handle) {
+        return;
+      }
+      engine._handle.close();
+      engine._handle = null;
+    }
+    Inflate.prototype._processChunk = function(chunk, flushFlag, asyncCb) {
+      if (typeof asyncCb === "function") {
+        return zlib.Inflate._processChunk.call(this, chunk, flushFlag, asyncCb);
+      }
+      let self2 = this;
+      let availInBefore = chunk && chunk.length;
+      let availOutBefore = this._chunkSize - this._offset;
+      let leftToInflate = this._maxLength;
+      let inOff = 0;
+      let buffers = [];
+      let nread = 0;
+      let error2;
+      this.on("error", function(err) {
+        error2 = err;
+      });
+      function handleChunk(availInAfter, availOutAfter) {
+        if (self2._hadError) {
+          return;
+        }
+        let have = availOutBefore - availOutAfter;
+        assert3(have >= 0, "have should not go down");
+        if (have > 0) {
+          let out = self2._buffer.slice(self2._offset, self2._offset + have);
+          self2._offset += have;
+          if (out.length > leftToInflate) {
+            out = out.slice(0, leftToInflate);
+          }
+          buffers.push(out);
+          nread += out.length;
+          leftToInflate -= out.length;
+          if (leftToInflate === 0) {
+            return false;
+          }
+        }
+        if (availOutAfter === 0 || self2._offset >= self2._chunkSize) {
+          availOutBefore = self2._chunkSize;
+          self2._offset = 0;
+          self2._buffer = Buffer.allocUnsafe(self2._chunkSize);
+        }
+        if (availOutAfter === 0) {
+          inOff += availInBefore - availInAfter;
+          availInBefore = availInAfter;
+          return true;
+        }
+        return false;
+      }
+      assert3(this._handle, "zlib binding closed");
+      let res;
+      do {
+        res = this._handle.writeSync(
+          flushFlag,
+          chunk,
+          // in
+          inOff,
+          // in_off
+          availInBefore,
+          // in_len
+          this._buffer,
+          // out
+          this._offset,
+          //out_off
+          availOutBefore
+        );
+        res = res || this._writeState;
+      } while (!this._hadError && handleChunk(res[0], res[1]));
+      if (this._hadError) {
+        throw error2;
+      }
+      if (nread >= kMaxLength) {
+        _close(this);
+        throw new RangeError(
+          "Cannot create final Buffer. It would be larger than 0x" + kMaxLength.toString(16) + " bytes"
+        );
+      }
+      let buf = Buffer.concat(buffers, nread);
+      _close(this);
+      return buf;
+    };
+    util2.inherits(Inflate, zlib.Inflate);
+    function zlibBufferSync(engine, buffer) {
+      if (typeof buffer === "string") {
+        buffer = Buffer.from(buffer);
+      }
+      if (!(buffer instanceof Buffer)) {
+        throw new TypeError("Not a string or buffer");
+      }
+      let flushFlag = engine._finishFlushFlag;
+      if (flushFlag == null) {
+        flushFlag = zlib.Z_FINISH;
+      }
+      return engine._processChunk(buffer, flushFlag);
+    }
+    function inflateSync(buffer, opts) {
+      return zlibBufferSync(new Inflate(opts), buffer);
+    }
+    module.exports = exports = inflateSync;
+    exports.Inflate = Inflate;
+    exports.createInflate = createInflate;
+    exports.inflateSync = inflateSync;
+  }
+});
+
+// node_modules/pngjs/lib/sync-reader.js
+var require_sync_reader = __commonJS({
+  "node_modules/pngjs/lib/sync-reader.js"(exports, module) {
+    "use strict";
+    var SyncReader = module.exports = function(buffer) {
+      this._buffer = buffer;
+      this._reads = [];
+    };
+    SyncReader.prototype.read = function(length, callback) {
+      this._reads.push({
+        length: Math.abs(length),
+        // if length < 0 then at most this length
+        allowLess: length < 0,
+        func: callback
+      });
+    };
+    SyncReader.prototype.process = function() {
+      while (this._reads.length > 0 && this._buffer.length) {
+        let read = this._reads[0];
+        if (this._buffer.length && (this._buffer.length >= read.length || read.allowLess)) {
+          this._reads.shift();
+          let buf = this._buffer;
+          this._buffer = buf.slice(read.length);
+          read.func.call(this, buf.slice(0, read.length));
+        } else {
+          break;
+        }
+      }
+      if (this._reads.length > 0) {
+        throw new Error("There are some read requests waitng on finished stream");
+      }
+      if (this._buffer.length > 0) {
+        throw new Error("unrecognised content at end of stream");
+      }
+    };
+  }
+});
+
+// node_modules/pngjs/lib/filter-parse-sync.js
+var require_filter_parse_sync = __commonJS({
+  "node_modules/pngjs/lib/filter-parse-sync.js"(exports) {
+    "use strict";
+    var SyncReader = require_sync_reader();
+    var Filter2 = require_filter_parse();
+    exports.process = function(inBuffer, bitmapInfo) {
+      let outBuffers = [];
+      let reader = new SyncReader(inBuffer);
+      let filter = new Filter2(bitmapInfo, {
+        read: reader.read.bind(reader),
+        write: function(bufferPart) {
+          outBuffers.push(bufferPart);
+        },
+        complete: function() {
+        }
+      });
+      filter.start();
+      reader.process();
+      return Buffer.concat(outBuffers);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/parser-sync.js
+var require_parser_sync = __commonJS({
+  "node_modules/pngjs/lib/parser-sync.js"(exports, module) {
+    "use strict";
+    var hasSyncZlib = true;
+    var zlib = __require("zlib");
+    var inflateSync = require_sync_inflate();
+    if (!zlib.deflateSync) {
+      hasSyncZlib = false;
+    }
+    var SyncReader = require_sync_reader();
+    var FilterSync = require_filter_parse_sync();
+    var Parser2 = require_parser();
+    var bitmapper = require_bitmapper();
+    var formatNormaliser = require_format_normaliser();
+    module.exports = function(buffer, options) {
+      if (!hasSyncZlib) {
+        throw new Error(
+          "To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0"
+        );
+      }
+      let err;
+      function handleError(_err_) {
+        err = _err_;
+      }
+      let metaData;
+      function handleMetaData(_metaData_) {
+        metaData = _metaData_;
+      }
+      function handleTransColor(transColor) {
+        metaData.transColor = transColor;
+      }
+      function handlePalette(palette) {
+        metaData.palette = palette;
+      }
+      function handleSimpleTransparency() {
+        metaData.alpha = true;
+      }
+      let gamma;
+      function handleGamma(_gamma_) {
+        gamma = _gamma_;
+      }
+      let inflateDataList = [];
+      function handleInflateData(inflatedData2) {
+        inflateDataList.push(inflatedData2);
+      }
+      let reader = new SyncReader(buffer);
+      let parser = new Parser2(options, {
+        read: reader.read.bind(reader),
+        error: handleError,
+        metadata: handleMetaData,
+        gamma: handleGamma,
+        palette: handlePalette,
+        transColor: handleTransColor,
+        inflateData: handleInflateData,
+        simpleTransparency: handleSimpleTransparency
+      });
+      parser.start();
+      reader.process();
+      if (err) {
+        throw err;
+      }
+      let inflateData = Buffer.concat(inflateDataList);
+      inflateDataList.length = 0;
+      let inflatedData;
+      if (metaData.interlace) {
+        inflatedData = zlib.inflateSync(inflateData);
+      } else {
+        let rowSize = (metaData.width * metaData.bpp * metaData.depth + 7 >> 3) + 1;
+        let imageSize2 = rowSize * metaData.height;
+        inflatedData = inflateSync(inflateData, {
+          chunkSize: imageSize2,
+          maxLength: imageSize2
+        });
+      }
+      inflateData = null;
+      if (!inflatedData || !inflatedData.length) {
+        throw new Error("bad png - invalid inflate data response");
+      }
+      let unfilteredData = FilterSync.process(inflatedData, metaData);
+      inflateData = null;
+      let bitmapData = bitmapper.dataToBitMap(unfilteredData, metaData);
+      unfilteredData = null;
+      let normalisedBitmapData = formatNormaliser(
+        bitmapData,
+        metaData,
+        options.skipRescale
+      );
+      metaData.data = normalisedBitmapData;
+      metaData.gamma = gamma || 0;
+      return metaData;
+    };
+  }
+});
+
+// node_modules/pngjs/lib/packer-sync.js
+var require_packer_sync = __commonJS({
+  "node_modules/pngjs/lib/packer-sync.js"(exports, module) {
+    "use strict";
+    var hasSyncZlib = true;
+    var zlib = __require("zlib");
+    if (!zlib.deflateSync) {
+      hasSyncZlib = false;
+    }
+    var constants = require_constants();
+    var Packer = require_packer();
+    module.exports = function(metaData, opt) {
+      if (!hasSyncZlib) {
+        throw new Error(
+          "To use the sync capability of this library in old node versions, please pin pngjs to v2.3.0"
+        );
+      }
+      let options = opt || {};
+      let packer = new Packer(options);
+      let chunks = [];
+      chunks.push(Buffer.from(constants.PNG_SIGNATURE));
+      chunks.push(packer.packIHDR(metaData.width, metaData.height));
+      if (metaData.gamma) {
+        chunks.push(packer.packGAMA(metaData.gamma));
+      }
+      let filteredData = packer.filterData(
+        metaData.data,
+        metaData.width,
+        metaData.height
+      );
+      let compressedData = zlib.deflateSync(
+        filteredData,
+        packer.getDeflateOptions()
+      );
+      filteredData = null;
+      if (!compressedData || !compressedData.length) {
+        throw new Error("bad png - invalid compressed data response");
+      }
+      chunks.push(packer.packIDAT(compressedData));
+      chunks.push(packer.packIEND());
+      return Buffer.concat(chunks);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/png-sync.js
+var require_png_sync = __commonJS({
+  "node_modules/pngjs/lib/png-sync.js"(exports) {
+    "use strict";
+    var parse3 = require_parser_sync();
+    var pack = require_packer_sync();
+    exports.read = function(buffer, options) {
+      return parse3(buffer, options || {});
+    };
+    exports.write = function(png, options) {
+      return pack(png, options);
+    };
+  }
+});
+
+// node_modules/pngjs/lib/png.js
+var require_png = __commonJS({
+  "node_modules/pngjs/lib/png.js"(exports) {
+    "use strict";
+    var util2 = __require("util");
+    var Stream2 = __require("stream");
+    var Parser2 = require_parser_async();
+    var Packer = require_packer_async();
+    var PNGSync = require_png_sync();
+    var PNG2 = exports.PNG = function(options) {
+      Stream2.call(this);
+      options = options || {};
+      this.width = options.width | 0;
+      this.height = options.height | 0;
+      this.data = this.width > 0 && this.height > 0 ? Buffer.alloc(4 * this.width * this.height) : null;
+      if (options.fill && this.data) {
+        this.data.fill(0);
+      }
+      this.gamma = 0;
+      this.readable = this.writable = true;
+      this._parser = new Parser2(options);
+      this._parser.on("error", this.emit.bind(this, "error"));
+      this._parser.on("close", this._handleClose.bind(this));
+      this._parser.on("metadata", this._metadata.bind(this));
+      this._parser.on("gamma", this._gamma.bind(this));
+      this._parser.on(
+        "parsed",
+        function(data) {
+          this.data = data;
+          this.emit("parsed", data);
+        }.bind(this)
+      );
+      this._packer = new Packer(options);
+      this._packer.on("data", this.emit.bind(this, "data"));
+      this._packer.on("end", this.emit.bind(this, "end"));
+      this._parser.on("close", this._handleClose.bind(this));
+      this._packer.on("error", this.emit.bind(this, "error"));
+    };
+    util2.inherits(PNG2, Stream2);
+    PNG2.sync = PNGSync;
+    PNG2.prototype.pack = function() {
+      if (!this.data || !this.data.length) {
+        this.emit("error", "No data provided");
+        return this;
+      }
+      process.nextTick(
+        function() {
+          this._packer.pack(this.data, this.width, this.height, this.gamma);
+        }.bind(this)
+      );
+      return this;
+    };
+    PNG2.prototype.parse = function(data, callback) {
+      if (callback) {
+        let onParsed, onError;
+        onParsed = function(parsedData) {
+          this.removeListener("error", onError);
+          this.data = parsedData;
+          callback(null, this);
+        }.bind(this);
+        onError = function(err) {
+          this.removeListener("parsed", onParsed);
+          callback(err, null);
+        }.bind(this);
+        this.once("parsed", onParsed);
+        this.once("error", onError);
+      }
+      this.end(data);
+      return this;
+    };
+    PNG2.prototype.write = function(data) {
+      this._parser.write(data);
+      return true;
+    };
+    PNG2.prototype.end = function(data) {
+      this._parser.end(data);
+    };
+    PNG2.prototype._metadata = function(metadata) {
+      this.width = metadata.width;
+      this.height = metadata.height;
+      this.emit("metadata", metadata);
+    };
+    PNG2.prototype._gamma = function(gamma) {
+      this.gamma = gamma;
+    };
+    PNG2.prototype._handleClose = function() {
+      if (!this._parser.writable && !this._packer.readable) {
+        this.emit("close");
+      }
+    };
+    PNG2.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
+      srcX |= 0;
+      srcY |= 0;
+      width |= 0;
+      height |= 0;
+      deltaX |= 0;
+      deltaY |= 0;
+      if (srcX > src.width || srcY > src.height || srcX + width > src.width || srcY + height > src.height) {
+        throw new Error("bitblt reading outside image");
+      }
+      if (deltaX > dst.width || deltaY > dst.height || deltaX + width > dst.width || deltaY + height > dst.height) {
+        throw new Error("bitblt writing outside image");
+      }
+      for (let y2 = 0; y2 < height; y2++) {
+        src.data.copy(
+          dst.data,
+          (deltaY + y2) * dst.width + deltaX << 2,
+          (srcY + y2) * src.width + srcX << 2,
+          (srcY + y2) * src.width + srcX + width << 2
+        );
+      }
+    };
+    PNG2.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
+      PNG2.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
+      return this;
+    };
+    PNG2.adjustGamma = function(src) {
+      if (src.gamma) {
+        for (let y2 = 0; y2 < src.height; y2++) {
+          for (let x2 = 0; x2 < src.width; x2++) {
+            let idx = src.width * y2 + x2 << 2;
+            for (let i2 = 0; i2 < 3; i2++) {
+              let sample = src.data[idx + i2] / 255;
+              sample = Math.pow(sample, 1 / 2.2 / src.gamma);
+              src.data[idx + i2] = Math.round(sample * 255);
+            }
+          }
+        }
+        src.gamma = 0;
+      }
+    };
+    PNG2.prototype.adjustGamma = function() {
+      PNG2.adjustGamma(this);
+    };
   }
 });
 
@@ -11661,7 +15906,7 @@ function getDocument(t5 = {}) {
     });
   }).catch(n2._capability.reject).finally(n2._setupCapability.resolve), n2;
 }
-var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os4, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs6, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
+var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os3, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs6, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -36006,7 +40251,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       }
     };
     as = { COLORED: 1, UNCOLORED: 2 };
-    os4 = class TilingPattern {
+    os3 = class TilingPattern {
       static MAX_PATTERN_SIZE = 3e3;
       constructor(e3, t5, n2, r2) {
         this.color = e3[1], this.operatorList = e3[2], this.matrix = e3[3], this.bbox = e3[4], this.xstep = e3[5], this.ystep = e3[6], this.paintType = e3[7], this.tilingType = e3[8], this.needsIsolation = e3[9] ?? true, this.ctx = t5, this.canvasGraphicsFactory = n2, this.baseTransform = r2, this.patternBaseMatrix = this.matrix ? Util.transform(r2, this.matrix) : r2;
@@ -36548,7 +40793,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         i2 || (i2 = makePathFromDrawOPS(n2[0]), this._pathCache.set(e3, i2)), Util.axialAlignedBoundingBox(r2, getCurrentTransform(this.ctx), this.current.minMax);
         let a2 = this.current.tilingPatternDims;
-        if (a2 && t5 !== D.stroke && t5 !== D.closeStroke && this.current.fillColor instanceof os4) {
+        if (a2 && t5 !== D.stroke && t5 !== D.closeStroke && this.current.fillColor instanceof os3) {
           let e4 = Util.intersect(this.current.clipBox, this.current.minMax);
           e4 ? this.current.fillColor.updatePatternDims(e4, a2) : this.current.tilingPatternDims = null;
         }
@@ -36815,7 +41060,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         let n2;
         if (t5[0] === `TilingPattern`) {
           let e4 = this.baseTransform || getCurrentTransform(this.ctx);
-          n2 = new os4(t5, this.ctx, { createCanvasGraphics: (e5, t6) => new CanvasGraphics(e5, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: this.optionalContentConfig, markedContentStack: this.markedContentStack, pixelRatio: this.pixelRatio }, void 0, void 0, this.dependencyTracker ? new ts(this.dependencyTracker, t6, true) : null) }, e4);
+          n2 = new os3(t5, this.ctx, { createCanvasGraphics: (e5, t6) => new CanvasGraphics(e5, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: this.optionalContentConfig, markedContentStack: this.markedContentStack, pixelRatio: this.pixelRatio }, void 0, void 0, this.dependencyTracker ? new ts(this.dependencyTracker, t6, true) : null) }, e4);
         } else n2 = this._getPattern(e3, t5[1], t5[2]);
         return n2;
       }
@@ -36825,7 +41070,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       setFillColorN(e3, ...t5) {
         this.dependencyTracker?.recordSimpleData(`fillColor`, e3);
         let n2 = this.current.fillColor = this.getColorN_Pattern(e3, t5);
-        this.current.patternFill = true, this.current.tilingPatternDims = n2 instanceof os4 ? [0, 0, 0, 0] : null;
+        this.current.patternFill = true, this.current.tilingPatternDims = n2 instanceof os3 ? [0, 0, 0, 0] : null;
       }
       #x(e3) {
         return this.current.transferMapsFallback?.applyToColor(e3) ?? e3;
@@ -55724,8 +59969,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path9, errorMaps, issueData } = params;
-  const fullPath = [...path9, ...issueData.path || []];
+  const { data, path: path10, errorMaps, issueData } = params;
+  const fullPath = [...path10, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -55841,11 +60086,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path9, key) {
+  constructor(parent, value, path10, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path9;
+    this._path = path10;
     this._key = key;
   }
   get path() {
@@ -59482,10 +63727,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path9) {
-  if (!path9)
+function getElementAtPath(obj, path10) {
+  if (!path10)
     return obj;
-  return path9.reduce((acc, key) => acc?.[key], obj);
+  return path10.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -59805,11 +64050,11 @@ function aborted(x2, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path9, issues) {
+function prefixIssues(path10, issues) {
   return issues.map((iss) => {
     var _a2;
     (_a2 = iss).path ?? (_a2.path = []);
-    iss.path.unshift(path9);
+    iss.path.unshift(path10);
     return iss;
   });
 }
@@ -63220,11 +67465,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path9) {
-  if (path9.length === 0) {
+function getDotPath(path10) {
+  if (path10.length === 0) {
     return "object root";
   }
-  return path9.reduce((acc, seg, index) => {
+  return path10.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -69482,7 +73727,7 @@ var StdioServerTransport = class {
 
 // src/index.ts
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path8 from "node:path";
+import path9 from "node:path";
 
 // src/config.ts
 import fs from "node:fs";
@@ -69703,9 +73948,9 @@ var MeliApiError = class extends Error {
   details;
 };
 var sleep = (ms2) => new Promise((r2) => setTimeout(r2, ms2));
-async function request(method, path9, opts = {}, retried = false) {
+async function request(method, path10, opts = {}, retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path9);
+  const url = new URL(BASE_URL + path10);
   for (const [key, value] of Object.entries(opts.params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -69741,7 +73986,7 @@ async function request(method, path9, opts = {}, retried = false) {
   }
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return request(method, path9, opts, true);
+    return request(method, path10, opts, true);
   }
   if (!res.ok) {
     let message = res.statusText;
@@ -69757,14 +74002,14 @@ async function request(method, path9, opts = {}, retried = false) {
   if (res.status === 204) return void 0;
   return await res.json();
 }
-var meliGet = (path9, params) => request("GET", path9, { params });
-var meliPost = (path9, body, params) => request("POST", path9, { body, params });
-var meliPut = (path9, body, params) => request("PUT", path9, { body, params });
-var meliDelete = (path9, params) => request("DELETE", path9, { params });
-var meliPostForm = (path9, formData, params) => request("POST", path9, { formData, params });
-async function meliGetRaw(path9, params, accept = "application/octet-stream", retried = false) {
+var meliGet = (path10, params) => request("GET", path10, { params });
+var meliPost = (path10, body, params) => request("POST", path10, { body, params });
+var meliPut = (path10, body, params) => request("PUT", path10, { body, params });
+var meliDelete = (path10, params) => request("DELETE", path10, { params });
+var meliPostForm = (path10, formData, params) => request("POST", path10, { formData, params });
+async function meliGetRaw(path10, params, accept = "application/octet-stream", retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path9);
+  const url = new URL(BASE_URL + path10);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -69776,7 +74021,7 @@ async function meliGetRaw(path9, params, accept = "application/octet-stream", re
   });
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return meliGetRaw(path9, params, accept, true);
+    return meliGetRaw(path10, params, accept, true);
   }
   const contentType = res.headers.get("content-type") ?? "";
   if (!res.ok || contentType.includes("application/json")) {
@@ -69849,7 +74094,10 @@ var ALL_TOOLS = [
   "perguntar_gemini",
   "pesquisar_dados_produto",
   "avaliar_produtos_candidatos",
-  "ler_skill"
+  "ler_skill",
+  "dados_fornecedor",
+  "script_upseller",
+  "preparar_lote"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -70131,6 +74379,8 @@ ${automatic ? "<li>Pronto: esta p\xE1gina recebe a autoriza\xE7\xE3o sozinha.</l
 import fs4 from "node:fs";
 import os2 from "node:os";
 import path4 from "node:path";
+var import_jpeg_js = __toESM(require_jpeg_js(), 1);
+var import_pngjs = __toESM(require_png(), 1);
 var IMAGE_EXT = /* @__PURE__ */ new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
 var SKIP_DIRS = /* @__PURE__ */ new Set(["appdata", "node_modules", "windows", "program files", "program files (x86)"]);
 var MIME = {
@@ -70258,6 +74508,76 @@ async function uploadFile(file2) {
 }
 var URL_RE2 = /^https?:\/\//i;
 var PICTURE_ID_RE = /^\d+-MLB\d+_\d+$/i;
+function imageSize(file2) {
+  try {
+    const fd = fs4.openSync(file2, "r");
+    const b2 = Buffer.alloc(65536);
+    const n2 = fs4.readSync(fd, b2, 0, b2.length, 0);
+    fs4.closeSync(fd);
+    if (n2 > 24 && b2.readUInt32BE(0) === 2303741511) return { w: b2.readUInt32BE(16), h: b2.readUInt32BE(20) };
+    if (n2 > 10 && b2.toString("ascii", 0, 3) === "GIF") return { w: b2.readUInt16LE(6), h: b2.readUInt16LE(8) };
+    if (n2 > 30 && b2.toString("ascii", 0, 4) === "RIFF" && b2.toString("ascii", 8, 12) === "WEBP") {
+      const t5 = b2.toString("ascii", 12, 16);
+      if (t5 === "VP8 ") return { w: b2.readUInt16LE(26) & 16383, h: b2.readUInt16LE(28) & 16383 };
+      if (t5 === "VP8L") {
+        const v2 = b2.readUInt32LE(21);
+        return { w: (v2 & 16383) + 1, h: (v2 >> 14 & 16383) + 1 };
+      }
+      if (t5 === "VP8X") return { w: 1 + b2.readUIntLE(24, 3), h: 1 + b2.readUIntLE(27, 3) };
+    }
+    if (b2[0] === 255 && b2[1] === 216) {
+      let i2 = 2;
+      while (i2 + 9 < n2) {
+        if (b2[i2] !== 255) {
+          i2++;
+          continue;
+        }
+        const m2 = b2[i2 + 1];
+        if (m2 >= 192 && m2 <= 207 && m2 !== 196 && m2 !== 200 && m2 !== 204) return { h: b2.readUInt16BE(i2 + 5), w: b2.readUInt16BE(i2 + 7) };
+        i2 += 2 + b2.readUInt16BE(i2 + 2);
+      }
+    }
+  } catch {
+  }
+  return null;
+}
+function areaUtil(file2) {
+  try {
+    const buf = fs4.readFileSync(file2);
+    let img = null;
+    if (buf[0] === 255 && buf[1] === 216) img = import_jpeg_js.default.decode(buf, { useTArray: true, maxMemoryUsageInMB: 512 });
+    else if (buf[0] === 137 && buf[1] === 80) img = import_pngjs.PNG.sync.read(buf);
+    if (!img) return null;
+    const { width: W2, height: H2, data } = img;
+    const claro = (x2, y2) => {
+      const i2 = (y2 * W2 + x2) * 4;
+      return (data[i2 + 3] ?? 255) < 20 || data[i2] > 240 && data[i2 + 1] > 240 && data[i2 + 2] > 240;
+    };
+    let x0 = W2, x1 = -1, y0 = H2, y1 = -1;
+    const passo = Math.max(1, Math.floor(Math.min(W2, H2) / 400));
+    for (let y2 = 0; y2 < H2; y2 += passo) for (let x2 = 0; x2 < W2; x2 += passo) {
+      if (claro(x2, y2)) continue;
+      if (x2 < x0) x0 = x2;
+      if (x2 > x1) x1 = x2;
+      if (y2 < y0) y0 = y2;
+      if (y2 > y1) y1 = y2;
+    }
+    if (x1 < 0) return { w: 0, h: 0 };
+    return { w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  } catch {
+    return null;
+  }
+}
+function fotoPequena(file2) {
+  const s2 = imageSize(file2);
+  if (!s2) return null;
+  const ok2 = (w2, h2) => Math.max(w2, h2) >= 500 && Math.min(w2, h2) >= 250;
+  if (!ok2(s2.w, s2.h)) return `${path4.basename(file2)} (${s2.w}x${s2.h} px)`;
+  const u2 = areaUtil(file2);
+  if (u2 && !ok2(u2.w, u2.h)) return `${path4.basename(file2)} (produto ocupa s\xF3 ${u2.w}x${u2.h} px sem a margem branca)`;
+  return null;
+}
+var fotosDescartadas = [];
 async function resolvePictureRefs(refs, folder) {
   const out = [];
   const files = [];
@@ -70284,6 +74604,16 @@ async function resolvePictureRefs(refs, folder) {
     if (!file2 && root) file2 = findFile(root, path4.basename(ref));
     if (!file2) throw new Error(`Foto "${ref}" n\xE3o encontrada${root ? ` em ${root}` : ""}.`);
     order.push({ file: file2 });
+  }
+  fotosDescartadas = [];
+  for (let k2 = order.length - 1; k2 >= 0; k2--) {
+    const item = order[k2];
+    if (typeof item === "string") continue;
+    const p = fotoPequena(item.file);
+    if (p) {
+      fotosDescartadas.unshift(p);
+      order.splice(k2, 1);
+    }
   }
   for (const item of order) if (typeof item !== "string") files.push(item.file);
   const ids = await Promise.all(files.map(uploadFile));
@@ -70315,272 +74645,146 @@ function findImagesByName(query, max = 10) {
   return found.sort((a2, b2) => path4.basename(a2).localeCompare(path4.basename(b2), "pt-BR", { numeric: true })).slice(0, max);
 }
 
-// src/ficha.ts
-import fs5 from "node:fs";
-import os3 from "node:os";
-import path5 from "node:path";
-var fichaInput = {
-  sku: external_exports.string().regex(/^\d+$/, "SKU s\xF3 com n\xFAmeros").describe("SKU do UpSeller (s\xF3 n\xFAmeros)"),
-  titulo: external_exports.string().max(120).optional().describe("T\xEDtulo de venda (o mesmo do UpSeller)"),
-  nome_produto: external_exports.string().optional().describe("Nome usado no Buscador de Fotos (acha as fotos pelo nome)"),
-  descricao: external_exports.string().optional().describe("Descri\xE7\xE3o em texto puro"),
-  marca: external_exports.string().optional(),
-  modelo: external_exports.string().optional(),
-  gtin: external_exports.string().regex(/^(\d{8}|\d{12}|\d{13}|\d{14})$/, "EAN com 8, 12, 13 ou 14 d\xEDgitos").optional(),
-  gtin_fonte: external_exports.string().optional().describe("Onde o EAN foi achado"),
-  peso_g: external_exports.number().positive().optional().describe("Peso embalado, gramas"),
-  comprimento_cm: external_exports.number().positive().optional(),
-  largura_cm: external_exports.number().positive().optional(),
-  altura_cm: external_exports.number().positive().optional(),
-  custo: external_exports.number().positive().optional().describe("Custo do an\xFAncio inteiro (kit: unit\xE1rio \xD7 quantidade)"),
-  quantidade_kit: external_exports.number().int().min(1).optional().describe("Unidades no kit/caixa (1 = avulso)"),
-  fornecedor: external_exports.string().optional(),
-  codigo_fornecedor: external_exports.string().optional(),
-  ncm: external_exports.string().optional(),
-  cest: external_exports.string().optional(),
-  fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
-  pasta_fotos: external_exports.string().optional().describe("Subpasta de Fotos d produtos"),
-  caracteristicas: external_exports.record(external_exports.string()).optional().describe("Outros dados confirmados, ex.: {Material:'A\xE7o carbono', Cor:'Preto', Comprimento:'30 cm'}"),
-  estimados: external_exports.array(external_exports.string()).optional().describe("Campos que vieram de estimativa ou produto parecido")
-};
-var fichaSchema = external_exports.object(fichaInput);
-function dir() {
-  const d2 = path5.join(os3.homedir(), ".mcp-mercadolivre", "fichas");
-  fs5.mkdirSync(d2, { recursive: true });
-  return d2;
-}
-function loadFicha(sku) {
-  try {
-    return JSON.parse(fs5.readFileSync(path5.join(dir(), `${sku.trim()}.json`), "utf8"));
-  } catch {
-    return null;
-  }
-}
-function saveFicha(data) {
-  const current = loadFicha(data.sku) ?? { sku: data.sku };
-  const clean = Object.fromEntries(Object.entries(data).filter(([, v2]) => v2 !== void 0));
-  const merged = {
-    ...current,
-    ...clean,
-    caracteristicas: { ...current.caracteristicas ?? {}, ...data.caracteristicas ?? {} },
-    atualizado: (/* @__PURE__ */ new Date()).toISOString()
+// src/upseller.ts
+var fmt = (n2) => String(Math.ceil(n2));
+function scriptUpseller(f2, categoria, link, salvar) {
+  const dados = {
+    texto: {
+      SKU: [f2.sku],
+      "Nome do Produto": [f2.titulo ?? ""],
+      "Custo de Compra": [String(f2.custo).replace(".", ",")],
+      "Descri\xE7\xE3o": [f2.descricao ?? ""],
+      "Link do Fornecedor": [link ?? ""],
+      Marca: [f2.marca ?? ""],
+      "Peso do Pacote": [fmt(f2.peso_g ?? 0)],
+      "Tamanho da Embalagem": [fmt(f2.comprimento_cm ?? 0), fmt(f2.largura_cm ?? 0), fmt(f2.altura_cm ?? 0)]
+    },
+    gtin: f2.gtin ?? "",
+    categoria,
+    ncm: f2.ncm ?? "",
+    cest: f2.cest ?? "",
+    salvar
   };
-  fs5.writeFileSync(path5.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
-  return merged;
-}
-function listFichas(limit = 10) {
-  return fs5.readdirSync(dir()).filter((f2) => f2.endsWith(".json")).map((f2) => {
-    const full = path5.join(dir(), f2);
-    try {
-      const j2 = JSON.parse(fs5.readFileSync(full, "utf8"));
-      return { sku: j2.sku, titulo: j2.titulo, atualizado: j2.atualizado };
-    } catch {
-      return { sku: f2.replace(/\.json$/, "") };
-    }
-  }).sort((a2, b2) => String(b2.atualizado ?? "").localeCompare(String(a2.atualizado ?? ""))).slice(0, limit);
-}
-function fichaPackage(f2) {
-  if (!f2.peso_g || !f2.comprimento_cm || !f2.largura_cm || !f2.altura_cm) return void 0;
-  return {
-    height_cm: f2.altura_cm,
-    width_cm: f2.largura_cm,
-    length_cm: f2.comprimento_cm,
-    weight_g: f2.peso_g
-  };
-}
-function fichaAttributes(f2) {
-  const out = [];
-  if (f2.marca) out.push({ id: "BRAND", value_name: f2.marca });
-  if (f2.modelo) out.push({ id: "MODEL", value_name: f2.modelo });
-  if (f2.gtin) out.push({ id: "GTIN", value_name: f2.gtin });
-  if (f2.quantidade_kit && f2.quantidade_kit > 1) {
-    out.push({ id: "UNITS_PER_PACK", value_name: String(f2.quantidade_kit) });
-  }
-  return out;
+  return `Rode isto UMA vez com javascript_tool na aba do formul\xE1rio do UpSeller (product-add) e leia s\xF3 a linha de resultado:
+
+const D=${JSON.stringify(dados)};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+for(let t=0;t<20&&!document.querySelector('.ant-form-item');t++)await sleep(500);
+const fi=l=>[...document.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));
+const setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change'].forEach(k=>el.dispatchEvent(new Event(k,{bubbles:true})));};
+const enter=el=>['keydown','keypress','keyup'].forEach(t=>el.dispatchEvent(new KeyboardEvent(t,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})));
+const R=[],AV=[];
+for(const [l,vs] of Object.entries(D.texto)){const f=fi(l);if(!f){R.push('sem campo '+l);continue;}[...f.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')].forEach((e,i)=>{if(vs[i])setv(e,vs[i]);});}
+{const b=fi('C\xF3digo de Barras')?.querySelector('input');if(b){b.focus();setv(b,D.gtin);await sleep(300);enter(b);await sleep(400);}if(!(fi('C\xF3digo de Barras')?.innerText||'').includes(D.gtin))R.push('c\xF3digo de barras N\xC3O entrou');}
+{const box=fi('Categorias')?.querySelector('.inp_box');if(box){box.click();await sleep(800);const si=[...document.querySelectorAll('input')].find(i=>i.offsetParent&&/Procurar/i.test(i.placeholder||''));if(si){setv(si,D.categoria);await sleep(1000);const pop=si.closest('[class*=pop],[class*=dropdown]')||document.body;const o=[...pop.querySelectorAll('*')].filter(e=>e.offsetParent&&(e.innerText||'').trim()===D.categoria).pop();if(o){o.click();await sleep(600);}}document.body.click();}if(!(fi('Categorias')?.innerText||'').includes(D.categoria))R.push('categoria '+D.categoria+' N\xC3O existe no UpSeller: escolha outra (\xC1gua Fria, Ferramentas, Utilidades...)');}
+for(const [l,v] of [['NCM',D.ncm],['CEST',D.cest]]){const i=fi(l)?.querySelector('input');if(!i){R.push('sem campo '+l);continue;}i.focus();setv(i,v);await sleep(1200);const o=[...document.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')].find(x=>x.innerText.replace(/\\D/g,'').startsWith(v));if(o)o.click();else AV.push(l+' digitado sem escolher da lista');await sleep(300);i.blur();}
+let fim='preenchido (n\xE3o salvo)';
+if(D.salvar&&!R.length){const btn=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Salvar');btn.click();fim='sem resposta do UpSeller';for(let t=0;t<16;t++){await sleep(500);const m=[...document.querySelectorAll('.ant-message-notice,.ant-message,.ant-notification-notice,.ant-form-item-explain-error')].map(x=>x.innerText.trim()).filter(Boolean).join(' / ');if(/sucesso/i.test(m)||/product-list/.test(location.href)){fim='SALVO com sucesso';break;}if(m){fim='ERRO: '+m.slice(0,160)+(/sku/i.test(m)?' (SKU duplicado: some 1 e rode de novo)':'');break;}}}
+(R.length?'PROBLEMAS: '+R.join('; ')+' | ':'')+(AV.length?'aviso: '+AV.join('; ')+' | ':'')+fim`;
 }
 
-// src/pricing.ts
-var NF = Number(process.env.ML_NF_PERCENT ?? 6) / 100;
-var FLEX_COST = Number(process.env.ML_FLEX_COST ?? 3);
-var FREE_SHIPPING_MIN = Number(process.env.ML_FREE_SHIPPING_MIN ?? 79);
-var userIdCache;
-async function userId() {
-  userIdCache ??= (await meliGet("/users/me")).id;
-  return userIdCache;
-}
-var logisticCache;
-async function sellerLogisticType() {
-  if (process.env.ML_LOGISTIC_TYPE) return process.env.ML_LOGISTIC_TYPE;
-  if (logisticCache) return logisticCache;
-  try {
-    const uid = await userId();
-    const s2 = await meliGet(`/users/${uid}/items/search`, {
-      status: "active",
-      limit: 20
-    });
-    const ids = (s2.results ?? []).slice(0, 20);
-    if (ids.length) {
-      const items = await meliGet(
-        `/items?ids=${ids.join(",")}&attributes=shipping`
-      );
-      const count = /* @__PURE__ */ new Map();
-      for (const it2 of items) {
-        const t5 = it2.body?.shipping?.logistic_type;
-        if (t5 && t5 !== "fulfillment") count.set(t5, (count.get(t5) ?? 0) + 1);
-      }
-      logisticCache = [...count.entries()].sort((a2, b2) => b2[1] - a2[1])[0]?.[0];
-    }
-  } catch {
-  }
-  logisticCache ??= "drop_off";
-  return logisticCache;
-}
-var feeCache = /* @__PURE__ */ new Map();
-async function fee(price, categoryId, listingType, logistic, weightG) {
-  const key = [price, categoryId, listingType, logistic, weightG].join("|");
-  const hit = feeCache.get(key);
-  if (hit) return hit;
-  const data = await meliGet(`/sites/${config2.siteId}/listing_prices`, {
-    price,
-    category_id: categoryId,
-    listing_type_id: listingType,
-    currency_id: "BRL",
-    logistic_type: logistic,
-    shipping_modes: "me2",
-    billable_weight: weightG ? Math.ceil(weightG) : void 0
-  });
-  const list = Array.isArray(data) ? data : [data];
-  const o2 = list.find((x2) => x2?.listing_type_id === listingType) ?? list[0] ?? {};
-  const d2 = o2.sale_fee_details ?? {};
-  const total = Number(o2.sale_fee_amount ?? d2.gross_amount ?? 0);
-  const percent = Number(d2.percentage_fee ?? d2.meli_percentage_fee ?? 0);
-  const fixed = Number(d2.fixed_fee ?? Math.max(0, total - percent / 100 * price));
-  const info2 = { total, percent, fixed };
-  feeCache.set(key, info2);
-  return info2;
-}
-var shipCache = /* @__PURE__ */ new Map();
-async function sellerShipping(price, pkg, listingType, logistic, categoryId) {
-  const key = [price, pkg.height_cm, pkg.width_cm, pkg.length_cm, pkg.weight_g, listingType, logistic].join("|");
-  if (shipCache.has(key)) return shipCache.get(key);
-  const uid = await userId();
-  const dims = `${Math.ceil(pkg.height_cm)}x${Math.ceil(pkg.width_cm)}x${Math.ceil(pkg.length_cm)},${Math.ceil(pkg.weight_g)}`;
-  const data = await meliGet(`/users/${uid}/shipping_options/free`, {
-    dimensions: dims,
-    verbose: "true",
-    item_price: price,
-    listing_type_id: listingType,
-    mode: "me2",
-    condition: "new",
-    logistic_type: logistic,
-    free_shipping: price >= FREE_SHIPPING_MIN ? "true" : "false",
-    category_id: categoryId
-  }).catch(() => ({}));
-  const cov = data.coverage?.all_country ?? {};
-  const raw = cov.list_cost ?? cov.cost ?? data.cost;
-  const value = raw === void 0 || raw === null || Number.isNaN(Number(raw)) ? null : Number(raw);
-  shipCache.set(key, value);
-  return value;
-}
-var round2 = (n2) => Math.round(n2 * 100) / 100;
-async function breakdown(price, custo, categoryId, listingType, logistic, pkg, flex, freteManual) {
-  const f2 = await fee(price, categoryId, listingType, logistic, pkg?.weight_g);
-  let frete = 0;
-  let fonte = "sem embalagem: n\xE3o calculado";
-  if (freteManual !== void 0) {
-    frete = freteManual;
-    fonte = "informado (tela do ML)";
-  } else if (pkg) {
-    const api = await sellerShipping(price, pkg, listingType, logistic, categoryId);
-    if (api !== null && (api > 0 || price >= FREE_SHIPPING_MIN)) {
-      frete = api;
-      fonte = "API do ML";
-    } else if (price < FREE_SHIPPING_MIN) {
-      frete = price < 19 ? 5.65 : price < 49 ? 6.55 : 7.75;
-      fonte = "API n\xE3o informou: piso da tabela de 2026, CONFERIR na tela";
-    } else {
-      fonte = "API n\xE3o informou: CONFERIR na tela";
+// src/fornecedor.ts
+import fs5 from "node:fs";
+import path5 from "node:path";
+var BASE = "https://www.casamimosa.com.br/api/catalog_system/pub/products/search";
+async function buscar(termo, fq) {
+  const url = fq ? `${BASE}?fq=${encodeURIComponent(fq)}&_from=0&_to=5` : `${BASE}/${encodeURIComponent(termo)}?_from=0&_to=5`;
+  let res = null;
+  for (let t5 = 0; t5 < 3 && !res; t5++) {
+    try {
+      res = await fetch(url, {
+        headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (JadyponHidro MCP)" },
+        signal: AbortSignal.timeout(2e4)
+      });
+    } catch {
+      await new Promise((r2) => setTimeout(r2, 1500 * (t5 + 1)));
     }
   }
-  const recebe = price - f2.total - frete;
-  const nf = price * NF;
-  const flexCost = flex ? FLEX_COST : 0;
+  if (!res) throw new Error("Site da Casa Mimosa n\xE3o respondeu (3 tentativas). Tente de novo em 1 minuto.");
+  if (!res.ok && res.status !== 206) return [];
+  const data = await res.json().catch(() => []);
+  return Array.isArray(data) ? data : [];
+}
+function compacto(p) {
+  const item = (p.items ?? [])[0] ?? {};
+  const oferta = item.sellers?.[0]?.commertialOffer ?? {};
+  const preco = Math.max(Number(oferta.Price) || 0, Number(oferta.ListPrice) || 0);
+  const specs = {};
+  for (const nome of p.allSpecifications ?? []) {
+    const v2 = p[nome];
+    const t5 = Array.isArray(v2) ? v2.join(", ") : String(v2 ?? "");
+    if (t5 && t5.length < 120 && !/manual|bot(õ|o)es/i.test(nome)) specs[nome] = t5;
+    if (Object.keys(specs).length >= 15) break;
+  }
+  const fotos = (item.images ?? []).map((i2) => (i2.imageUrl ?? "").split("?")[0]).filter(Boolean);
+  const descricao = String(p.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
   return {
-    preco: round2(price),
-    tarifa_percent: f2.percent,
-    tarifa_total: round2(f2.total),
-    taxa_fixa: round2(f2.fixed),
-    frete_vendedor: round2(frete),
-    frete_fonte: fonte,
-    voce_recebe: round2(recebe),
-    nf: round2(nf),
-    flex: flexCost,
-    custo: round2(custo),
-    lucro: round2(recebe - custo - nf - flexCost)
+    nome: p.productName,
+    marca: p.brand,
+    referencia: p.productReference ?? item.referenceId?.[0]?.Value,
+    ean: item.ean || void 0,
+    custo_site: preco || void 0,
+    disponivel: (oferta.AvailableQuantity ?? 0) > 0,
+    unidades: item.unitMultiplier && item.unitMultiplier !== 1 ? item.unitMultiplier : void 0,
+    fotos,
+    especificacoes: Object.keys(specs).length ? specs : void 0,
+    descricao: descricao ? descricao.slice(0, 600) : void 0,
+    link: p.link
   };
 }
-function targetProfit(price, custo, l2) {
-  if (l2.reais !== void 0) return l2.reais;
-  if (l2.percent_custo !== void 0) return custo * l2.percent_custo / 100;
-  if (l2.percent_venda !== void 0) return price * l2.percent_venda / 100;
-  return price >= 60 ? price * 0.1 : 5;
-}
-async function calcularPreco(input) {
-  const listingType = input.listing_type_id ?? "gold_special";
-  const flex = input.flex ?? true;
-  const lucro = input.lucro ?? {};
-  const logistic = await sellerLogisticType();
-  const calc = (p) => breakdown(p, input.custo, input.category_id, listingType, logistic, input.embalagem, flex, input.frete_vendedor);
-  let price;
-  if (input.preco !== void 0) {
-    price = input.preco;
-  } else {
-    price = (input.custo + 5 + (flex ? FLEX_COST : 0)) / (1 - 0.14 - NF);
-    for (let i2 = 0; i2 < 8; i2++) {
-      const b2 = await calc(price);
-      const want = targetProfit(price, input.custo, lucro);
-      const diff = want - b2.lucro;
-      if (Math.abs(diff) < 0.01) break;
-      const step = diff / Math.max(0.5, 1 - b2.tarifa_percent / 100 - NF);
-      let next = price + step;
-      if (price < FREE_SHIPPING_MIN && next >= FREE_SHIPPING_MIN && input.embalagem) {
-        next = Math.max(next, FREE_SHIPPING_MIN);
-      }
-      price = next;
-    }
-    price = Math.ceil(price * 100) / 100;
-  }
-  const final = await calc(price);
-  const tiers = input.atacado ?? [
-    { min_quantity: 3, discount_percent: 5 },
-    { min_quantity: 6, discount_percent: 8 }
-  ];
-  const floor = Math.max(1, final.lucro / 2);
-  const atacado = [];
-  const removidas = [];
-  let lastDiscount = 0;
-  for (const t5 of [...tiers].sort((a2, b2) => a2.min_quantity - b2.min_quantity)) {
-    let d2 = t5.discount_percent;
-    let b2 = await calc(Math.floor(price * (1 - d2 / 100) * 100) / 100);
-    while (b2.lucro < floor && d2 - 1 > lastDiscount) {
-      d2 -= 1;
-      b2 = await calc(Math.floor(price * (1 - d2 / 100) * 100) / 100);
-    }
-    if (b2.lucro < floor || d2 <= lastDiscount) {
-      removidas.push(`${t5.min_quantity}+ (lucro ficaria R$ ${b2.lucro.toFixed(2)})`);
-      continue;
-    }
-    lastDiscount = d2;
-    atacado.push({ min_quantity: t5.min_quantity, discount_percent: d2, preco: b2.preco, lucro_unidade: b2.lucro });
+async function dadosMimosa(busca, max = 3) {
+  const q2 = busca.trim();
+  let lista = [];
+  if (/^\d{3,}$/.test(q2)) lista = await buscar("", `alternateIds_RefId:${q2}`);
+  if (!lista.length) lista = await buscar(q2);
+  if (!lista.length) {
+    const curto = q2.split(/\s+/).slice(0, 4).join(" ");
+    if (curto !== q2) lista = await buscar(curto);
   }
   return {
-    ...final,
-    tipo: listingType === "gold_pro" ? "Premium" : "Cl\xE1ssico",
-    logistica: logistic,
-    atacado,
-    atacado_removido: removidas.length ? removidas : void 0,
-    obs: input.embalagem || input.frete_vendedor !== void 0 ? void 0 : "Sem embalagem: custo de envio n\xE3o calculado"
+    fonte: "Casa Mimosa (site, API p\xFAblica)",
+    produtos: lista.slice(0, max).map(compacto),
+    regra: "Custo = custo_site (j\xE1 \xE9 o maior pre\xE7o). Fotos: passe TODAS em urls_imagem do Buscador de Fotos, na ordem, como refer\xEAncia; a 1\xAA \xE9 a principal. EAN daqui \xE9 do fornecedor: vale sem segunda fonte."
   };
+}
+async function salvarFotosFornecedor(urls, pasta, nome) {
+  const root = findPhotosDir();
+  const dir2 = path5.isAbsolute(pasta) ? pasta : root ? path5.join(root, pasta) : null;
+  if (!dir2) throw new Error("Pasta Fotos d produtos n\xE3o encontrada.");
+  fs5.mkdirSync(dir2, { recursive: true });
+  const salvas = [];
+  const problemas = [];
+  let i2 = 0;
+  for (const url of urls.slice(0, 8)) {
+    i2++;
+    try {
+      let res = null;
+      for (let t5 = 0; t5 < 3 && !res; t5++) {
+        try {
+          res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
+        } catch {
+          await new Promise((r2) => setTimeout(r2, 1500));
+        }
+      }
+      if (!res || !res.ok) {
+        problemas.push(`foto ${i2}: n\xE3o baixou`);
+        continue;
+      }
+      const ext = /png/i.test(res.headers.get("content-type") ?? "") ? ".png" : ".jpg";
+      const arq = path5.join(dir2, `${nome} fornecedor ${i2}${ext}`);
+      fs5.writeFileSync(arq, Buffer.from(await res.arrayBuffer()));
+      const p = fotoPequena(arq);
+      if (p) {
+        fs5.unlinkSync(arq);
+        problemas.push(`foto ${i2}: pequena demais ${p}`);
+        continue;
+      }
+      salvas.push(path5.basename(arq));
+    } catch (e3) {
+      problemas.push(`foto ${i2}: ${e3.message.slice(0, 60)}`);
+    }
+  }
+  return { pasta: dir2, salvas, ...problemas.length ? { problemas } : {} };
 }
 
 // src/gemini.ts
@@ -70594,7 +74798,7 @@ function models() {
   if (env && !env.startsWith("${")) return env.split(",").map((m2) => m2.trim()).filter(Boolean);
   return ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"];
 }
-var SEM_API = "A API do Gemini n\xE3o pesquisa no Google no plano gr\xE1tis. N\xC3O tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, c\xF3digo e TODOS os dados que faltam (pe\xE7a o site de cada dado), leia s\xF3 a \xFAltima resposta e feche a aba. Se este chat n\xE3o tem Chrome: WebSearch/WebFetch; se n\xE3o achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
+var SEM_API = "O Gemini respondeu sem pesquisar no Google (ou a chave n\xE3o est\xE1 configurada). N\xC3O tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, c\xF3digo e TODOS os dados que faltam (pe\xE7a o site de cada dado), leia s\xF3 a \xFAltima resposta e feche a aba. Se este chat n\xE3o tem Chrome: WebSearch/WebFetch; se n\xE3o achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
 async function call(model, prompt, search) {
   const body = {
     contents: typeof prompt === "string" ? [{ role: "user", parts: [{ text: prompt }] }] : prompt,
@@ -70629,7 +74833,7 @@ async function perguntarGemini(pergunta) {
   if (!apiKey()) {
     throw new Error(SEM_API);
   }
-  const prompt = "Responda em portugu\xEAs do Brasil, curto e direto, s\xF3 com dados que voc\xEA achou na pesquisa. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto parecido (mesma marca/linha) usou e o que muda. Nunca invente c\xF3digo de barras (EAN/GTIN).\n\n" + pergunta;
+  const prompt = 'Responda em portugu\xEAs do Brasil, curto e direto, s\xF3 com dados que voc\xEA achou na pesquisa. Para cada dado diga o site de onde veio. Peso, medidas, NCM e CEST: se o modelo exato n\xE3o publicar, use o de produto MUITO parecido (mesma marca e linha) e diga qual. EAN/GTIN: S\xD3 do modelo exato pedido (mesma marca, modelo, cor e medida); nunca de outro modelo, nunca inventado; se n\xE3o achar, diga "EAN: n\xE3o achado" e continue os outros dados.\n\n' + pergunta;
   const errors = [];
   const dead = /* @__PURE__ */ new Set();
   for (const search of [true]) {
@@ -70656,6 +74860,32 @@ async function perguntarGemini(pergunta) {
 }
 function temChaveGemini() {
   return Boolean(apiKey());
+}
+async function formatarJson(texto, formato, modeloPreferido) {
+  const lista = modeloPreferido ? [modeloPreferido, ...models().filter((m2) => m2 !== modeloPreferido)] : models();
+  const prompt = "Converta os dados abaixo para JSON, sem inventar nada (o que n\xE3o estiver no texto fica null).\n" + formato + "\n\nDADOS:\n" + texto;
+  for (const m2 of lista) {
+    try {
+      const r2 = await call(m2, prompt, false);
+      if (r2.resposta) return r2.resposta;
+    } catch (err) {
+      if (err.status === 404) continue;
+    }
+  }
+  return "";
+}
+async function gerarSemPesquisa(prompt) {
+  if (!apiKey()) throw new Error(SEM_API);
+  for (const m2 of models()) {
+    try {
+      const r2 = await call(m2, prompt, false);
+      if (r2.resposta) return r2.resposta;
+    } catch (err) {
+      const st2 = err.status;
+      if (st2 === 401 || st2 === 403) throw err;
+    }
+  }
+  throw new Error("Gemini n\xE3o respondeu");
 }
 async function conversarGemini(turnos, modeloPreferido) {
   if (!apiKey()) throw new Error(SEM_API);
@@ -70688,7 +74918,7 @@ async function conversarGemini(turnos, modeloPreferido) {
 var UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 var PULAR = /(youtube|youtu\.be|facebook|instagram|pinterest|tiktok|twitter|x\.com|reclameaqui|wikipedia|linkedin|olx\.com|shopee|aliexpress|amazon\.com\/s)/i;
 var PARADA = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "com", "para", "em", "e", "a", "o", "x", "un", "p\xE7", "pc", "kit", "cx", "caixa"]);
-async function buscar(url, init = {}, ms2 = 9e3, maxBytes = 9e5) {
+async function buscar2(url, init = {}, ms2 = 9e3, maxBytes = 9e5) {
   const ctl = new AbortController();
   const t5 = setTimeout(() => ctl.abort(), ms2);
   try {
@@ -70768,7 +74998,7 @@ function semAcento(t5) {
 async function links(q2, notas) {
   const qq = semAcento(q2);
   try {
-    const html = await buscar("https://html.duckduckgo.com/html/", {
+    const html = await buscar2("https://html.duckduckgo.com/html/", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: `q=${encodeURIComponent(qq)}&kl=br-pt`
@@ -70780,7 +75010,7 @@ async function links(q2, notas) {
     notas.push(`ddg: ${e3.message}`);
   }
   try {
-    const html = await buscar(`https://www.bing.com/search?q=${encodeURIComponent(qq)}&setlang=pt-BR&cc=BR&mkt=pt-BR`);
+    const html = await buscar2(`https://www.bing.com/search?q=${encodeURIComponent(qq)}&setlang=pt-BR&cc=BR&mkt=pt-BR`);
     const l2 = linksBing(html);
     if (l2.length) return l2;
     notas.push("bing: sem resultados");
@@ -70998,7 +75228,7 @@ async function pesquisarDadosProduto(produto, catalogo) {
           const texto = await buscarPdf(u2);
           return { u: u2, pdf: true, texto, html: "", rel: 1 };
         }
-        const html = await buscar(u2, {}, 8e3);
+        const html = await buscar2(u2, {}, 8e3);
         return { u: u2, pdf: false, texto: paraTexto(html), html, rel: relevancia(limpo, html) };
       } catch {
         return null;
@@ -71079,7 +75309,7 @@ var MAX_RODADAS = 6;
 var FORMATO = 'Responda S\xD3 com um bloco JSON, sem texto fora dele, neste formato (use null no que n\xE3o achar; "exato" = true s\xF3 se o dado \xE9 DESTE produto/modelo, false se \xE9 de produto parecido da mesma marca/linha):\n{"ean":{"valor":"13 d\xEDgitos","fonte":"site","exato":true},"peso_g":{"valor":0,"fonte":"","exato":true},"altura_cm":{...},"largura_cm":{...},"comprimento_cm":{...},"diametro_cm":{...},"ncm":{"valor":"8 d\xEDgitos","fonte":"","exato":true},"cest":{"valor":"7 d\xEDgitos","fonte":"","exato":true},"material":{...},"cor":{...},"fotos":[{"pagina":"endere\xE7o de p\xE1gina com foto profissional DESTE modelo exato","obs":"o que mostra"}]}\nMedidas e peso s\xE3o da EMBALAGEM/produto embalado, em cm e gramas (converta kg para g). EAN \xE9 o c\xF3digo de barras da unidade (n\xE3o da caixa master).';
 function primeiraPergunta(produto, dicas) {
   return `Pesquise na internet (Brasil) os dados do produto: ${produto}.
-` + (dicas ? dicas + "\n" : "") + "Preciso de: EAN/GTIN, peso, altura, largura, comprimento (e di\xE2metro/bitola se houver), NCM, CEST, material, cor e p\xE1ginas com fotos profissionais do modelo exato. Procure no site do fabricante, fichas t\xE9cnicas em PDF e lojas grandes. Nunca invente EAN: se n\xE3o achar o exato, use null.\n" + FORMATO;
+` + (dicas ? dicas + "\n" : "") + "Preciso de: EAN/GTIN, peso, altura, largura, comprimento (e di\xE2metro/bitola se houver), NCM, CEST, material, cor e p\xE1ginas com fotos profissionais do modelo exato. Procure no site do fabricante, fichas t\xE9cnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). Responda em lista, um dado por linha, com o site de cada um e os links completos das p\xE1ginas de fotos. EAN s\xF3 do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas s\xE3o da embalagem; se o modelo exato n\xE3o publicar, diga o de um produto muito parecido da mesma marca/linha e avise que \xE9 parecido.";
 }
 function perguntaDeInsistencia(faltam, rodada, invalidos) {
   const nomes = faltam.map((c2) => ROT[c2]).join(", ");
@@ -71089,7 +75319,7 @@ function perguntaDeInsistencia(faltam, rodada, invalidos) {
   if (rodada >= 3) {
     t5 += "Se o modelo exato realmente n\xE3o tem esse dado publicado, use o de um produto MUITO parecido (mesma marca e linha, mesmo tamanho) e marque exato=false; para EAN NUNCA use produto parecido. ";
   }
-  t5 += "Mantenha os campos que j\xE1 achou e devolva o JSON completo.";
+  t5 += "Responda em lista, um dado por linha, com o site de cada um.";
   return t5;
 }
 function lerJson(texto) {
@@ -71167,7 +75397,7 @@ async function pesquisarComGemini(produto, dicas = "", catalogo = []) {
     modelo = resp.modelo;
     resp.fontes.forEach((f2) => f2.site && fontes.add(f2.site));
     turnos.push({ role: "model", parts: [{ text: resp.resposta }] });
-    const j2 = lerJson(resp.resposta);
+    const j2 = lerJson(resp.resposta) ?? lerJson(await formatarJson(resp.resposta, FORMATO, modelo));
     const invalidos = [];
     if (j2) {
       for (const c2 of Object.keys(ROT)) {
@@ -71183,7 +75413,7 @@ async function pesquisarComGemini(produto, dicas = "", catalogo = []) {
         }
       }
     } else {
-      invalidos.push("Sua \xFAltima resposta n\xE3o veio em JSON: responda S\xD3 com o bloco JSON no formato pedido.");
+      invalidos.push("N\xE3o consegui ler os dados da sua resposta: responda em lista, um dado por linha (EAN, peso, altura, largura, comprimento, NCM, CEST, material, cor), com o site de cada um.");
     }
     const faltam = OBRIGATORIOS.filter((c2) => !achados.has(c2));
     if (!faltam.length && (!invalidos.length || j2)) break;
@@ -71224,188 +75454,88 @@ async function pesquisarComGemini(produto, dicas = "", catalogo = []) {
   };
 }
 
-// src/candidatos.ts
+// src/ficha.ts
 import fs7 from "node:fs";
-import os5 from "node:os";
+import os4 from "node:os";
 import path6 from "node:path";
-var cache = null;
-function semAcento2(t5) {
-  return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-}
-var PARADA2 = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "com", "para", "em", "e", "a", "o", "x", "un", "kit", "cx", "caixa"]);
-function tokens2(t5) {
-  return Array.from(new Set(semAcento2(t5).split(/[^a-z0-9]+/).filter((w2) => w2.length >= 2 && !PARADA2.has(w2))));
-}
-function casou(produto, titulo) {
-  const tk = tokens2(produto);
-  const alvo = semAcento2(titulo);
-  return tk.length ? tk.filter((t5) => alvo.includes(t5)).length / tk.length : 0;
-}
-async function paralelo(lista, n2, fn2) {
-  const out = new Array(lista.length);
-  let i2 = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(n2, lista.length) }, async () => {
-      while (i2 < lista.length) {
-        const k2 = i2++;
-        out[k2] = await fn2(lista[k2]);
-      }
-    })
-  );
-  return out;
-}
-var tentativas = [];
-async function listarIds(get, userId2) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const status of ["active", "paused"]) {
-    let ok2 = false;
-    try {
-      let scroll;
-      for (let n2 = 0; n2 < 30; n2++) {
-        const r2 = await get(`/users/${userId2}/items/search`, {
-          search_type: "scan",
-          status,
-          limit: 100,
-          scroll_id: scroll
-        });
-        const l2 = r2.results ?? [];
-        l2.forEach((x2) => ids.add(x2));
-        if (!l2.length || !r2.scroll_id) break;
-        scroll = r2.scroll_id;
-      }
-      ok2 = true;
-    } catch (e3) {
-      tentativas.push(`scan/${status}: ${e3.message.slice(0, 70)}`);
-    }
-    if (ok2) continue;
-    try {
-      for (let offset = 0; offset < 1e3; offset += 100) {
-        const r2 = await get(`/users/${userId2}/items/search`, { status, limit: 100, offset });
-        const l2 = r2.results ?? [];
-        l2.forEach((x2) => ids.add(x2));
-        if (l2.length < 100) break;
-      }
-    } catch (e3) {
-      tentativas.push(`busca/${status}: ${e3.message.slice(0, 70)}`);
-    }
-  }
-  return [...ids];
-}
-async function meusAnuncios(get, userId2, forcar = false) {
-  if (!forcar && cache && Date.now() - cache.em < 10 * 6e4) return cache.itens;
-  tentativas.length = 0;
-  const ids = await listarIds(get, userId2);
-  const blocos = [];
-  for (let i2 = 0; i2 < ids.length; i2 += 20) blocos.push(ids.slice(i2, i2 + 20));
-  const partes = await paralelo(blocos, 4, async (b2) => {
-    for (const attrs of ["id,title,status,price", void 0]) {
-      try {
-        const m2 = await get("/items", { ids: b2.join(","), attributes: attrs });
-        return m2.filter((e3) => e3.code === 200 && e3.body).map((e3) => e3.body);
-      } catch (e3) {
-        tentativas.push(`itens: ${e3.message.slice(0, 70)}`);
-      }
-    }
-    return [];
-  });
-  const itens = partes.flat();
-  if (itens.length) cache = { em: Date.now(), itens };
-  return itens;
-}
-async function avaliarProdutos(get, userId2, produtos) {
-  let meus = [];
-  let erroMeus = "";
-  try {
-    meus = await meusAnuncios(get, userId2);
-  } catch (e3) {
-    erroMeus = e3.message.slice(0, 120);
-  }
-  let fonte = "api";
-  if (!meus.length) {
-    try {
-      const dir2 = path6.join(os5.homedir(), ".mcp-mercadolivre", "fichas");
-      for (const f2 of fs7.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
-        const j2 = JSON.parse(fs7.readFileSync(path6.join(dir2, f2), "utf8"));
-        const t5 = j2.titulo || j2.nome_produto;
-        if (t5) meus.push({ id: `SKU ${j2.sku ?? f2.replace(/\.json$/, "")}`, title: t5, status: "ficha", price: 0 });
-      }
-      fonte = "fichas locais (a API do Mercado Livre bloqueou a lista dos an\xFAncios)";
-    } catch {
-      fonte = "nenhuma (API bloqueada e sem fichas): confira duplicados pelo painel do Mercado Livre";
-    }
-  }
-  const linhas = await paralelo(produtos.slice(0, 30), 4, async (produto) => {
-    const l2 = { produto };
-    const parecidos = meus.filter((m2) => casou(produto, m2.title) >= 0.75).slice(0, 3);
-    if (parecidos.length) l2.ja_tenho = parecidos.map((m2) => ({ id: m2.id, titulo: m2.title.slice(0, 60), status: m2.status }));
-    try {
-      const busca = await get("/products/search", {
-        site_id: "MLB",
-        q: produto,
-        limit: 5
-      });
-      const melhor = (busca.results ?? []).map((p) => ({ p, c: casou(produto, p.name ?? "") })).sort((a2, b2) => b2.c - a2.c)[0];
-      if (!melhor || melhor.c < 0.6 || !melhor.p.id) {
-        l2.obs = (l2.obs ? l2.obs + "; " : "") + "sem produto igual no cat\xE1logo (demanda n\xE3o confirmada)";
-        return l2;
-      }
-      l2.catalogo = `${melhor.p.id} ${String(melhor.p.name).slice(0, 50)}`;
-      const det = await get(`/products/${melhor.p.id}`);
-      const bb = det.buy_box_winner;
-      if (bb?.price) l2.preco_venda = bb.price;
-      if (bb?.item_id) {
-        try {
-          const it2 = await get(`/items/${bb.item_id}`, { attributes: "id,price,sold_quantity" });
-          if (typeof it2.sold_quantity === "number") l2.vendidos = it2.sold_quantity;
-          if (!l2.preco_venda && it2.price) l2.preco_venda = it2.price;
-        } catch {
-        }
-      }
-    } catch (e3) {
-      l2.obs = (l2.obs ? l2.obs + "; " : "") + `cat\xE1logo: ${e3.message.slice(0, 80)}`;
-    }
-    return l2;
-  });
-  return { meus_anuncios_lidos: meus.length, fonte_dos_meus_anuncios: fonte, ...tentativas.length ? { erros: [...new Set(tentativas)].slice(0, 4) } : {}, linhas };
-}
-
-// src/skills-embutidas.ts
-var SKILLS = {
-  "anunciar-mercado-livre": '## Regras de execu\xE7\xE3o (valem sempre, em todo an\xFAncio e todo lote)\n\n1. **Trabalhe em sil\xEAncio.** N\xE3o d\xEA atualiza\xE7\xE3o de passo, n\xE3o narre o que est\xE1 fazendo, n\xE3o pe\xE7a confirma\xE7\xE3o no meio. Khalil est\xE1 em outra tarefa e isso gasta token. S\xF3 escreva no final.\n2. **V\xE1 at\xE9 o final.** Complete TODAS as caracter\xEDsticas, a descri\xE7\xE3o, o EAN, o NCM, o CEST, o peso, as medidas, as fotos e o pre\xE7o de TODOS os an\xFAncios do pedido. Nenhum campo em branco, nenhum an\xFAncio largado pela metade. Se faltar dado, insista (pesquisa, depois outras fontes) at\xE9 achar; s\xF3 marque "pendente" quando todas as fontes falharem.\n3. **Revise um por um no fim.** Depois de terminar todos, passe por cada an\xFAncio na ordem e confira: t\xEDtulo, EAN, caracter\xEDsticas e descri\xE7\xE3o preenchidas, 3 fotos ou mais (primeira = foto principal, modelo exato), pre\xE7o e atacado (sem exclama\xE7\xE3o vermelha). Corrija o que achar errado antes de entregar.\n4. **Entregue um resumo \xFAnico**: por an\xFAncio, uma linha (SKU, link, pre\xE7o, ok/pendente e o motivo). Nada al\xE9m disso.\n\n# Anunciar no Mercado Livre (JadyponHidro)\n\nPelas ferramentas do servidor Mercado Livre (API). Chrome s\xF3 na confer\xEAncia final. Produto passado = publicar direto, sem pr\xE9via e sem "posso publicar?". Portugu\xEAs simples.\n\n## Antes\n- Precisa do SKU do UpSeller. Khalil mandou s\xF3 o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.\n- N\xE3o anunciar: marca Tigre, caixas d\'\xE1gua, tanques, itens muito grandes. Nunca ligar ao cat\xE1logo.\n- An\xFAncio J\xC1 EXISTENTE: autoriza\xE7\xE3o antes de mudar pre\xE7o, t\xEDtulo ou dados (completar o vazio pode direto).\n\n## Passo a passo (poucas chamadas)\n1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padr\xE3o: R$ 5 abaixo de R$ 60, 10% do pre\xE7o acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d\'\xE1gua/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).\n   - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.\n   - T\xEDtulo com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.\n   - `fotos` "NENHUMA": rode o Buscador de Fotos (`salvar_foto_produto`, m\xEDnimo 3) e siga.\n2. Preencha TODAS as `vazias`, nenhuma em branco:\n   - O que a ficha/descri\xE7\xE3o j\xE1 diz e o que \xE9 \xF3bvio do produto: direto.\n   - `sugestoes_ml` que estiverem certas: use.\n   - O resto: PRIMEIRO `pesquisar_dados_produto` (feita pelo plugin com o Gemini pago + Google: ele mesmo insiste at\xE9 6 rodadas s\xF3 no que faltou; devolve poucas linhas e `fotos_paginas` com p\xE1ginas de fotos do modelo exato; uma chamada por produto, todas em paralelo; campo `parecido:true` serve para peso/medidas, nunca para EAN). Ainda faltou: WebSearch pelo modelo exato (todas as buscas em paralelo). Ainda faltou: Gemini no Chrome (\xFAltima op\xE7\xE3o), aba nova em `https://gemini.google.com/app`, UMA mensagem com nome, marca, modelo e TODAS as que faltam (v\xE1rios an\xFAncios: uma mensagem com todos); leia s\xF3 a \xFAltima resposta, sem print, e feche a aba. Ainda faltou: valor de produto muito parecido (mesma marca/linha, arredonde medidas para cima).\n\n   **Regra do EAN em conflito (Khalil):** se o cat\xE1logo do Mercado Livre sugere um produto que \xE9 EXATAMENTE o mesmo (mesma marca, modelo, cor e medida), use o EAN do cat\xE1logo dele, mesmo que o Gemini ou outra fonte diga outro. Assim n\xE3o d\xE1 conflito com o ML. `pesquisar_dados_produto` j\xE1 faz isso sozinho (fonte "cat\xE1logo Mercado Livre (mesmo produto)"; o EAN descartado vem em `ean_gemini_divergente`). S\xF3 n\xE3o use o EAN do cat\xE1logo se o produto for outro modelo, cor ou medida.\n\n**Regra de insist\xEAncia (vale para toda pesquisa de dados):** nenhuma fonte desiste na primeira. Se `pesquisar_dados_produto`, o WebSearch ou o Gemini n\xE3o responderem ou responderem incompleto/"n\xE3o sei", INSISTA: repita a pergunta (at\xE9 3 vezes por fonte), reenviando s\xF3 o que faltou, e s\xF3 ent\xE3o passe para a pr\xF3xima fonte. Ordem: `pesquisar_dados_produto` (que j\xE1 insiste sozinho com o Gemini, at\xE9 6 rodadas) \u2192 WebSearch \u2192 Gemini no Chrome \u2192 produto muito parecido (s\xF3 peso/medidas). N\xE3o termine com campo vazio.\n   \n   **Mensagem padr\xE3o para o Gemini (cole inteira, preenchendo os colchetes; v\xE1rios produtos: uma lista numerada na mesma mensagem):**\n   "Produto: [nome exato], marca [marca], c\xF3digo/modelo [c\xF3digo]. Pesquise na internet e responda, em lista, TODOS estes dados do produto EXATO: 1) EAN/c\xF3digo de barras (GTIN) e o site onde achou; 2) peso da embalagem em gramas; 3) comprimento x largura x altura da embalagem em cm; 4) NCM; 5) CEST; 6) material; 7) cor; 8) di\xE2metro/bitola. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto mais parecido da mesma marca/linha usou e o que muda. Nunca invente EAN. Se algum dado faltar, pesquise de novo at\xE9 achar e s\xF3 ent\xE3o responda."\n   Se a resposta vier incompleta: mande "Faltou: [campos]. Pesquise de novo e responda s\xF3 esses, com o site de cada um." (at\xE9 3 vezes).\n   - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. N\xFAmero com unidade ("30 cm"). `value_id: "-1"` s\xF3 quando a caracter\xEDstica n\xE3o existe no produto.\n3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = s\xF3 as que voc\xEA preencheu no passo 2. A ficha j\xE1 p\xF5e t\xEDtulo, descri\xE7\xE3o, EAN, marca, modelo, embalagem, SKU, fotos, garantia de f\xE1brica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.\n   - Kit/caixa fechada: t\xEDtulo come\xE7a pela quantidade total ("Kit 10 Joelhos\u2026", "1500 Pregos\u2026"); custo da ficha j\xE1 \xE9 do kit.\n   - Galvanizados: "[Pe\xE7a] [\xC2ngulo/Tipo] Galvanizado [Medida] Rosca BSP [F\xEAmea/Macho] - Segurimax", marca Segurimax.\n   - Varia\xE7\xF5es (v\xE1rias medidas): um an\xFAncio s\xF3, `variations` com estoque de cada uma.\n4. **Confer\xEAncia (obrigat\xF3ria, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Voc\xEA recebe" do an\xFAncio e `find` para "exclama\xE7\xE3o/alerta vermelho no pre\xE7o de atacado ou no an\xFAncio".\n   - "Voc\xEA recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50 (ou `frete_fonte` pedindo para conferir): custo de envio real = pre\xE7o \u2212 `tarifa_total` \u2212 "Voc\xEA recebe" da tela. Chame `calcular_preco` com `ficha`, `category_id`, o lucro pedido e `frete_vendedor` = esse valor; se o pre\xE7o mudar, `update_item` com o novo pre\xE7o e o `wholesale` novo, e confira a tela de novo.\n   - Exclama\xE7\xE3o vermelha no atacado com pre\xE7o sugerido pelo ML: coloque o pre\xE7o sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugest\xE3o: tire a faixa.\n   - S\xF3 se alguma caracter\xEDstica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, bot\xE3o "Sugerir caracter\xEDsticas" da se\xE7\xE3o vazia e "Confirmar".\n   - Feche a aba.\n\n## Resposta final (curta)\nAlerta vermelho primeiro (onde, motivo, o que fez). Depois: link, pre\xE7o, "Voc\xEA recebe", lucro, atacado, o que veio de estimativa/produto parecido. N\xE3o repita o an\xFAncio no chat.\n\nConta desconectada: `connect_account` (p\xE1gina local; nunca pe\xE7a App ID ou senha no chat).',
-  "cadastrar-produto-upseller-formulario": "## Regras de execu\xE7\xE3o (valem sempre, em todo an\xFAncio e todo lote)\n\n1. **Trabalhe em sil\xEAncio.** N\xE3o d\xEA atualiza\xE7\xE3o de passo, n\xE3o narre o que est\xE1 fazendo, n\xE3o pe\xE7a confirma\xE7\xE3o no meio. Khalil est\xE1 em outra tarefa e isso gasta token. S\xF3 escreva no final.\n2. **V\xE1 at\xE9 o final.** Complete TODAS as caracter\xEDsticas, a descri\xE7\xE3o, o EAN, o NCM, o CEST, o peso, as medidas, as fotos e o pre\xE7o de TODOS os an\xFAncios do pedido. Nenhum campo em branco, nenhum an\xFAncio largado pela metade. Se faltar dado, insista (pesquisa, depois outras fontes) at\xE9 achar; s\xF3 marque \"pendente\" quando todas as fontes falharem.\n3. **Revise um por um no fim.** Depois de terminar todos, passe por cada an\xFAncio na ordem e confira: t\xEDtulo, EAN, caracter\xEDsticas e descri\xE7\xE3o preenchidas, 3 fotos ou mais (primeira = foto principal, modelo exato), pre\xE7o e atacado (sem exclama\xE7\xE3o vermelha). Corrija o que achar errado antes de entregar.\n4. **Entregue um resumo \xFAnico**: por an\xFAncio, uma linha (SKU, link, pre\xE7o, ok/pendente e o motivo). Nada al\xE9m disso.\n\n# Cadastrar produto no UpSeller (formul\xE1rio no Chrome)\n\nSem planilha, sem perguntar. Recebe nome do produto (e c\xF3digo ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). V\xE1rios produtos: um por vez, na mesma aba. Nenhum campo em branco.\n\n## 1. Dados (pesquise o MODELO EXATO; uma boa fonte basta)\n- **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o c\xF3digo e leia s\xF3 o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf('C\xF3d.: '+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil j\xE1 mandou nome, custo e Emb., nem abra. Dois pre\xE7os (vermelho = promo\xE7\xE3o, azul = normal): SEMPRE o azul, o maior.\n- **Embalagem m\xEDnima:** \"Emb.\" PC0025 = pacote com 25. S\xF3 vende fechado: custo = unit\xE1rio \xD7 quantidade, t\xEDtulo \"Kit 25 \u2026\", peso e medidas do kit, descri\xE7\xE3o com \"Conte\xFAdo da embalagem: 25 unidades\".\n- **Pesquisa primeiro (Gemini pago, insiste sozinho):** `pesquisar_dados_produto` (nome exato + marca + c\xF3digo; uma chamada por produto, em paralelo; devolve peso, medidas, NCM, CEST e EAN com o site de cada um, `parecido:true` = de produto parecido, vale para peso/medidas e nunca para EAN). S\xF3 o que vier em `nao_achei` segue para a pesquisa abaixo.\n- **Pesquisa (um turno s\xF3):** WebSearch/WebFetch todas em paralelo (EAN, peso embalado em g, embalagem C x L x A em cm, NCM, CEST, material, cor, medidas) e, junto, UMA `search_products` para as palavras que os an\xFAncios repetem no t\xEDtulo.\n- **Ainda faltou algo: Gemini no Chrome (\xFAltima op\xE7\xE3o)** (nunca desista na primeira busca). Aba nova em `https://gemini.google.com/app`, UMA mensagem com nome exato, marca, c\xF3digo e TODOS os dados que faltam (pedindo o site de cada dado e, se n\xE3o achar o exato, o produto mais parecido da mesma marca/linha). V\xE1rios produtos no mesmo pedido: UMA mensagem com todos. Leia s\xF3 a \xFAltima resposta (`find`/`javascript_tool`, sem print, sem ler a p\xE1gina toda) e feche a aba. Ainda faltou: segunda mensagem por outro \xE2ngulo (nome popular, c\xF3digo do fabricante). Ainda faltou: valor de produto muito semelhante (mesma marca e linha), arredondado para cima.\n- `perguntar_gemini` (API) s\xF3 para pergunta solta; para dados de produto use sempre `pesquisar_dados_produto`. As p\xE1ginas de `fotos_paginas` servem para o Buscador de Fotos achar as fotos do modelo exato (nunca foto de modelo parecido).\n**Regra do EAN em conflito (Khalil):** se o cat\xE1logo do Mercado Livre sugere um produto que \xE9 EXATAMENTE o mesmo (mesma marca, modelo, cor e medida), use o EAN do cat\xE1logo dele, mesmo que o Gemini ou outra fonte diga outro. Assim n\xE3o d\xE1 conflito com o ML. `pesquisar_dados_produto` j\xE1 faz isso sozinho (fonte \"cat\xE1logo Mercado Livre (mesmo produto)\"; o EAN descartado vem em `ean_gemini_divergente`). S\xF3 n\xE3o use o EAN do cat\xE1logo se o produto for outro modelo, cor ou medida.\n\n**Regra de insist\xEAncia (vale para toda pesquisa de dados):** nenhuma fonte desiste na primeira. Se `pesquisar_dados_produto`, o WebSearch ou o Gemini n\xE3o responderem ou responderem incompleto/\"n\xE3o sei\", INSISTA: repita a pergunta (at\xE9 3 vezes por fonte), reenviando s\xF3 o que faltou, e s\xF3 ent\xE3o passe para a pr\xF3xima fonte. Ordem: `pesquisar_dados_produto` (que j\xE1 insiste sozinho com o Gemini, at\xE9 6 rodadas) \u2192 WebSearch \u2192 Gemini no Chrome \u2192 produto muito parecido (s\xF3 peso/medidas). N\xE3o termine com campo vazio.\n\n**Mensagem padr\xE3o para o Gemini (cole inteira, preenchendo os colchetes; v\xE1rios produtos: uma lista numerada na mesma mensagem):**\n\"Produto: [nome exato], marca [marca], c\xF3digo/modelo [c\xF3digo]. Pesquise na internet e responda, em lista, TODOS estes dados do produto EXATO: 1) EAN/c\xF3digo de barras (GTIN) e o site onde achou; 2) peso da embalagem em gramas; 3) comprimento x largura x altura da embalagem em cm; 4) NCM; 5) CEST; 6) material; 7) cor; 8) di\xE2metro/bitola. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto mais parecido da mesma marca/linha usou e o que muda. Nunca invente EAN. Se algum dado faltar, pesquise de novo at\xE9 achar e s\xF3 ent\xE3o responda.\"\nSe a resposta vier incompleta: mande \"Faltou: [campos]. Pesquise de novo e responda s\xF3 esses, com o site de cada um.\" (at\xE9 3 vezes).\n- **EAN: OBRIGAT\xD3RIO** e real, da mesma marca e modelo (sem ele o ML recusa). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + c\xF3digo. Nunca de produto parecido, nunca inventado. N\xE3o achou em lugar nenhum: N\xC3O salve e avise o que tentou.\n- **T\xEDtulo de venda** at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: \"Torques Armador 12 Corta Dobra Arma\xE7\xE3o De Ferro Vergalh\xE3o\". O ML puxa este t\xEDtulo.\n- **Descri\xE7\xE3o** at\xE9 1000 caracteres, texto puro: \"[Produto] \u2013 [medida/modelo] \u2013 [marca]\"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; ESPECIFICA\xC7\xD5ES T\xC9CNICAS em \"Campo: valor\". S\xF3 dados confirmados, sem prometer norma/certifica\xE7\xE3o.\n- **Peso e medidas:** do produto EMBALADO, gramas e cm, sempre arredondados para cima. Acqualimp: planilha Acqualimp, aba \"Tabela de Pesos e Medidas\".\n- **NCM/CEST:** NCM na ficha do fornecedor (\"Class. Fiscal\") ou pesquisa; CEST pelo NCM, sem pontos.\n- **SKU:** s\xF3 n\xFAmeros e que n\xE3o exista no UpSeller (pode ser o c\xF3digo Eletroleste se num\xE9rico). UpSeller acusou duplicado: some 1 e tente de novo.\n\n## 2. Formul\xE1rio\nAbra direto `https://app.upseller.com/pt/products/product-add?productType=single`. Preencha quase tudo numa \xDANICA chamada `javascript_tool`:\n```\nconst setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change','blur'].forEach(k=>el.dispatchEvent(new Event(k,{bubbles:true})));};\nconst fi=l=>[...document.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));\nconst campos={'SKU':['...'],'Nome do Produto':['...'],'Custo de Compra':['12,34'],'Descri\xE7\xE3o':['...'],'Marca':['...'],'Peso do Pacote':['350'],'Tamanho da Embalagem':['22','12','5'],'NCM':['82055900'],'CEST':['0801000']};\nconst falta=[];for(const [l,vs] of Object.entries(campos)){const f=fi(l);if(!f){falta.push(l);continue;}[...f.querySelectorAll('input:not([type=checkbox]),textarea')].forEach((e,i)=>{if(vs[i]!=null)setv(e,vs[i]);});}\nreturn 'sem campo: '+(falta.join(', ')||'nenhum');\n```\n**C\xF3digo de Barras** e **Categoria** n\xE3o aceitam JavaScript: `find` + `form_input`/clique por refer\xEAncia. Categoria: a mais pr\xF3xima das existentes (Ferramentas, Utilidades, \xC1gua Fria, Prego\u2026). N\xE3o preencher: fotos, pre\xE7o de varejo, estoque, fornecedores. Print s\xF3 se algo falhar. Salvar (canto superior direito); sucesso = aviso verde \"Com sucesso\". Feche a aba.\n\n## 3. Ficha (obrigat\xF3rio, \xE9 o que o an\xFAncio do ML puxa)\n`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do an\xFAncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Di\xE2metro, Voltagem\u2026) e `estimados` (campos que vieram de estimativa ou produto parecido).\n\n## Resposta final (curta)\nSKU, t\xEDtulo, EAN com a fonte, custo, peso/medidas, NCM/CEST, fotos achadas e o que veio de estimativa ou produto parecido.",
-  "fluxo-produto-novo-ml": '## Regras de execu\xE7\xE3o (valem sempre, em todo an\xFAncio e todo lote)\n\n1. **Trabalhe em sil\xEAncio.** N\xE3o d\xEA atualiza\xE7\xE3o de passo, n\xE3o narre o que est\xE1 fazendo, n\xE3o pe\xE7a confirma\xE7\xE3o no meio. Khalil est\xE1 em outra tarefa e isso gasta token. S\xF3 escreva no final.\n2. **V\xE1 at\xE9 o final.** Complete TODAS as caracter\xEDsticas, a descri\xE7\xE3o, o EAN, o NCM, o CEST, o peso, as medidas, as fotos e o pre\xE7o de TODOS os an\xFAncios do pedido. Nenhum campo em branco, nenhum an\xFAncio largado pela metade. Se faltar dado, insista (pesquisa, depois outras fontes) at\xE9 achar; s\xF3 marque "pendente" quando todas as fontes falharem.\n3. **Revise um por um no fim.** Depois de terminar todos, passe por cada an\xFAncio na ordem e confira: t\xEDtulo, EAN, caracter\xEDsticas e descri\xE7\xE3o preenchidas, 3 fotos ou mais (primeira = foto principal, modelo exato), pre\xE7o e atacado (sem exclama\xE7\xE3o vermelha). Corrija o que achar errado antes de entregar.\n4. **Entregue um resumo \xFAnico**: por an\xFAncio, uma linha (SKU, link, pre\xE7o, ok/pendente e o motivo). Nada al\xE9m disso.\n\n# Produto novo: fotos \u2192 UpSeller \u2192 Mercado Livre\n\nKhalil manda o produto (nome e, quase sempre, c\xF3digo da Eletroleste). Fa\xE7a os 3 passos em sequ\xEAncia, sem perguntar, respostas curtas em portugu\xEAs. Cada passo tamb\xE9m pode ser pedido sozinho; o que liga um ao outro \xE9 o **nome do produto** (fotos) e o **SKU** (ficha).\n\n1. **Fotos:** `salvar_foto_produto` (Buscador de Fotos) com `produto` = nome mandado, `codigo` = c\xF3digo Eletroleste (salva a foto de l\xE1 tamb\xE9m), `pasta` = subpasta de "Fotos d produtos" (padr\xE3o Utilit\xE1rios), `quantidade` 2. M\xEDnimo 3 fotos diferentes entre si; se vier repetida ou menos de 3, chame de novo pedindo mais. Guarde os nomes dos arquivos que ele devolver.\n2. **UpSeller:** skill `cadastrar-produto-upseller-formulario`. No fim ela grava a ficha (`salvar_ficha_produto`) com `nome_produto` igual ao do passo 1 e `fotos` = arquivos do passo 1.\n3. **Mercado Livre:** skill `anunciar-mercado-livre` com o SKU do passo 2.\n\nResposta final, curta: pasta das fotos, SKU, link do an\xFAncio, pre\xE7o, "Voc\xEA recebe", atacado e pend\xEAncias (alerta vermelho em primeiro).\n\n## Lote de produtos novos (quando Khalil pede "20 produtos" e voc\xEA escolhe)\n\nSe este chat disser "Unknown skill", chame `ler_skill` (nome da skill) e siga o texto: ela funciona em qualquer chat com o plugin.\n\n1. Levante candidatos na Eletroleste lendo S\xD3 nome, c\xF3digo e pre\xE7o (use `javascript_tool` devolvendo uma lista curta em JSON; nunca leia a p\xE1gina inteira, gasta token). Use o pre\xE7o AZUL (maior) como custo. Varra v\xE1rias categorias (bombas, torneiras, v\xE1lvulas de descarga, filtros, lou\xE7as, caixas d\'\xE1gua, chuveiros, conex\xF5es grandes, ferramentas).\n2. Pre\xE7o de venda: calcule com `calcular_preco` (custo \u2192 pre\xE7o). Fique com os de pre\xE7o de venda no patamar pedido (ex.: acima de R$200).\n3. Duplicados: chame UMA vez `avaliar_produtos_candidatos` com os nomes. Se ela disser que a API do Mercado Livre bloqueou a lista (fonte "fichas locais" ou "nenhuma"), confira UMA vez no painel do Mercado Livre pelo Chrome (busca por t\xEDtulo/SKU) s\xF3 os candidatos finais. `search_products` e `get_my_items` sem filtro est\xE3o bloqueados pelo Mercado Livre: n\xE3o use. Demanda/vendidos: a API quase nunca devolve; N\xC3O exija isso. Prefira produtos que existem no cat\xE1logo (`catalogo` preenchido).\n4. Fa\xE7a o fluxo de cada um. Se faltar EAN depois de `pesquisar_dados_produto`, WebSearch (3x) e Gemini no Chrome (3x), marque o produto como pendente e SIGA para o pr\xF3ximo. N\xE3o pare o lote nem espere resposta minha.'
+var fichaInput = {
+  sku: external_exports.string().regex(/^\d+$/, "SKU s\xF3 com n\xFAmeros").describe("SKU do UpSeller (s\xF3 n\xFAmeros)"),
+  titulo: external_exports.string().max(120).optional().describe("T\xEDtulo de venda (o mesmo do UpSeller)"),
+  nome_produto: external_exports.string().optional().describe("Nome usado no Buscador de Fotos (acha as fotos pelo nome)"),
+  descricao: external_exports.string().optional().describe("Descri\xE7\xE3o em texto puro"),
+  marca: external_exports.string().optional(),
+  modelo: external_exports.string().optional(),
+  gtin: external_exports.string().regex(/^(\d{8}|\d{12}|\d{13}|\d{14})$/, "EAN com 8, 12, 13 ou 14 d\xEDgitos").optional(),
+  gtin_fonte: external_exports.string().optional().describe("Onde o EAN foi achado"),
+  peso_g: external_exports.number().positive().optional().describe("Peso embalado, gramas"),
+  comprimento_cm: external_exports.number().positive().optional(),
+  largura_cm: external_exports.number().positive().optional(),
+  altura_cm: external_exports.number().positive().optional(),
+  custo: external_exports.number().positive().optional().describe("Custo do an\xFAncio inteiro (kit: unit\xE1rio \xD7 quantidade)"),
+  quantidade_kit: external_exports.number().int().min(1).optional().describe("Unidades no kit/caixa (1 = avulso)"),
+  fornecedor: external_exports.string().optional(),
+  codigo_fornecedor: external_exports.string().optional(),
+  ncm: external_exports.string().optional(),
+  cest: external_exports.string().optional(),
+  fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
+  pasta_fotos: external_exports.string().optional().describe("Subpasta de Fotos d produtos"),
+  caracteristicas: external_exports.record(external_exports.string()).optional().describe("Outros dados confirmados, ex.: {Material:'A\xE7o carbono', Cor:'Preto', Comprimento:'30 cm'}"),
+  estimados: external_exports.array(external_exports.string()).optional().describe("Campos que vieram de estimativa ou produto parecido")
 };
-
-// src/presets.ts
-import fs8 from "node:fs";
-import os6 from "node:os";
-import path7 from "node:path";
-function file() {
-  const dir2 = path7.join(os6.homedir(), ".mcp-mercadolivre");
-  fs8.mkdirSync(dir2, { recursive: true });
-  return path7.join(dir2, "presets.json");
+var fichaSchema = external_exports.object(fichaInput);
+function dir() {
+  const d2 = path6.join(os4.homedir(), ".mcp-mercadolivre", "fichas");
+  fs7.mkdirSync(d2, { recursive: true });
+  return d2;
 }
-function readAll() {
+function loadFicha(sku) {
   try {
-    return JSON.parse(fs8.readFileSync(file(), "utf8"));
+    return JSON.parse(fs7.readFileSync(path6.join(dir(), `${sku.trim()}.json`), "utf8"));
   } catch {
-    return {};
+    return null;
   }
 }
-function getPreset(key) {
-  return readAll()[key];
+function saveFicha(data) {
+  const current = loadFicha(data.sku) ?? { sku: data.sku };
+  const clean = Object.fromEntries(Object.entries(data).filter(([, v2]) => v2 !== void 0));
+  const merged = {
+    ...current,
+    ...clean,
+    caracteristicas: { ...current.caracteristicas ?? {}, ...data.caracteristicas ?? {} },
+    atualizado: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  fs7.writeFileSync(path6.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
+  return merged;
 }
-function savePreset(key, preset) {
-  const all = readAll();
-  all[key] = preset;
-  fs8.writeFileSync(file(), JSON.stringify(all, null, 1));
+function listFichas(limit = 10) {
+  return fs7.readdirSync(dir()).filter((f2) => f2.endsWith(".json")).map((f2) => {
+    const full = path6.join(dir(), f2);
+    try {
+      const j2 = JSON.parse(fs7.readFileSync(full, "utf8"));
+      return { sku: j2.sku, titulo: j2.titulo, atualizado: j2.atualizado };
+    } catch {
+      return { sku: f2.replace(/\.json$/, "") };
+    }
+  }).sort((a2, b2) => String(b2.atualizado ?? "").localeCompare(String(a2.atualizado ?? ""))).slice(0, limit);
 }
-function listPresets() {
-  return Object.entries(readAll()).map(([key, p]) => ({
-    key,
-    category_id: p.category_id,
-    attributes: p.attributes.length
-  }));
+function fichaPackage(f2) {
+  if (!f2.peso_g || !f2.comprimento_cm || !f2.largura_cm || !f2.altura_cm) return void 0;
+  return {
+    height_cm: f2.altura_cm,
+    width_cm: f2.largura_cm,
+    length_cm: f2.comprimento_cm,
+    weight_g: f2.peso_g
+  };
+}
+function fichaAttributes(f2) {
+  const out = [];
+  if (f2.marca) out.push({ id: "BRAND", value_name: f2.marca });
+  if (f2.modelo) out.push({ id: "MODEL", value_name: f2.modelo });
+  if (f2.gtin) out.push({ id: "GTIN", value_name: f2.gtin });
+  if (f2.quantidade_kit && f2.quantidade_kit > 1) {
+    out.push({ id: "UNITS_PER_PACK", value_name: String(f2.quantidade_kit) });
+  }
+  return out;
 }
 
 // src/listing.ts
@@ -71660,9 +75790,9 @@ async function checkListingQuality(itemId) {
   };
 }
 async function setFlex(siteId, itemId, enabled) {
-  const path9 = `/flex/sites/${siteId}/items/${itemId}/v2`;
-  if (enabled) await meliPost(path9);
-  else await meliDelete(path9);
+  const path10 = `/flex/sites/${siteId}/items/${itemId}/v2`;
+  if (enabled) await meliPost(path10);
+  else await meliDelete(path10);
   return { flex: enabled };
 }
 async function getFlex(siteId, itemId) {
@@ -71757,11 +75887,563 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
   });
 }
 
+// src/pricing.ts
+var NF = Number(process.env.ML_NF_PERCENT ?? 6) / 100;
+var FLEX_COST = Number(process.env.ML_FLEX_COST ?? 3);
+var FREE_SHIPPING_MIN = Number(process.env.ML_FREE_SHIPPING_MIN ?? 79);
+var userIdCache;
+async function userId() {
+  userIdCache ??= (await meliGet("/users/me")).id;
+  return userIdCache;
+}
+var logisticCache;
+async function sellerLogisticType() {
+  if (process.env.ML_LOGISTIC_TYPE) return process.env.ML_LOGISTIC_TYPE;
+  if (logisticCache) return logisticCache;
+  try {
+    const uid = await userId();
+    const s2 = await meliGet(`/users/${uid}/items/search`, {
+      status: "active",
+      limit: 20
+    });
+    const ids = (s2.results ?? []).slice(0, 20);
+    if (ids.length) {
+      const items = await meliGet(
+        `/items?ids=${ids.join(",")}&attributes=shipping`
+      );
+      const count = /* @__PURE__ */ new Map();
+      for (const it2 of items) {
+        const t5 = it2.body?.shipping?.logistic_type;
+        if (t5 && t5 !== "fulfillment") count.set(t5, (count.get(t5) ?? 0) + 1);
+      }
+      logisticCache = [...count.entries()].sort((a2, b2) => b2[1] - a2[1])[0]?.[0];
+    }
+  } catch {
+  }
+  logisticCache ??= "drop_off";
+  return logisticCache;
+}
+var feeCache = /* @__PURE__ */ new Map();
+async function fee(price, categoryId, listingType, logistic, weightG) {
+  const key = [price, categoryId, listingType, logistic, weightG].join("|");
+  const hit = feeCache.get(key);
+  if (hit) return hit;
+  const data = await meliGet(`/sites/${config2.siteId}/listing_prices`, {
+    price,
+    category_id: categoryId,
+    listing_type_id: listingType,
+    currency_id: "BRL",
+    logistic_type: logistic,
+    shipping_modes: "me2",
+    billable_weight: weightG ? Math.ceil(weightG) : void 0
+  });
+  const list = Array.isArray(data) ? data : [data];
+  const o2 = list.find((x2) => x2?.listing_type_id === listingType) ?? list[0] ?? {};
+  const d2 = o2.sale_fee_details ?? {};
+  const total = Number(o2.sale_fee_amount ?? d2.gross_amount ?? 0);
+  const percent = Number(d2.percentage_fee ?? d2.meli_percentage_fee ?? 0);
+  const fixed = Number(d2.fixed_fee ?? Math.max(0, total - percent / 100 * price));
+  const info2 = { total, percent, fixed };
+  feeCache.set(key, info2);
+  return info2;
+}
+var shipCache = /* @__PURE__ */ new Map();
+async function sellerShipping(price, pkg, listingType, logistic, categoryId) {
+  const key = [price, pkg.height_cm, pkg.width_cm, pkg.length_cm, pkg.weight_g, listingType, logistic].join("|");
+  if (shipCache.has(key)) return shipCache.get(key);
+  const uid = await userId();
+  const dims = `${Math.ceil(pkg.height_cm)}x${Math.ceil(pkg.width_cm)}x${Math.ceil(pkg.length_cm)},${Math.ceil(pkg.weight_g)}`;
+  const data = await meliGet(`/users/${uid}/shipping_options/free`, {
+    dimensions: dims,
+    verbose: "true",
+    item_price: price,
+    listing_type_id: listingType,
+    mode: "me2",
+    condition: "new",
+    logistic_type: logistic,
+    free_shipping: price >= FREE_SHIPPING_MIN ? "true" : "false",
+    category_id: categoryId
+  }).catch(() => ({}));
+  const cov = data.coverage?.all_country ?? {};
+  const raw = cov.list_cost ?? cov.cost ?? data.cost;
+  const value = raw === void 0 || raw === null || Number.isNaN(Number(raw)) ? null : Number(raw);
+  shipCache.set(key, value);
+  return value;
+}
+var round2 = (n2) => Math.round(n2 * 100) / 100;
+async function breakdown(price, custo, categoryId, listingType, logistic, pkg, flex, freteManual) {
+  const f2 = await fee(price, categoryId, listingType, logistic, pkg?.weight_g);
+  let frete = 0;
+  let fonte = "sem embalagem: n\xE3o calculado";
+  if (freteManual !== void 0) {
+    frete = freteManual;
+    fonte = "informado (tela do ML)";
+  } else if (pkg) {
+    const api = await sellerShipping(price, pkg, listingType, logistic, categoryId);
+    if (api !== null && (api > 0 || price >= FREE_SHIPPING_MIN)) {
+      frete = api;
+      fonte = "API do ML";
+    } else if (price < FREE_SHIPPING_MIN) {
+      frete = price < 19 ? 5.65 : price < 49 ? 6.55 : 7.75;
+      fonte = "API n\xE3o informou: piso da tabela de 2026, CONFERIR na tela";
+    } else {
+      fonte = "API n\xE3o informou: CONFERIR na tela";
+    }
+  }
+  const recebe = price - f2.total - frete;
+  const nf = price * NF;
+  const flexCost = flex ? FLEX_COST : 0;
+  return {
+    preco: round2(price),
+    tarifa_percent: f2.percent,
+    tarifa_total: round2(f2.total),
+    taxa_fixa: round2(f2.fixed),
+    frete_vendedor: round2(frete),
+    frete_fonte: fonte,
+    voce_recebe: round2(recebe),
+    nf: round2(nf),
+    flex: flexCost,
+    custo: round2(custo),
+    lucro: round2(recebe - custo - nf - flexCost)
+  };
+}
+function targetProfit(price, custo, l2) {
+  if (l2.reais !== void 0) return l2.reais;
+  if (l2.percent_custo !== void 0) return custo * l2.percent_custo / 100;
+  if (l2.percent_venda !== void 0) return price * l2.percent_venda / 100;
+  return price >= 60 ? price * 0.1 : 5;
+}
+async function calcularPreco(input) {
+  const listingType = input.listing_type_id ?? "gold_special";
+  const flex = input.flex ?? true;
+  const lucro = input.lucro ?? {};
+  const logistic = await sellerLogisticType();
+  const calc = (p) => breakdown(p, input.custo, input.category_id, listingType, logistic, input.embalagem, flex, input.frete_vendedor);
+  let price;
+  if (input.preco !== void 0) {
+    price = input.preco;
+  } else {
+    price = (input.custo + 5 + (flex ? FLEX_COST : 0)) / (1 - 0.14 - NF);
+    for (let i2 = 0; i2 < 8; i2++) {
+      const b2 = await calc(price);
+      const want = targetProfit(price, input.custo, lucro);
+      const diff = want - b2.lucro;
+      if (Math.abs(diff) < 0.01) break;
+      const step = diff / Math.max(0.5, 1 - b2.tarifa_percent / 100 - NF);
+      let next = price + step;
+      if (price < FREE_SHIPPING_MIN && next >= FREE_SHIPPING_MIN && input.embalagem) {
+        next = Math.max(next, FREE_SHIPPING_MIN);
+      }
+      price = next;
+    }
+    price = Math.ceil(price * 100) / 100;
+  }
+  const final = await calc(price);
+  const tiers = input.atacado ?? [
+    { min_quantity: 3, discount_percent: 5 },
+    { min_quantity: 6, discount_percent: 8 }
+  ];
+  const floor = Math.max(1, final.lucro / 2);
+  const atacado = [];
+  const removidas = [];
+  let lastDiscount = 0;
+  for (const t5 of [...tiers].sort((a2, b2) => a2.min_quantity - b2.min_quantity)) {
+    let d2 = t5.discount_percent;
+    let b2 = await calc(Math.floor(price * (1 - d2 / 100) * 100) / 100);
+    while (b2.lucro < floor && d2 - 1 > lastDiscount) {
+      d2 -= 1;
+      b2 = await calc(Math.floor(price * (1 - d2 / 100) * 100) / 100);
+    }
+    if (b2.lucro < floor || d2 <= lastDiscount) {
+      removidas.push(`${t5.min_quantity}+ (lucro ficaria R$ ${b2.lucro.toFixed(2)})`);
+      continue;
+    }
+    lastDiscount = d2;
+    atacado.push({ min_quantity: t5.min_quantity, discount_percent: d2, preco: b2.preco, lucro_unidade: b2.lucro });
+  }
+  return {
+    ...final,
+    tipo: listingType === "gold_pro" ? "Premium" : "Cl\xE1ssico",
+    logistica: logistic,
+    atacado,
+    atacado_removido: removidas.length ? removidas : void 0,
+    obs: input.embalagem || input.frete_vendedor !== void 0 ? void 0 : "Sem embalagem: custo de envio n\xE3o calculado"
+  };
+}
+
+// src/lote.ts
+var ultimoSku = 0;
+function proximoSku() {
+  if (!ultimoSku) {
+    const nums = listFichas(1e5).map((f2) => Number(f2.sku)).filter((n2) => Number.isFinite(n2) && n2 < 9e5);
+    ultimoSku = nums.length ? Math.max(...nums) : 1e4;
+  }
+  while (loadFicha(String(++ultimoSku))) ;
+  return String(ultimoSku);
+}
+async function emParalelo(itens, n2, fn2) {
+  const out = new Array(itens.length);
+  let k2 = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n2, itens.length) }, async () => {
+      while (k2 < itens.length) {
+        const i2 = k2++;
+        out[i2] = await fn2(itens[i2], i2);
+      }
+    })
+  );
+  return out;
+}
+var nomeArquivo = (s2) => s2.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "foto";
+async function escrever(dados, attrs) {
+  const lista = attrs.filter((a2) => isFillable(a2) && !["BRAND", "MODEL", "GTIN", "SELLER_SKU", "EMPTY_GTIN_REASON"].includes(String(a2.id))).slice(0, 40).map((a2) => {
+    const vals = Array.isArray(a2.values) ? a2.values.slice(0, 12).map((v2) => v2.name) : [];
+    return `${a2.id} (${a2.name})${isRequired2(a2) ? " *" : ""}${vals.length ? ": " + vals.join(" | ") : ""}`;
+  }).join("\n");
+  const prompt = 'Voc\xEA escreve an\xFAncios do Mercado Livre da loja JadyponHidro (material hidr\xE1ulico/constru\xE7\xE3o). Use S\xD3 os dados abaixo; n\xE3o invente norma, certifica\xE7\xE3o, garantia nem medida.\n1) titulo: at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji, com as palavras que o cliente busca: [produto] + [medida/modelo] + [uso] + [marca se couber]. Kit: come\xE7a pela quantidade total ("Kit 10 ...").\n2) descricao: texto puro, at\xE9 1000 caracteres: linha "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; depois "ESPECIFICA\xC7\xD5ES T\xC9CNICAS" com linhas "Campo: valor". Sem emoji, sem CAIXA ALTA fora desse t\xEDtulo.\n3) atributos: para cada caracter\xEDstica da lista que os dados permitem responder, o valor (nas listas fechadas, use exatamente um dos valores; n\xFAmeros com unidade, ex.: "25 mm"). N\xE3o responda o que n\xE3o souber.\nResponda S\xD3 JSON: {"titulo":"","descricao":"","atributos":{"ID":"valor"}}\n\nDADOS:\n' + JSON.stringify(dados) + "\n\nCARACTER\xCDSTICAS DA CATEGORIA:\n" + lista;
+  const txt = await gerarSemPesquisa(prompt);
+  const m2 = txt.match(/\{[\s\S]*\}/);
+  return m2 ? JSON.parse(m2[0]) : {};
+}
+async function umProduto(p, pasta) {
+  const faltas = [];
+  const forn = p.fornecedor ?? (p.referencia && /^\d{4,7}$/.test(p.referencia) ? "mimosa" : "outro");
+  let nome = p.nome;
+  let marca = p.marca;
+  let custo = p.custo;
+  let ean;
+  let eanFonte;
+  let especificacoes;
+  let descFornecedor;
+  let link;
+  const fotos = [];
+  const base = nomeArquivo(p.nome);
+  if (forn === "mimosa") {
+    const r2 = await dadosMimosa(p.referencia ?? p.nome, 1).catch(() => null);
+    const m2 = r2?.produtos[0];
+    if (m2) {
+      nome = String(m2.nome ?? nome);
+      marca ??= m2.marca;
+      custo ??= m2.custo_site;
+      if (m2.ean && /^\d{8,14}$/.test(m2.ean)) {
+        ean = m2.ean;
+        eanFonte = "Casa Mimosa (fornecedor)";
+      }
+      especificacoes = m2.especificacoes;
+      descFornecedor = m2.descricao;
+      link = m2.link;
+      if (m2.fotos.length) {
+        const s2 = await salvarFotosFornecedor(m2.fotos, pasta, base).catch(() => null);
+        if (s2?.salvas.length) fotos.push(...s2.salvas);
+      }
+    } else faltas.push("n\xE3o achei na Casa Mimosa");
+  }
+  if (custo && p.quantidade_kit && p.quantidade_kit > 1 && forn !== "mimosa") custo = custo * p.quantidade_kit;
+  const buscaNome = [nome, marca, p.modelo].filter(Boolean).join(" ");
+  let pesq = null;
+  try {
+    const cat = await meliGet("/products/search", { site_id: config2.siteId, q: buscaNome.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] }));
+    const itens = (cat.results ?? []).map((x2) => ({
+      name: String(x2.name ?? ""),
+      attributes: Array.isArray(x2.attributes) ? x2.attributes.map((a2) => ({ id: a2.id, name: a2.name, value: a2.value_name })) : []
+    }));
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens);
+  } catch (e3) {
+    faltas.push("Gemini: " + e3.message.slice(0, 80));
+  }
+  const ach = pesq?.achou ?? {};
+  const num = (k2) => ach[k2] ? Math.ceil(Number(ach[k2].valor)) : void 0;
+  if (!ean && ach["EAN"]) {
+    ean = String(ach["EAN"].valor);
+    eanFonte = ach["EAN"].site;
+  }
+  const estimados = Object.entries(ach).filter(([, v2]) => v2.parecido).map(([k2]) => k2);
+  const disc = await meliGet(`/sites/${config2.siteId}/domain_discovery/search`, { q: nome, limit: 1 }).catch(() => []);
+  const categoria = Array.isArray(disc) ? disc[0] : void 0;
+  const attrs = categoria?.category_id ? await getCategoryAttributes(categoria.category_id).catch(() => []) : [];
+  const dados = {
+    nome,
+    marca,
+    modelo: p.modelo,
+    quantidade_kit: p.quantidade_kit ?? 1,
+    ean,
+    material: ach["material"]?.valor,
+    cor: ach["cor"]?.valor,
+    diametro_cm: ach["di\xE2metro (cm)"]?.valor,
+    especificacoes,
+    descricao_fornecedor: descFornecedor
+  };
+  let texto = {};
+  try {
+    texto = await escrever(dados, attrs);
+  } catch (e3) {
+    faltas.push("texto: " + e3.message.slice(0, 60));
+  }
+  const sku = proximoSku();
+  const ficha = {
+    sku,
+    titulo: texto.titulo?.slice(0, 60),
+    nome_produto: base,
+    descricao: texto.descricao,
+    marca,
+    modelo: p.modelo,
+    gtin: ean && /^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(ean) ? ean : void 0,
+    gtin_fonte: eanFonte,
+    peso_g: num("peso (gramas)"),
+    comprimento_cm: num("comprimento (cm)"),
+    largura_cm: num("largura (cm)"),
+    altura_cm: num("altura (cm)"),
+    custo,
+    quantidade_kit: p.quantidade_kit ?? 1,
+    fornecedor: forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : void 0,
+    codigo_fornecedor: p.referencia,
+    ncm: ach["NCM"] ? String(ach["NCM"].valor) : void 0,
+    cest: ach["CEST"] ? String(ach["CEST"].valor) : void 0,
+    fotos: fotos.length ? fotos : void 0,
+    pasta_fotos: pasta,
+    caracteristicas: texto.atributos,
+    estimados: estimados.length ? estimados : void 0
+  };
+  const f2 = saveFicha(ficha);
+  for (const [k2, v2] of Object.entries({ titulo: f2.titulo, descricao: f2.descricao, gtin: f2.gtin, custo: f2.custo, peso: f2.peso_g, medidas: f2.altura_cm && f2.largura_cm && f2.comprimento_cm, ncm: f2.ncm, cest: f2.cest }))
+    if (!v2) faltas.push(k2);
+  let preco;
+  const pkg = fichaPackage(f2);
+  if (f2.custo && categoria?.category_id) {
+    preco = await calcularPreco({ custo: f2.custo, category_id: categoria.category_id, embalagem: pkg, lucro: {} }).then((r2) => ({ preco: r2.preco, voce_recebe: r2.voce_recebe, lucro: r2.lucro })).catch((e3) => "erro: " + e3.message.slice(0, 60));
+  }
+  return {
+    sku,
+    titulo: f2.titulo,
+    ean: f2.gtin ? `${f2.gtin} (${String(f2.gtin_fonte ?? "").slice(0, 30)})` : void 0,
+    custo: f2.custo,
+    preco,
+    categoria: categoria ? `${categoria.category_id} ${categoria.category_name}` : void 0,
+    peso_medidas: pkg ? `${f2.peso_g} g ${f2.comprimento_cm}x${f2.largura_cm}x${f2.altura_cm}` : void 0,
+    ncm_cest: `${f2.ncm ?? "?"}/${f2.cest ?? "?"}`,
+    fotos_fornecedor: fotos.length,
+    nome_arquivo: base,
+    fotos_paginas: pesq?.fotos_paginas?.slice(0, 4).map((x2) => x2.pagina),
+    link_fornecedor: link,
+    estimados: f2.estimados,
+    FALTA: faltas.length ? faltas : void 0
+  };
+}
+async function prepararLote(itens, pasta) {
+  ultimoSku = 0;
+  const linhas = await emParalelo(
+    itens,
+    4,
+    (p) => umProduto(p, pasta).catch((e3) => ({ nome: p.nome, FALTA: ["erro: " + e3.message.slice(0, 120)] }))
+  );
+  return {
+    pasta,
+    produtos: linhas,
+    proximo: "Para cada SKU: FALTA vazio = seguir; sen\xE3o complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), at\xE9 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha j\xE1 junta as fotos da pasta pelo nome, a do fornecedor primeiro."
+  };
+}
+
+// src/candidatos.ts
+import fs8 from "node:fs";
+import os5 from "node:os";
+import path7 from "node:path";
+var cache = null;
+function semAcento2(t5) {
+  return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+var PARADA2 = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "com", "para", "em", "e", "a", "o", "x", "un", "kit", "cx", "caixa"]);
+function tokens2(t5) {
+  return Array.from(new Set(semAcento2(t5).split(/[^a-z0-9]+/).filter((w2) => w2.length >= 2 && !PARADA2.has(w2))));
+}
+function casou(produto, titulo) {
+  const tk = tokens2(produto);
+  const alvo = semAcento2(titulo);
+  return tk.length ? tk.filter((t5) => alvo.includes(t5)).length / tk.length : 0;
+}
+async function paralelo(lista, n2, fn2) {
+  const out = new Array(lista.length);
+  let i2 = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n2, lista.length) }, async () => {
+      while (i2 < lista.length) {
+        const k2 = i2++;
+        out[k2] = await fn2(lista[k2]);
+      }
+    })
+  );
+  return out;
+}
+var tentativas = [];
+async function listarIds(get, userId2) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const status of ["active", "paused"]) {
+    let ok2 = false;
+    try {
+      let scroll;
+      for (let n2 = 0; n2 < 30; n2++) {
+        const r2 = await get(`/users/${userId2}/items/search`, {
+          search_type: "scan",
+          status,
+          limit: 100,
+          scroll_id: scroll
+        });
+        const l2 = r2.results ?? [];
+        l2.forEach((x2) => ids.add(x2));
+        if (!l2.length || !r2.scroll_id) break;
+        scroll = r2.scroll_id;
+      }
+      ok2 = true;
+    } catch (e3) {
+      tentativas.push(`scan/${status}: ${e3.message.slice(0, 70)}`);
+    }
+    if (ok2) continue;
+    try {
+      for (let offset = 0; offset < 1e3; offset += 100) {
+        const r2 = await get(`/users/${userId2}/items/search`, { status, limit: 100, offset });
+        const l2 = r2.results ?? [];
+        l2.forEach((x2) => ids.add(x2));
+        if (l2.length < 100) break;
+      }
+    } catch (e3) {
+      tentativas.push(`busca/${status}: ${e3.message.slice(0, 70)}`);
+    }
+  }
+  return [...ids];
+}
+async function meusAnuncios(get, userId2, forcar = false) {
+  if (!forcar && cache && Date.now() - cache.em < 10 * 6e4) return cache.itens;
+  tentativas.length = 0;
+  const ids = await listarIds(get, userId2);
+  const blocos = [];
+  for (let i2 = 0; i2 < ids.length; i2 += 20) blocos.push(ids.slice(i2, i2 + 20));
+  const partes = await paralelo(blocos, 4, async (b2) => {
+    for (const attrs of ["id,title,status,price", void 0]) {
+      try {
+        const m2 = await get("/items", { ids: b2.join(","), attributes: attrs });
+        return m2.filter((e3) => e3.code === 200 && e3.body).map((e3) => e3.body);
+      } catch (e3) {
+        tentativas.push(`itens: ${e3.message.slice(0, 70)}`);
+      }
+    }
+    return [];
+  });
+  const itens = partes.flat();
+  if (itens.length) cache = { em: Date.now(), itens };
+  return itens;
+}
+async function avaliarProdutos(get, userId2, produtos) {
+  let meus = [];
+  let erroMeus = "";
+  try {
+    meus = await meusAnuncios(get, userId2);
+  } catch (e3) {
+    erroMeus = e3.message.slice(0, 120);
+  }
+  let fonte = "api";
+  if (!meus.length) {
+    try {
+      const dir2 = path7.join(os5.homedir(), ".mcp-mercadolivre", "fichas");
+      for (const f2 of fs8.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
+        const j2 = JSON.parse(fs8.readFileSync(path7.join(dir2, f2), "utf8"));
+        const t5 = j2.titulo || j2.nome_produto;
+        if (t5) meus.push({ id: `SKU ${j2.sku ?? f2.replace(/\.json$/, "")}`, title: t5, status: "ficha", price: 0 });
+      }
+      fonte = "fichas locais (a API do Mercado Livre bloqueou a lista dos an\xFAncios)";
+    } catch {
+      fonte = "nenhuma (API bloqueada e sem fichas): confira duplicados pelo painel do Mercado Livre";
+    }
+  }
+  const linhas = await paralelo(produtos.slice(0, 30), 4, async (produto) => {
+    const l2 = { produto };
+    const parecidos = meus.filter((m2) => casou(produto, m2.title) >= 0.75).slice(0, 3);
+    if (parecidos.length) l2.ja_tenho = parecidos.map((m2) => ({ id: m2.id, titulo: m2.title.slice(0, 60), status: m2.status }));
+    try {
+      const busca = await get("/products/search", {
+        site_id: "MLB",
+        q: produto,
+        limit: 5
+      });
+      const melhor = (busca.results ?? []).map((p) => ({ p, c: casou(produto, p.name ?? "") })).sort((a2, b2) => b2.c - a2.c)[0];
+      if (!melhor || melhor.c < 0.6 || !melhor.p.id) {
+        l2.obs = (l2.obs ? l2.obs + "; " : "") + "sem produto igual no cat\xE1logo (demanda n\xE3o confirmada)";
+        return l2;
+      }
+      l2.catalogo = `${melhor.p.id} ${String(melhor.p.name).slice(0, 50)}`;
+      const det = await get(`/products/${melhor.p.id}`);
+      const bb = det.buy_box_winner;
+      if (bb?.price) l2.preco_venda = bb.price;
+      if (bb?.item_id) {
+        try {
+          const it2 = await get(`/items/${bb.item_id}`, { attributes: "id,price,sold_quantity" });
+          if (typeof it2.sold_quantity === "number") l2.vendidos = it2.sold_quantity;
+          if (!l2.preco_venda && it2.price) l2.preco_venda = it2.price;
+        } catch {
+        }
+      }
+    } catch (e3) {
+      l2.obs = (l2.obs ? l2.obs + "; " : "") + `cat\xE1logo: ${e3.message.slice(0, 80)}`;
+    }
+    return l2;
+  });
+  return { meus_anuncios_lidos: meus.length, fonte_dos_meus_anuncios: fonte, ...tentativas.length ? { erros: [...new Set(tentativas)].slice(0, 4) } : {}, linhas };
+}
+
+// src/skills-embutidas.ts
+var SKILLS = {
+  "anunciar-mercado-livre": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Anunciar no Mercado Livre (JadyponHidro)\n\nPelas ferramentas do servidor Mercado Livre (API). Chrome s\xF3 na confer\xEAncia final. Produto passado = publicar direto, sem pr\xE9via e sem "posso publicar?". Portugu\xEAs simples.\n\n## Antes\n- Precisa do SKU do UpSeller. Khalil mandou s\xF3 o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.\n- N\xE3o anunciar: marca Tigre, caixas d\'\xE1gua, tanques, itens muito grandes. Nunca ligar ao cat\xE1logo.\n- An\xFAncio J\xC1 EXISTENTE: autoriza\xE7\xE3o antes de mudar pre\xE7o, t\xEDtulo ou dados (completar o vazio pode direto).\n\n## Passo a passo (poucas chamadas)\n1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padr\xE3o: R$ 5 abaixo de R$ 60, 10% do pre\xE7o acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d\'\xE1gua/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).\n   - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.\n   - T\xEDtulo com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.\n   - `fotos` "NENHUMA" ou menos de 3: rode o Buscador de Fotos (`salvar_foto_produto` com `urls_imagem` = fotos do fornecedor e `paginas_fotos` = `fotos_paginas` da pesquisa), descarte repetidas e siga; ainda menos de 3 depois de publicar: "Gerar fotos com IA" no editor do an\xFAncio.\n2. Preencha TODAS as `vazias`, nenhuma em branco:\n   - O que a ficha/descri\xE7\xE3o j\xE1 diz e o que \xE9 \xF3bvio do produto: direto.\n   - `sugestoes_ml` que estiverem certas: use.\n   - O resto: **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n   - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. N\xFAmero com unidade ("30 cm"). `value_id: "-1"` s\xF3 quando a caracter\xEDstica n\xE3o existe no produto.\n3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = s\xF3 as que voc\xEA preencheu no passo 2. A ficha j\xE1 p\xF5e t\xEDtulo, descri\xE7\xE3o, EAN, marca, modelo, embalagem, SKU, fotos, garantia de f\xE1brica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.\n   - Kit/caixa fechada: t\xEDtulo come\xE7a pela quantidade total ("Kit 10 Joelhos\u2026", "1500 Pregos\u2026"); custo da ficha j\xE1 \xE9 do kit.\n   - Galvanizados: "[Pe\xE7a] [\xC2ngulo/Tipo] Galvanizado [Medida] Rosca BSP [F\xEAmea/Macho] - Segurimax", marca Segurimax.\n   - Varia\xE7\xF5es (v\xE1rias medidas): um an\xFAncio s\xF3, `variations` com estoque de cada uma.\n4. **Confer\xEAncia (obrigat\xF3ria, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Voc\xEA recebe" do an\xFAncio e `find` para "exclama\xE7\xE3o/alerta vermelho no pre\xE7o de atacado ou no an\xFAncio".\n   - "Voc\xEA recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50 (ou `frete_fonte` pedindo para conferir): custo de envio real = pre\xE7o \u2212 `tarifa_total` \u2212 "Voc\xEA recebe" da tela. Chame `calcular_preco` com `ficha`, `category_id`, o lucro pedido e `frete_vendedor` = esse valor; se o pre\xE7o mudar, `update_item` com o novo pre\xE7o e o `wholesale` novo, e confira a tela de novo.\n   - Exclama\xE7\xE3o vermelha no atacado com pre\xE7o sugerido pelo ML: coloque o pre\xE7o sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugest\xE3o: tire a faixa.\n   - S\xF3 se alguma caracter\xEDstica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, bot\xE3o "Sugerir caracter\xEDsticas" da se\xE7\xE3o vazia e "Confirmar".\n   - Feche a aba.\n\n## Resposta final (curta)\nAlerta vermelho primeiro (onde, motivo, o que fez). Depois: link, pre\xE7o, "Voc\xEA recebe", lucro, atacado, o que veio de estimativa/produto parecido. N\xE3o repita o an\xFAncio no chat.\n\nConta desconectada: `connect_account` (p\xE1gina local; nunca pe\xE7a App ID ou senha no chat).',
+  "cadastrar-produto-upseller-formulario": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Cadastrar produto no UpSeller (formul\xE1rio no Chrome)\n\nSem planilha, sem perguntar. Recebe nome do produto (e c\xF3digo ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). V\xE1rios produtos: um por vez, na mesma aba. Nenhum campo em branco.\n\n## 1. Dados (pesquise o MODELO EXATO)\n- **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o c\xF3digo e leia s\xF3 o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf(\'C\xF3d.: \'+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil j\xE1 mandou nome, custo e Emb., nem abra. Dois pre\xE7os (vermelho = promo\xE7\xE3o, azul = normal): SEMPRE o azul, o maior.\n- **Embalagem m\xEDnima:** "Emb." PC0025 = pacote com 25. S\xF3 vende fechado: custo = unit\xE1rio \xD7 quantidade, t\xEDtulo "Kit 25 \u2026", peso e medidas do kit, descri\xE7\xE3o com "Conte\xFAdo da embalagem: 25 unidades".\n- **Palavras do t\xEDtulo:** UMA `search_products` para ver as palavras que os an\xFAncios repetem no t\xEDtulo.\n- **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n- **EAN: OBRIGAT\xD3RIO** e real, da mesma marca e modelo (sem ele o ML recusa). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + c\xF3digo. Nunca de produto parecido, nunca inventado. N\xE3o achou: rode de novo a ordem de fontes com outros termos e o cat\xE1logo do ML (`search_catalog`) at\xE9 achar; nunca salve sem EAN e nunca entregue com EAN faltando.\n- **T\xEDtulo de venda** at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: "Torques Armador 12 Corta Dobra Arma\xE7\xE3o De Ferro Vergalh\xE3o". O ML puxa este t\xEDtulo.\n- **Descri\xE7\xE3o** at\xE9 1000 caracteres, texto puro: "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; ESPECIFICA\xC7\xD5ES T\xC9CNICAS em "Campo: valor". S\xF3 dados confirmados, sem prometer norma/certifica\xE7\xE3o.\n- **Peso e medidas:** do produto EMBALADO, gramas e cm, sempre arredondados para cima. Acqualimp: planilha Acqualimp, aba "Tabela de Pesos e Medidas".\n- **NCM/CEST:** NCM na ficha do fornecedor ("Class. Fiscal") ou pesquisa; CEST pelo NCM, sem pontos.\n- **SKU:** s\xF3 n\xFAmeros e que n\xE3o exista no UpSeller (pode ser o c\xF3digo Eletroleste se num\xE9rico). UpSeller acusou duplicado: some 1 e tente de novo.\n\n## 2. Ficha e formul\xE1rio (nesta ordem)\n1. `salvar_ficha_produto` com todos os dados (lista na se\xE7\xE3o 3) ANTES do formul\xE1rio.\n2. `script_upseller` com `sku` e `categoria` (a mais pr\xF3xima das existentes: \xC1gua Fria, Ferramentas, Utilidades, Prego\u2026) e `link_fornecedor`.\n3. Aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` e `javascript_tool` UMA vez com o script devolvido. Ele preenche tudo (inclusive c\xF3digo de barras, categoria, NCM e CEST) e clica em Salvar. Leia s\xF3 a linha de resultado: "SALVO com sucesso" = pronto; "SKU duplicado" = SKU + 1, salve a ficha de novo e rode outra vez; "PROBLEMAS" = corrija o dado e rode de novo. Sem print, sem ler a p\xE1gina. Feche a aba.\n\n## 3. Dados da ficha (obrigat\xF3rio, \xE9 o que o UpSeller e o an\xFAncio do ML puxam)\n`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do an\xFAncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Di\xE2metro, Voltagem\u2026) e `estimados` (campos que vieram de estimativa ou produto parecido).\n\n## Resposta final (curta)\nSKU, t\xEDtulo, EAN com a fonte, custo, peso/medidas, NCM/CEST, fotos achadas e o que veio de estimativa ou produto parecido.',
+  "fluxo-produto-novo-ml": '# Produto novo: fornecedor \u2192 dados \u2192 fotos \u2192 UpSeller \u2192 Mercado Livre\n\n## Regras que valem acima de tudo (sem exce\xE7\xE3o)\n\n1. **O pedido j\xE1 \xE9 a autoriza\xE7\xE3o.** N\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo j\xE1 est\xE1 liberado.\n2. **Nunca desista e nunca escreva "n\xE3o achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. N\xE3o existe limite de tentativas: o Gemini \xE9 pago e ilimitado.\n3. **Ordem fixa de fontes** (passe para a pr\xF3xima s\xF3 quando a anterior n\xE3o trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 `pesquisar_dados_produto` de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML (`search_catalog`).\n4. **Produto parecido** vale s\xF3 para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**\n5. **EAN em conflito:** cat\xE1logo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.\n6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado n\xE3o trava o lote: siga e volte nele no fim com outras fontes.\n7. **Economia de token:** nada de print ou p\xE1gina inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.\n8. **Entrega:** s\xF3 no final, depois de revisar um por um. Uma tabela: SKU | t\xEDtulo | link | pre\xE7o | Voc\xEA recebe | fotos | ok.\n\n## Caminho r\xE1pido (lote de 1 a 20): use sempre\n1. `preparar_lote` com TODOS os produtos numa chamada s\xF3. Casa Mimosa: `referencia`. Eletroleste: `referencia` = c\xF3digo, `custo` = pre\xE7o azul (o maior) e `quantidade_kit` = Emb. (leia v\xE1rios de uma vez no site com UM `javascript_tool`). Ele faz dentro do plugin: dados e fotos oficiais do fornecedor, Gemini com Google, categoria, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas, SKU, ficha e pre\xE7o. Volta uma linha por produto.\n2. Linhas com `FALTA`: `perguntar_gemini` em texto livre (todos os campos que faltam do produto numa pergunta, com o site de cada dado) e `salvar_ficha_produto`. Revise r\xE1pido os t\xEDtulos da tabela.\n3. Fotos: `salvar_foto_produto` com `nome_arquivo` da linha e `paginas_fotos` = `fotos_paginas` (Eletroleste: `codigo`), v\xE1rios em paralelo. Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.\n4. UpSeller: `script_upseller` + uma aba no formul\xE1rio + `javascript_tool` uma vez por produto.\n5. ML: `preparar_anuncio` \u2192 `create_item`. Painel s\xF3 se `frete_fonte` n\xE3o for "API do ML". `FALTA_FOTO`: deixe para o fim e fa\xE7a todos numa aba s\xF3.\n6. Revis\xE3o um por um e a tabela final.\n\n## Passo a passo por produto\n\n### 1. Fornecedor (d\xE1 a FOTO BASE: a 1\xAA foto do an\xFAncio vem de onde o produto foi achado)\n- **Casa Mimosa:** `dados_fornecedor` com a refer\xEAncia exata + `pasta` (+ `nome_arquivo`). Traz EAN, custo (j\xE1 o maior pre\xE7o), especifica\xE7\xF5es e link, e j\xE1 salva as fotos oficiais na pasta. Elas s\xE3o a base.\n- **Eletroleste:** custo no site (logado no Chrome) lendo s\xF3 o item com `javascript_tool`; dois pre\xE7os = o azul, o maior. "Emb." PC0025 = kit de 25 (custo \xD7 25, t\xEDtulo "Kit 25 \u2026"). A foto base vem pelo Buscador com `codigo` = c\xF3digo Eletroleste.\n\n### 2. Dados\n- `pesquisar_dados_produto` com nome exato + marca + c\xF3digo do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.\n- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca pe\xE7a "s\xF3 JSON": a\xED o Gemini n\xE3o pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita at\xE9 completar.\n- T\xEDtulo de venda at\xE9 60 caracteres no padr\xE3o ML com as palavras que o cliente busca (kit: come\xE7a pela quantidade total). Descri\xE7\xE3o em texto puro, sem promessas de norma.\n\n### 3. Fotos (m\xEDnimo 3 diferentes; 1\xAA = foto base do fornecedor)\n- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).\n- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Dispon\xEDvel no Google Play"), desenho t\xE9cnico, ambiente, pessoa, outro modelo.\n- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.\n- Menos de 3: chame de novo com outro termo/p\xE1gina. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).\n\n### 4. UpSeller (uma chamada de JavaScript)\n- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU s\xF3 n\xFAmeros e in\xE9dito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.\n- `script_upseller` (sku, categoria do UpSeller: \xC1gua Fria, Ferramentas, Utilidades\u2026) \u2192 aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` \u2192 `javascript_tool` UMA vez com o script \u2192 leia s\xF3 a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a p\xE1gina, sem clicar campo por campo.\n\n### 5. Mercado Livre\n- `preparar_anuncio` (ficha = SKU) \u2192 preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) \u2192 `create_item` uma vez (ficha, pre\xE7o, estoque 25 para produto novo, atacado).\n- Confer\xEAncia no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Voc\xEA recebe" bate com o c\xE1lculo; exclama\xE7\xE3o vermelha no atacado = coloque o pre\xE7o sugerido pelo ML.\n- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` \u2192 se\xE7\xE3o Fotos \u2192 "Gerar fotos" \u2192 "Adicionar" nas que mostram o produto certo at\xE9 ter 3 ou mais \u2192 a IA p\xF5e a foto dela como capa: arraste a foto base (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 "Confirmar". Caracter\xEDstica vazia: "Sugerir caracter\xEDsticas".\n\n### 6. Revis\xE3o final (obrigat\xF3ria)\nPara cada an\xFAncio: t\xEDtulo, EAN, todas as caracter\xEDsticas, descri\xE7\xE3o, 3+ fotos sem repeti\xE7\xE3o e principal primeiro, pre\xE7o e atacado sem alerta. Corrija o que achar e s\xF3 ent\xE3o entregue a tabela.\n\n## Escolher o lote (quando Khalil pede "20 produtos")\n- Voc\xEA escolhe. Linhas/marcas que ele ainda n\xE3o anuncia (j\xE1 tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d\'\xE1gua, tanques ou itens grandes.\n- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, c\xF3digo, pre\xE7o).\n- `calcular_preco` para o pre\xE7o de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele j\xE1 anuncia.\n\nAn\xFAncio J\xC1 publicado: n\xE3o mude pre\xE7o, t\xEDtulo ou dados sem "sim" do Khalil (completar campo vazio pode).'
+};
+
+// src/instrucoes.ts
+var INSTRUCOES = `JadyponHidro (Khalil). Produto novo / lote de an\xFAncios = trabalho AUTORIZADO do in\xEDcio ao fim: n\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento, n\xE3o diga "n\xE3o achei". S\xF3 responda no final, com o trabalho pronto e revisado. Portugu\xEAs simples.
+
+Produto novo ou lote (1 a 20) = este fluxo; texto completo: ler_skill("fluxo-produto-novo-ml") s\xF3 se precisar.
+1. preparar_lote com TODOS os produtos numa chamada (Mimosa: refer\xEAncia; Eletroleste: c\xF3digo, custo = pre\xE7o azul/maior e Emb.). Ele faz no plugin, sem gastar seus tokens: dados e fotos oficiais do fornecedor, Gemini com Google (EAN, peso, medidas, NCM, CEST), categoria, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas, SKU novo, ficha e pre\xE7o. Devolve uma linha por produto.
+2. S\xF3 o que vier em FALTA: perguntar_gemini em TEXTO LIVRE com tudo que falta (nunca "s\xF3 JSON") e salvar_ficha_produto. Sem limite de tentativas. EAN e fotos nunca de produto parecido.
+3. FOTOS (m\xEDnimo 3, 1\xAA = foto do fornecedor onde o produto foi achado): salvar_foto_produto com nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo). Ele confere com a foto do fornecedor pelo Gemini; s\xF3 quando ele mandar a imagem, olhe e descarte as erradas.
+4. UPSELLER: script_upseller(sku, categoria) \u2192 aba no Chrome no formul\xE1rio \u2192 javascript_tool UMA vez por produto. Sem print.
+5. ML: preparar_anuncio(ficha) \u2192 s\xF3 as vazias que faltarem \u2192 create_item (price = preco.preco, estoque 25, atacado). Painel do ML s\xF3 se frete_fonte n\xE3o for "API do ML" ou houver aviso. An\xFAncios com FALTA_FOTO: no fim do lote, numa aba s\xF3, "Gerar fotos" no editor de cada um, foto do fornecedor de volta para a 1\xAA posi\xE7\xE3o.
+6. Revise um por um e entregue UMA tabela: SKU, link, pre\xE7o, fotos, ok.
+An\xFAncio J\xC1 publicado: n\xE3o altere pre\xE7o/t\xEDtulo/dados sem "sim" do Khalil. N\xE3o anunciar Tigre, caixas d'\xE1gua, tanques.`;
+
+// src/presets.ts
+import fs9 from "node:fs";
+import os6 from "node:os";
+import path8 from "node:path";
+function file() {
+  const dir2 = path8.join(os6.homedir(), ".mcp-mercadolivre");
+  fs9.mkdirSync(dir2, { recursive: true });
+  return path8.join(dir2, "presets.json");
+}
+function readAll() {
+  try {
+    return JSON.parse(fs9.readFileSync(file(), "utf8"));
+  } catch {
+    return {};
+  }
+}
+function getPreset(key) {
+  return readAll()[key];
+}
+function savePreset(key, preset) {
+  const all = readAll();
+  all[key] = preset;
+  fs9.writeFileSync(file(), JSON.stringify(all, null, 1));
+}
+function listPresets() {
+  return Object.entries(readAll()).map(([key, p]) => ({
+    key,
+    category_id: p.category_id,
+    attributes: p.attributes.length
+  }));
+}
+
 // src/index.ts
-var server = new McpServer({
-  name: "mcp-mercadolivre",
-  version: "2.0.18"
-});
+var server = new McpServer(
+  { name: "mcp-mercadolivre", version: "2.3.0" },
+  { instructions: INSTRUCOES }
+);
 var safety = resolveSafety();
 enforceTokenPermissions();
 var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
@@ -71777,6 +76459,9 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "pesquisar_dados_produto",
   "avaliar_produtos_candidatos",
   "ler_skill",
+  "dados_fornecedor",
+  "script_upseller",
+  "preparar_lote",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -71810,6 +76495,25 @@ var registeredCount = ALL_TOOLS.filter((t5) => toolAllowed(t5, safety)).length;
 console.error(
   `Safety: profile=${safety.profile}, read_only=${safety.readOnly}, tools=${registeredCount}/${ALL_TOOLS.length}`
 );
+function fotosDaFicha(f2) {
+  const lista = [...f2.fotos ?? []];
+  const nomes = new Set(lista.map((x2) => x2.split(/[\\/]/).pop().toLowerCase()));
+  const chave = (x2) => {
+    const n2 = x2.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+    if (/fornecedor/i.test(n2)) return Number(n2.match(/(\d+)$/)?.[1] ?? 0);
+    const m2 = n2.match(/ (\d+)$/);
+    return 100 + (m2 ? Number(m2[1]) : 1);
+  };
+  const achadas = findImagesByName(f2.nome_produto ?? f2.titulo ?? "").sort((a2, b2) => chave(a2) - chave(b2));
+  for (const x2 of achadas) {
+    const n2 = x2.split(/[\\/]/).pop().toLowerCase();
+    if (!nomes.has(n2)) {
+      nomes.add(n2);
+      lista.push(x2);
+    }
+  }
+  return lista.slice(0, 10);
+}
 var SITE_CURRENCY = {
   MLB: "BRL",
   MLA: "ARS",
@@ -72317,7 +77021,7 @@ registerTool(
         input.flex ??= true;
         input.shipping ??= { mode: "me2", local_pick_up: true };
         if (!input.pictures?.length && !input.photos_folder) {
-          if (ficha.fotos?.length) input.pictures = ficha.fotos;
+          if (ficha.fotos?.length) input.pictures = fotosDaFicha(ficha);
           else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
           else {
             const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
@@ -72483,6 +77187,10 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
         warnings: created.warnings,
         done: followUps
       };
+      result.fotos = resolvedPictures.length;
+      if (fotosDescartadas.length) result.fotos_pequenas_tiradas = fotosDescartadas;
+      if (resolvedPictures.length < 3)
+        result.FALTA_FOTO = `S\xF3 ${resolvedPictures.length} foto(s). Agora: editor do an\xFAncio no Chrome (https://www.mercadolivre.com.br/anuncios/${itemId}/modificar) \u2192 Fotos \u2192 "Gerar fotos" (IA do ML) \u2192 Adicionar at\xE9 ter 3 ou mais; arraste a foto do produto (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 Confirmar.`;
       if (input.check_quality) {
         try {
           const q2 = await checkListingQuality(itemId);
@@ -72793,7 +77501,7 @@ registerTool(
   },
   async ({ file_path }) => {
     try {
-      const ext = path8.extname(file_path).toLowerCase();
+      const ext = path9.extname(file_path).toLowerCase();
       if (!VIDEO_EXTENSIONS.has(ext)) {
         return fail(
           new Error(
@@ -72811,7 +77519,7 @@ registerTool(
       form.append(
         "file",
         new Blob([new Uint8Array(buffer)]),
-        path8.basename(file_path)
+        path9.basename(file_path)
       );
       const video = await meliPostForm(
         "/pictures",
@@ -72890,9 +77598,9 @@ registerTool(
         "application/pdf"
       );
       const ext = response_type === "zpl2" ? "zpl" : "pdf";
-      const labelsDir = path8.join(rootDir, "labels");
+      const labelsDir = path9.join(rootDir, "labels");
       await mkdir(labelsDir, { recursive: true });
-      const filePath = path8.join(labelsDir, `label_${shipment_id}.${ext}`);
+      const filePath = path9.join(labelsDir, `label_${shipment_id}.${ext}`);
       await writeFile(filePath, data);
       return ok({
         file_path: filePath,
@@ -73180,9 +77888,9 @@ registerTool(
   },
   async ({ item_ids, date_from, date_to }) => {
     try {
-      const fmt = (d2) => d2.toISOString().slice(0, 10);
-      const to2 = date_to ?? fmt(/* @__PURE__ */ new Date());
-      const from = date_from ?? fmt(new Date(Date.now() - 29 * 24 * 60 * 60 * 1e3));
+      const fmt2 = (d2) => d2.toISOString().slice(0, 10);
+      const to2 = date_to ?? fmt2(/* @__PURE__ */ new Date());
+      const from = date_from ?? fmt2(new Date(Date.now() - 29 * 24 * 60 * 60 * 1e3));
       const data = await meliGet("/items/visits", {
         ids: item_ids.join(","),
         date_from: from,
@@ -73387,7 +78095,7 @@ registerTool(
       const pred = preds.find((p) => p.category_id === categoryId);
       const sugestoes = (pred?.attributes ?? []).filter((a2) => a2.id && !filled.has(a2.id) && a2.value_name).map((a2) => `${a2.id}=${a2.value_name}`);
       const missing = missingAttributes(categoryAttrs, filled, "new");
-      const fotos = f2.fotos?.length ? f2.fotos : findImagesByName(f2.nome_produto ?? f2.titulo ?? "").map((x2) => x2.split(/[\\/]/).pop());
+      const fotos = fotosDaFicha(f2).map((x2) => x2.split(/[\\/]/).pop());
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f2);
       let preco;
@@ -73463,6 +78171,7 @@ registerTool(
     }
   },
   async ({ produto }) => {
+    let erroGemini = "";
     if (temChaveGemini()) {
       try {
         const cat = await meliGet("/products/search", { site_id: config2.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] }));
@@ -73473,27 +78182,101 @@ registerTool(
         const dicas = itens.slice(0, 3).map((p) => "Cat\xE1logo Mercado Livre (pode estar errado, confira): " + p.name).join("\n");
         return ok(await pesquisarComGemini(produto, dicas, itens));
       } catch (e3) {
-        console.error("pesquisar_dados_produto: Gemini falhou:", e3.message);
+        erroGemini = e3.message.slice(0, 300);
+        console.error("pesquisar_dados_produto: Gemini falhou:", erroGemini);
       }
     }
     try {
-      return ok(
-        await pesquisarDadosProduto(produto, async (q2) => {
-          const data = await meliGet("/products/search", {
-            site_id: config2.siteId,
-            q: q2,
-            limit: 5
-          });
-          return (data.results ?? []).map((p) => ({
-            name: String(p.name ?? ""),
-            attributes: Array.isArray(p.attributes) ? p.attributes.map((a2) => ({
-              id: a2.id,
-              name: a2.name,
-              value: a2.value_name
-            })) : []
-          }));
+      const r2 = await pesquisarDadosProduto(produto, async (q2) => {
+        const data = await meliGet("/products/search", {
+          site_id: config2.siteId,
+          q: q2,
+          limit: 5
+        });
+        return (data.results ?? []).map((p) => ({
+          name: String(p.name ?? ""),
+          attributes: Array.isArray(p.attributes) ? p.attributes.map((a2) => ({
+            id: a2.id,
+            name: a2.name,
+            value: a2.value_name
+          })) : []
+        }));
+      });
+      return ok(erroGemini ? { erro_gemini: erroGemini, ...r2 } : r2);
+    } catch (err) {
+      return fail(erroGemini ? new Error(`Gemini: ${erroGemini} | pesquisa gr\xE1tis: ${err.message}. Use perguntar_gemini (texto livre) com tudo que falta.`) : err);
+    }
+  }
+);
+registerTool(
+  "preparar_lote",
+  {
+    description: "FIRST call for a batch of new products (1 to 20): does ALL the research inside the plugin, 4 at a time, with no tokens spent by Claude: Casa Mimosa data + official photos, Gemini with Google (EAN, weight, package, NCM, CEST, photo pages), ML category, title + description + category characteristics written by Gemini, a new numeric SKU, the product sheet saved and the price computed. Returns ONE short row per product (sku, titulo, ean, preco, FALTA, fotos_paginas). Then only fix what is in FALTA, complete photos, run script_upseller and create_item per SKU.",
+    inputSchema: {
+      produtos: external_exports.array(
+        external_exports.object({
+          nome: external_exports.string().min(3).describe("Nome do produto com marca e modelo"),
+          fornecedor: external_exports.enum(["mimosa", "eletroleste", "outro"]).optional(),
+          referencia: external_exports.string().optional().describe("Refer\xEAncia Casa Mimosa ou c\xF3digo Eletroleste"),
+          custo: external_exports.number().positive().optional().describe("Custo (obrigat\xF3rio para Eletroleste: pre\xE7o azul, o maior)"),
+          quantidade_kit: external_exports.number().int().min(1).optional().describe("Emb. m\xEDnima da Eletroleste (custo \xD7 quantidade)"),
+          marca: external_exports.string().optional(),
+          modelo: external_exports.string().optional()
         })
-      );
+      ).min(1).max(20),
+      pasta: external_exports.string().optional().describe("Subpasta de Fotos d produtos (padr\xE3o Utilit\xE1rios)")
+    }
+  },
+  async ({ produtos, pasta }) => {
+    try {
+      return ok(await prepararLote(produtos, pasta ?? "Utilit\xE1rios"));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "script_upseller",
+  {
+    description: "Returns ONE ready JavaScript (javascript_tool) that fills the WHOLE UpSeller product form from the saved product sheet (SKU, title, cost, description, supplier link, brand, weight, package, barcode, category, NCM, CEST) and clicks Salvar: open https://app.upseller.com/pt/products/product-add?productType=single, run it once, read the one-line result. No screenshots, no reading the page. Save the sheet first (salvar_ficha_produto). If the result says 'SKU duplicado', call again with sku_upseller = SKU + 1.",
+    inputSchema: {
+      sku: external_exports.string().regex(/^\d+$/).describe("SKU da ficha"),
+      categoria: external_exports.string().optional().describe("Categoria do UpSeller (padr\xE3o Utilidades), ex.: \xC1gua Fria, Ferramentas, Prego"),
+      link_fornecedor: external_exports.string().optional(),
+      salvar: external_exports.boolean().optional().describe("Clicar em Salvar no fim (padr\xE3o true)")
+    }
+  },
+  async ({ sku, categoria, link_fornecedor, salvar }) => {
+    try {
+      const f2 = loadFicha(sku);
+      if (!f2) return fail(new Error(`Ficha ${sku} n\xE3o existe: chame salvar_ficha_produto antes.`));
+      const faltam = ["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"].filter((k2) => !f2[k2]);
+      if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Pesquise e salve antes (nenhum campo vazio no UpSeller).`));
+      return { content: [{ type: "text", text: scriptUpseller(f2, categoria ?? "Utilidades", link_fornecedor, salvar !== false) }] };
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "dados_fornecedor",
+  {
+    description: "Casa Mimosa supplier data in ONE free call (public site API, no browser, no Gemini): name, brand, reference, EAN, cost (highest price), official photo URLs, specs, description, link. Use it FIRST for every Casa Mimosa product; the EAN is valid without a second source. With pasta (+ the exact reference in busca) it also saves the official photos in the photos folder: they are the BASE photos and go FIRST in the sheet; the Buscador de Fotos only completes up to 3+. Search by product name or Mimosa reference code.",
+    inputSchema: {
+      busca: external_exports.string().min(2).describe("Nome do produto ou refer\xEAncia da Casa Mimosa"),
+      max: external_exports.number().int().min(1).max(5).optional().describe("Quantos produtos devolver (padr\xE3o 3)"),
+      pasta: external_exports.string().optional().describe("Subpasta de Fotos d produtos: baixa as fotos oficiais do 1\xBA produto achado (use com a refer\xEAncia exata)"),
+      nome_arquivo: external_exports.string().optional().describe("Nome base das fotos (padr\xE3o: nome do produto)")
+    }
+  },
+  async ({ busca, max, pasta, nome_arquivo }) => {
+    try {
+      const r2 = await dadosMimosa(busca, max ?? 3);
+      if (pasta && r2.produtos[0]?.fotos.length) {
+        const nome = nomeArquivo(nome_arquivo ?? String(r2.produtos[0].nome ?? "produto"));
+        return ok({ ...r2, fotos_salvas: await salvarFotosFornecedor(r2.produtos[0].fotos, pasta, nome) });
+      }
+      return ok(r2);
     } catch (err) {
       return fail(err);
     }
@@ -73502,7 +78285,7 @@ registerTool(
 registerTool(
   "perguntar_gemini",
   {
-    description: "Free-text question to Gemini with Google Search (billing is on). For product data prefer pesquisar_dados_produto, which already insists until all fields are found. Returns the answer text and source sites.",
+    description: 'Free-text question to Gemini with Google Search (paid, unlimited). For product data use pesquisar_dados_produto first (it insists by itself); use this only for what is still missing, asking ALL missing fields in one question with exact name, brand and model code. Incomplete answer: ask again right away with other terms, as many times as needed. Never give up and never report "not found" to Khalil.',
     inputSchema: {
       pergunta: external_exports.string().min(10).describe("Product (name, brand, supplier code) + every missing field")
     }
@@ -73605,8 +78388,8 @@ registerTool(
   },
   async ({ category_id, limit }) => {
     try {
-      const path9 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
-      const data = await meliGet(path9);
+      const path10 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
+      const data = await meliGet(path10);
       const list = Array.isArray(data) ? data : data.results ?? [];
       const trends = list.slice(0, limit).map((t5) => ({ keyword: t5.keyword, url: t5.url }));
       return ok({ site: config2.siteId, category_id: category_id ?? null, trends });
@@ -73873,9 +78656,9 @@ registerTool(
   },
   async ({ campaign_id, date_from, date_to }) => {
     try {
-      const fmt = (d2) => d2.toISOString().slice(0, 10);
-      const to2 = date_to ?? fmt(/* @__PURE__ */ new Date());
-      const from = date_from ?? fmt(new Date(Date.now() - 29 * 24 * 60 * 60 * 1e3));
+      const fmt2 = (d2) => d2.toISOString().slice(0, 10);
+      const to2 = date_to ?? fmt2(/* @__PURE__ */ new Date());
+      const from = date_from ?? fmt2(new Date(Date.now() - 29 * 24 * 60 * 60 * 1e3));
       const data = await meliGet(
         `/advertising/product_ads/campaigns/${campaign_id}/metrics`,
         { date_from: from, date_to: to2 }

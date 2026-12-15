@@ -21,7 +21,7 @@ function models(): string[] {
 
 // Mensagem padrão: o caminho grátis é o site do Gemini no Chrome (sem chave, sem custo).
 const SEM_API =
-  "A API do Gemini não pesquisa no Google no plano grátis. NÃO tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
+  "O Gemini respondeu sem pesquisar no Google (ou a chave não está configurada). NÃO tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
 
 export interface GeminiAnswer {
   aviso?: string;
@@ -78,8 +78,8 @@ export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
   }
   const prompt =
     "Responda em português do Brasil, curto e direto, só com dados que você achou na pesquisa. " +
-    "Para cada dado diga o site de onde veio. Se não achar o exato, diga qual produto parecido (mesma marca/linha) usou e o que muda. " +
-    "Nunca invente código de barras (EAN/GTIN).\n\n" +
+    "Para cada dado diga o site de onde veio. Peso, medidas, NCM e CEST: se o modelo exato não publicar, use o de produto MUITO parecido (mesma marca e linha) e diga qual. " +
+    "EAN/GTIN: SÓ do modelo exato pedido (mesma marca, modelo, cor e medida); nunca de outro modelo, nunca inventado; se não achar, diga \"EAN: não achado\" e continue os outros dados.\n\n" +
     pergunta;
   const errors: string[] = [];
   const dead = new Set<string>(); // modelo que não existe para esta chave
@@ -112,6 +112,39 @@ export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
 
 export function temChaveGemini(): boolean {
   return Boolean(apiKey());
+}
+
+// Converte um texto de pesquisa em JSON, SEM pesquisa no Google. Separado de
+// propósito: quando a pergunta pede "responda só JSON", o Gemini deixa de
+// pesquisar no Google (testado em 15/12/2026 nos 4 modelos), e a pesquisa
+// voltava vazia. Agora: pesquisa em texto livre primeiro, formata depois.
+export async function formatarJson(texto: string, formato: string, modeloPreferido?: string): Promise<string> {
+  const lista = modeloPreferido ? [modeloPreferido, ...models().filter((m) => m !== modeloPreferido)] : models();
+  const prompt = "Converta os dados abaixo para JSON, sem inventar nada (o que não estiver no texto fica null).\n" + formato + "\n\nDADOS:\n" + texto;
+  for (const m of lista) {
+    try {
+      const r = await call(m, prompt, false);
+      if (r.resposta) return r.resposta;
+    } catch (err) {
+      if ((err as { status?: number }).status === 404) continue;
+    }
+  }
+  return "";
+}
+
+// Texto gerado sem pesquisa (escrever título/descrição a partir de dados já achados).
+export async function gerarSemPesquisa(prompt: string): Promise<string> {
+  if (!apiKey()) throw new Error(SEM_API);
+  for (const m of models()) {
+    try {
+      const r = await call(m, prompt, false);
+      if (r.resposta) return r.resposta;
+    } catch (err) {
+      const st = (err as { status?: number }).status;
+      if (st === 401 || st === 403) throw err;
+    }
+  }
+  throw new Error("Gemini não respondeu");
 }
 
 // Conversa com histórico (para insistir: "faltou X, pesquise de novo"). Sempre com pesquisa no Google.

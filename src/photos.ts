@@ -2,6 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { meliPostForm } from "./meli-client.js";
+import jpeg from "jpeg-js";
+import { PNG } from "pngjs";
 
 // Fotos locais: o usuário guarda as fotos de cada produto numa pasta do
 // computador ("foto de produtos"). Em vez de mandar a imagem pelo chat
@@ -165,6 +167,78 @@ export function isLocalImageRef(ref: string): boolean {
 
 // Aceita: URL, id de foto, caminho de arquivo, nome de arquivo (procurado na
 // pasta de fotos) ou pasta inteira (todas as imagens, em ordem de nome).
+
+// Tamanho da imagem lendo só o cabeçalho (JPEG, PNG, WEBP, GIF). O Mercado
+// Livre recusa o anúncio inteiro se UMA foto tiver menos de 500 px num lado
+// e 250 no outro; então a foto pequena é tirada antes de publicar.
+export function imageSize(file: string): { w: number; h: number } | null {
+  try {
+    const fd = fs.openSync(file, "r");
+    const b = Buffer.alloc(65536);
+    const n = fs.readSync(fd, b, 0, b.length, 0);
+    fs.closeSync(fd);
+    if (n > 24 && b.readUInt32BE(0) === 0x89504e47) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+    if (n > 10 && b.toString("ascii", 0, 3) === "GIF") return { w: b.readUInt16LE(6), h: b.readUInt16LE(8) };
+    if (n > 30 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP") {
+      const t = b.toString("ascii", 12, 16);
+      if (t === "VP8 ") return { w: b.readUInt16LE(26) & 0x3fff, h: b.readUInt16LE(28) & 0x3fff };
+      if (t === "VP8L") { const v = b.readUInt32LE(21); return { w: (v & 0x3fff) + 1, h: ((v >> 14) & 0x3fff) + 1 }; }
+      if (t === "VP8X") return { w: 1 + b.readUIntLE(24, 3), h: 1 + b.readUIntLE(27, 3) };
+    }
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      let i = 2;
+      while (i + 9 < n) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1];
+        if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    }
+  } catch { /* sem tamanho: deixa o ML decidir */ }
+  return null;
+}
+
+// Tamanho do PRODUTO na foto, sem a margem branca: o Mercado Livre corta o
+// fundo branco e mede o que sobra (no teste, uma foto 600x600 com a peça fina
+// no meio foi recusada). Precisa de 500 px num lado e 250 no outro.
+export function areaUtil(file: string): { w: number; h: number } | null {
+  try {
+    const buf = fs.readFileSync(file);
+    let img: { width: number; height: number; data: Uint8Array | Buffer } | null = null;
+    if (buf[0] === 0xff && buf[1] === 0xd8) img = jpeg.decode(buf, { useTArray: true, maxMemoryUsageInMB: 512 });
+    else if (buf[0] === 0x89 && buf[1] === 0x50) img = PNG.sync.read(buf);
+    if (!img) return null;
+    const { width: W, height: H, data } = img;
+    const claro = (x: number, y: number) => {
+      const i = (y * W + x) * 4;
+      return (data[i + 3] ?? 255) < 20 || (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240);
+    };
+    let x0 = W, x1 = -1, y0 = H, y1 = -1;
+    const passo = Math.max(1, Math.floor(Math.min(W, H) / 400));
+    for (let y = 0; y < H; y += passo) for (let x = 0; x < W; x += passo) {
+      if (claro(x, y)) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) return { w: 0, h: 0 };
+    return { w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  } catch {
+    return null;
+  }
+}
+
+export function fotoPequena(file: string): string | null {
+  const s = imageSize(file);
+  if (!s) return null;
+  const ok = (w: number, h: number) => Math.max(w, h) >= 500 && Math.min(w, h) >= 250;
+  if (!ok(s.w, s.h)) return `${path.basename(file)} (${s.w}x${s.h} px)`;
+  const u = areaUtil(file);
+  if (u && !ok(u.w, u.h)) return `${path.basename(file)} (produto ocupa só ${u.w}x${u.h} px sem a margem branca)`;
+  return null;
+}
+
+// Fotos tiradas na última chamada por serem pequenas demais (o anúncio avisa).
+export let fotosDescartadas: string[] = [];
+
 export async function resolvePictureRefs(
   refs: string[] | undefined,
   folder: string | undefined
@@ -198,6 +272,13 @@ export async function resolvePictureRefs(
     order.push({ file });
   }
 
+  fotosDescartadas = [];
+  for (let k = order.length - 1; k >= 0; k--) {
+    const item = order[k];
+    if (typeof item === "string") continue;
+    const p = fotoPequena(item.file);
+    if (p) { fotosDescartadas.unshift(p); order.splice(k, 1); }
+  }
   for (const item of order) if (typeof item !== "string") files.push(item.file);
   const ids = await Promise.all(files.map(uploadFile));
   let i = 0;

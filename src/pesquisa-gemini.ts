@@ -3,7 +3,7 @@
 // conversa) só no que faltou, até trazer tudo. Devolve o mesmo formato da
 // pesquisa antiga, mais as páginas com fotos do produto exato.
 
-import { conversarGemini, type Turno } from "./gemini.js";
+import { conversarGemini, formatarJson, type Turno } from "./gemini.js";
 import { dadosDoCatalogo, eanValido, numero, type Achado, type ItemCatalogo, type Resultado } from "./pesquisa.js";
 
 type Campo = "ean" | "peso_g" | "altura_cm" | "largura_cm" | "comprimento_cm" | "diametro_cm" | "ncm" | "cest" | "material" | "cor";
@@ -34,8 +34,9 @@ function primeiraPergunta(produto: string, dicas: string): string {
     `Pesquise na internet (Brasil) os dados do produto: ${produto}.\n` +
     (dicas ? dicas + "\n" : "") +
     "Preciso de: EAN/GTIN, peso, altura, largura, comprimento (e diâmetro/bitola se houver), NCM, CEST, material, cor e páginas com fotos profissionais do modelo exato. " +
-    "Procure no site do fabricante, fichas técnicas em PDF e lojas grandes. Nunca invente EAN: se não achar o exato, use null.\n" +
-    FORMATO
+    "Procure no site do fabricante, fichas técnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). " +
+    "Responda em lista, um dado por linha, com o site de cada um e os links completos das páginas de fotos. " +
+    "EAN só do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas são da embalagem; se o modelo exato não publicar, diga o de um produto muito parecido da mesma marca/linha e avise que é parecido."
   );
 }
 
@@ -49,7 +50,7 @@ function perguntaDeInsistencia(faltam: Campo[], rodada: number, invalidos: strin
     t +=
       "Se o modelo exato realmente não tem esse dado publicado, use o de um produto MUITO parecido (mesma marca e linha, mesmo tamanho) e marque exato=false; para EAN NUNCA use produto parecido. ";
   }
-  t += "Mantenha os campos que já achou e devolva o JSON completo.";
+  t += "Responda em lista, um dado por linha, com o site de cada um.";
   return t;
 }
 
@@ -137,7 +138,8 @@ export async function pesquisarComGemini(produto: string, dicas = "", catalogo: 
     modelo = resp.modelo;
     resp.fontes.forEach((f) => f.site && fontes.add(f.site));
     turnos.push({ role: "model", parts: [{ text: resp.resposta }] });
-    const j = lerJson(resp.resposta);
+    // pesquisa em texto livre; o JSON é feito numa chamada separada sem Google
+    const j = lerJson(resp.resposta) ?? lerJson(await formatarJson(resp.resposta, FORMATO, modelo));
     const invalidos: string[] = [];
     if (j) {
       for (const c of Object.keys(ROT) as Campo[]) {
@@ -154,7 +156,7 @@ export async function pesquisarComGemini(produto: string, dicas = "", catalogo: 
         }
       }
     } else {
-      invalidos.push("Sua última resposta não veio em JSON: responda SÓ com o bloco JSON no formato pedido.");
+      invalidos.push("Não consegui ler os dados da sua resposta: responda em lista, um dado por linha (EAN, peso, altura, largura, comprimento, NCM, CEST, material, cor), com o site de cada um.");
     }
     const faltam = OBRIGATORIOS.filter((c) => !achados.has(c));
     if (!faltam.length && (!invalidos.length || j)) break;

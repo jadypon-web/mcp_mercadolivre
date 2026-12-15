@@ -1,0 +1,205 @@
+// preparar_lote: faz DENTRO do plugin (sem gastar token do Claude) todo o
+// trabalho de pesquisa de até 20 produtos, 4 ao mesmo tempo:
+// fornecedor (Casa Mimosa: dados + fotos oficiais) → Gemini com Google (EAN,
+// peso, medidas, NCM, CEST, páginas de fotos) → categoria do ML → Gemini sem
+// Google escreve título, descrição e características da categoria → SKU novo
+// → ficha salva → preço calculado. Devolve UMA tabela curta.
+
+import { meliGet } from "./meli-client.js";
+import { config } from "./config.js";
+import { dadosMimosa, salvarFotosFornecedor } from "./fornecedor.js";
+import { pesquisarComGemini } from "./pesquisa-gemini.js";
+import { gerarSemPesquisa } from "./gemini.js";
+import { saveFicha, loadFicha, listFichas, fichaPackage, type Ficha } from "./ficha.js";
+import { getCategoryAttributes, isFillable, isRequired } from "./listing.js";
+import { calcularPreco } from "./pricing.js";
+
+export interface ItemLote {
+  nome: string;
+  fornecedor?: "mimosa" | "eletroleste" | "outro";
+  referencia?: string;
+  custo?: number;
+  quantidade_kit?: number;
+  marca?: string;
+  modelo?: string;
+}
+
+let ultimoSku = 0;
+function proximoSku(): string {
+  if (!ultimoSku) {
+    const nums = listFichas(100000)
+      .map((f) => Number(f.sku))
+      .filter((n) => Number.isFinite(n) && n < 900000);
+    ultimoSku = nums.length ? Math.max(...nums) : 10000;
+  }
+  while (loadFicha(String(++ultimoSku)));
+  return String(ultimoSku);
+}
+
+async function emParalelo<T, R>(itens: T[], n: number, fn: (x: T, i: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(itens.length);
+  let k = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n, itens.length) }, async () => {
+      while (k < itens.length) {
+        const i = k++;
+        out[i] = await fn(itens[i], i);
+      }
+    })
+  );
+  return out;
+}
+
+// mesmo nome que o Buscador de Fotos usa (nomeSeguro), para ele achar as fotos do fornecedor como referência
+export const nomeArquivo = (s: string) => s.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "foto";
+
+async function escrever(dados: Record<string, unknown>, attrs: Array<Record<string, unknown>>) {
+  const lista = attrs
+    .filter((a) => isFillable(a) && !["BRAND", "MODEL", "GTIN", "SELLER_SKU", "EMPTY_GTIN_REASON"].includes(String(a.id)))
+    .slice(0, 40)
+    .map((a) => {
+      const vals = Array.isArray(a.values) ? (a.values as Array<{ name?: string }>).slice(0, 12).map((v) => v.name) : [];
+      return `${a.id} (${a.name})${isRequired(a) ? " *" : ""}${vals.length ? ": " + vals.join(" | ") : ""}`;
+    })
+    .join("\n");
+  const prompt =
+    "Você escreve anúncios do Mercado Livre da loja JadyponHidro (material hidráulico/construção). Use SÓ os dados abaixo; não invente norma, certificação, garantia nem medida.\n" +
+    "1) titulo: até 60 caracteres, Cada Palavra Com Inicial Maiúscula, sem emoji, com as palavras que o cliente busca: [produto] + [medida/modelo] + [uso] + [marca se couber]. Kit: começa pela quantidade total (\"Kit 10 ...\").\n" +
+    "2) descricao: texto puro, até 1000 caracteres: linha \"[Produto] – [medida/modelo] – [marca]\"; parágrafo de uso; parágrafo de características; depois \"ESPECIFICAÇÕES TÉCNICAS\" com linhas \"Campo: valor\". Sem emoji, sem CAIXA ALTA fora desse título.\n" +
+    "3) atributos: para cada característica da lista que os dados permitem responder, o valor (nas listas fechadas, use exatamente um dos valores; números com unidade, ex.: \"25 mm\"). Não responda o que não souber.\n" +
+    'Responda SÓ JSON: {"titulo":"","descricao":"","atributos":{"ID":"valor"}}\n\n' +
+    "DADOS:\n" + JSON.stringify(dados) + "\n\nCARACTERÍSTICAS DA CATEGORIA:\n" + lista;
+  const txt = await gerarSemPesquisa(prompt);
+  const m = txt.match(/\{[\s\S]*\}/);
+  return m ? (JSON.parse(m[0]) as { titulo?: string; descricao?: string; atributos?: Record<string, string> }) : {};
+}
+
+async function umProduto(p: ItemLote, pasta: string) {
+  const faltas: string[] = [];
+  const forn = p.fornecedor ?? (p.referencia && /^\d{4,7}$/.test(p.referencia) ? "mimosa" : "outro");
+  let nome = p.nome;
+  let marca = p.marca;
+  let custo = p.custo;
+  let ean: string | undefined;
+  let eanFonte: string | undefined;
+  let especificacoes: Record<string, string> | undefined;
+  let descFornecedor: string | undefined;
+  let link: string | undefined;
+  const fotos: string[] = [];
+  const base = nomeArquivo(p.nome);
+
+  if (forn === "mimosa") {
+    const r = await dadosMimosa(p.referencia ?? p.nome, 1).catch(() => null);
+    const m = r?.produtos[0];
+    if (m) {
+      nome = String(m.nome ?? nome);
+      marca ??= m.marca;
+      custo ??= m.custo_site;
+      if (m.ean && /^\d{8,14}$/.test(m.ean)) { ean = m.ean; eanFonte = "Casa Mimosa (fornecedor)"; }
+      especificacoes = m.especificacoes;
+      descFornecedor = m.descricao;
+      link = m.link;
+      if (m.fotos.length) {
+        const s = await salvarFotosFornecedor(m.fotos, pasta, base).catch(() => null);
+        if (s?.salvas.length) fotos.push(...s.salvas);
+      }
+    } else faltas.push("não achei na Casa Mimosa");
+  }
+  if (custo && p.quantidade_kit && p.quantidade_kit > 1 && forn !== "mimosa") custo = custo * p.quantidade_kit;
+
+  // Gemini com Google: dados que faltam + páginas de fotos
+  const buscaNome = [nome, marca, p.modelo].filter(Boolean).join(" ");
+  let pesq: Awaited<ReturnType<typeof pesquisarComGemini>> | null = null;
+  try {
+    const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: buscaNome.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
+    const itens = (cat.results ?? []).map((x) => ({
+      name: String(x.name ?? ""),
+      attributes: Array.isArray(x.attributes) ? (x.attributes as Array<Record<string, unknown>>).map((a) => ({ id: a.id as string | undefined, name: a.name as string | undefined, value: a.value_name as string | undefined })) : [],
+    }));
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens);
+  } catch (e) {
+    faltas.push("Gemini: " + (e as Error).message.slice(0, 80));
+  }
+  const ach = (pesq?.achou ?? {}) as Record<string, { valor: string | number; site: string; parecido?: boolean }>;
+  const num = (k: string) => (ach[k] ? Math.ceil(Number(ach[k].valor)) : undefined);
+  if (!ean && ach["EAN"]) { ean = String(ach["EAN"].valor); eanFonte = ach["EAN"].site; }
+  const estimados = Object.entries(ach).filter(([, v]) => v.parecido).map(([k]) => k);
+
+  // categoria e texto do anúncio
+  const disc = await meliGet<Array<{ category_id?: string; category_name?: string }>>(`/sites/${config.siteId}/domain_discovery/search`, { q: nome, limit: 1 }).catch(() => []);
+  const categoria = Array.isArray(disc) ? disc[0] : undefined;
+  const attrs = categoria?.category_id ? await getCategoryAttributes(categoria.category_id).catch(() => []) : [];
+  const dados = {
+    nome, marca, modelo: p.modelo, quantidade_kit: p.quantidade_kit ?? 1, ean,
+    material: ach["material"]?.valor, cor: ach["cor"]?.valor, diametro_cm: ach["diâmetro (cm)"]?.valor,
+    especificacoes, descricao_fornecedor: descFornecedor,
+  };
+  let texto: Awaited<ReturnType<typeof escrever>> = {};
+  try { texto = await escrever(dados, attrs); } catch (e) { faltas.push("texto: " + (e as Error).message.slice(0, 60)); }
+
+  const sku = proximoSku();
+  const ficha: Partial<Ficha> & { sku: string } = {
+    sku,
+    titulo: texto.titulo?.slice(0, 60),
+    nome_produto: base,
+    descricao: texto.descricao,
+    marca,
+    modelo: p.modelo,
+    gtin: ean && /^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(ean) ? ean : undefined,
+    gtin_fonte: eanFonte,
+    peso_g: num("peso (gramas)"),
+    comprimento_cm: num("comprimento (cm)"),
+    largura_cm: num("largura (cm)"),
+    altura_cm: num("altura (cm)"),
+    custo,
+    quantidade_kit: p.quantidade_kit ?? 1,
+    fornecedor: forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : undefined,
+    codigo_fornecedor: p.referencia,
+    ncm: ach["NCM"] ? String(ach["NCM"].valor) : undefined,
+    cest: ach["CEST"] ? String(ach["CEST"].valor) : undefined,
+    fotos: fotos.length ? fotos : undefined,
+    pasta_fotos: pasta,
+    caracteristicas: texto.atributos,
+    estimados: estimados.length ? estimados : undefined,
+  };
+  const f = saveFicha(ficha);
+  for (const [k, v] of Object.entries({ titulo: f.titulo, descricao: f.descricao, gtin: f.gtin, custo: f.custo, peso: f.peso_g, medidas: f.altura_cm && f.largura_cm && f.comprimento_cm, ncm: f.ncm, cest: f.cest }))
+    if (!v) faltas.push(k);
+
+  let preco: { preco?: number; voce_recebe?: number; lucro?: number } | string | undefined;
+  const pkg = fichaPackage(f);
+  if (f.custo && categoria?.category_id) {
+    preco = await calcularPreco({ custo: f.custo, category_id: categoria.category_id, embalagem: pkg, lucro: {} })
+      .then((r) => ({ preco: (r as any).preco, voce_recebe: (r as any).voce_recebe, lucro: (r as any).lucro }))
+      .catch((e) => "erro: " + (e as Error).message.slice(0, 60));
+  }
+  return {
+    sku,
+    titulo: f.titulo,
+    ean: f.gtin ? `${f.gtin} (${String(f.gtin_fonte ?? "").slice(0, 30)})` : undefined,
+    custo: f.custo,
+    preco,
+    categoria: categoria ? `${categoria.category_id} ${categoria.category_name}` : undefined,
+    peso_medidas: pkg ? `${f.peso_g} g ${f.comprimento_cm}x${f.largura_cm}x${f.altura_cm}` : undefined,
+    ncm_cest: `${f.ncm ?? "?"}/${f.cest ?? "?"}`,
+    fotos_fornecedor: fotos.length,
+    nome_arquivo: base,
+    fotos_paginas: pesq?.fotos_paginas?.slice(0, 4).map((x) => x.pagina),
+    link_fornecedor: link,
+    estimados: f.estimados,
+    FALTA: faltas.length ? faltas : undefined,
+  };
+}
+
+export async function prepararLote(itens: ItemLote[], pasta: string) {
+  ultimoSku = 0;
+  const linhas = await emParalelo(itens, 4, (p) =>
+    umProduto(p, pasta).catch((e) => ({ nome: p.nome, FALTA: ["erro: " + (e as Error).message.slice(0, 120)] }))
+  );
+  return {
+    pasta,
+    produtos: linhas,
+    proximo:
+      "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), até 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha já junta as fotos da pasta pelo nome, a do fornecedor primeiro.",
+  };
+}

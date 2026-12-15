@@ -26,7 +26,9 @@ import {
 } from "./safety.js";
 import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
-import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
+import { resolvePictureRefs, findPhotosDir, findImagesByName, fotosDescartadas } from "./photos.js";
+import { scriptUpseller } from "./upseller.js";
+import { prepararLote, nomeArquivo } from "./lote.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini, temChaveGemini } from "./gemini.js";
@@ -34,6 +36,8 @@ import { pesquisarComGemini } from "./pesquisa-gemini.js";
 import { pesquisarDadosProduto } from "./pesquisa.js";
 import { avaliarProdutos } from "./candidatos.js";
 import { SKILLS } from "./skills-embutidas.js";
+import { INSTRUCOES } from "./instrucoes.js";
+import { dadosMimosa, salvarFotosFornecedor } from "./fornecedor.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
   attributeInput,
@@ -62,10 +66,10 @@ import {
   variationInput,
 } from "./listing.js";
 
-const server = new McpServer({
-  name: "mcp-mercadolivre",
-  version: "2.0.18",
-});
+const server = new McpServer(
+  { name: "mcp-mercadolivre", version: "2.3.0" },
+  { instructions: INSTRUCOES }
+);
 
 const safety = resolveSafety();
 enforceTokenPermissions();
@@ -93,6 +97,9 @@ const FULL_DESCRIPTION = new Set([
   "pesquisar_dados_produto",
   "avaliar_produtos_candidatos",
   "ler_skill",
+  "dados_fornecedor",
+  "script_upseller",
+  "preparar_lote",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -134,6 +141,26 @@ const registeredCount = ALL_TOOLS.filter((t) => toolAllowed(t, safety)).length;
 console.error(
   `Safety: profile=${safety.profile}, read_only=${safety.readOnly}, tools=${registeredCount}/${ALL_TOOLS.length}`
 );
+
+// Fotos do anúncio: as da ficha primeiro (a do fornecedor é a base) e depois as
+// outras da pasta com o mesmo nome (as que o Buscador de Fotos completou).
+function fotosDaFicha(f: Ficha): string[] {
+  const lista = [...(f.fotos ?? [])];
+  const nomes = new Set(lista.map((x) => x.split(/[\\/]/).pop()!.toLowerCase()));
+  // ordem: fornecedor, depois a 1ª do Buscador ("nome.jpg"), depois "nome 2", "nome 3"...
+  const chave = (x: string) => {
+    const n = x.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "");
+    if (/fornecedor/i.test(n)) return Number(n.match(/(\d+)$/)?.[1] ?? 0);
+    const m = n.match(/ (\d+)$/);
+    return 100 + (m ? Number(m[1]) : 1);
+  };
+  const achadas = findImagesByName(f.nome_produto ?? f.titulo ?? "").sort((a, b) => chave(a) - chave(b));
+  for (const x of achadas) {
+    const n = x.split(/[\\/]/).pop()!.toLowerCase();
+    if (!nomes.has(n)) { nomes.add(n); lista.push(x); }
+  }
+  return lista.slice(0, 10);
+}
 
 const SITE_CURRENCY: Record<string, string> = {
   MLB: "BRL",
@@ -966,7 +993,7 @@ registerTool(
         input.flex ??= true;
         input.shipping ??= { mode: "me2", local_pick_up: true };
         if (!input.pictures?.length && !input.photos_folder) {
-          if (ficha.fotos?.length) input.pictures = ficha.fotos;
+          if (ficha.fotos?.length) input.pictures = fotosDaFicha(ficha);
           else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
           else {
             const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
@@ -1146,6 +1173,10 @@ registerTool(
         warnings: created.warnings,
         done: followUps,
       };
+      result.fotos = resolvedPictures.length;
+      if (fotosDescartadas.length) result.fotos_pequenas_tiradas = fotosDescartadas;
+      if (resolvedPictures.length < 3)
+        result.FALTA_FOTO = `Só ${resolvedPictures.length} foto(s). Agora: editor do anúncio no Chrome (https://www.mercadolivre.com.br/anuncios/${itemId}/modificar) → Fotos → "Gerar fotos" (IA do ML) → Adicionar até ter 3 ou mais; arraste a foto do produto (fundo branco) para a 1ª posição → Confirmar.`;
       if (input.check_quality) {
         try {
           const q = await checkListingQuality(itemId);
@@ -2363,7 +2394,7 @@ registerTool(
         .filter((a) => a.id && !filled.has(a.id) && a.value_name)
         .map((a) => `${a.id}=${a.value_name}`);
       const missing = missingAttributes(categoryAttrs, filled, "new");
-      const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop()!);
+      const fotos = fotosDaFicha(f).map((x) => x.split(/[\\/]/).pop()!);
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f);
       let preco: unknown;
@@ -2445,6 +2476,7 @@ registerTool(
     },
   },
   async ({ produto }) => {
+    let erroGemini = "";
     if (temChaveGemini()) {
       try {
         const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
@@ -2458,12 +2490,12 @@ registerTool(
         return ok(await pesquisarComGemini(produto, dicas, itens));
       } catch (e) {
         // sem saldo/chave recusada: cai na pesquisa grátis abaixo e avisa
-        console.error("pesquisar_dados_produto: Gemini falhou:", (e as Error).message);
+        erroGemini = (e as Error).message.slice(0, 300);
+        console.error("pesquisar_dados_produto: Gemini falhou:", erroGemini);
       }
     }
     try {
-      return ok(
-        await pesquisarDadosProduto(produto, async (q) => {
+      const r = await pesquisarDadosProduto(produto, async (q) => {
           const data = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", {
             site_id: config.siteId,
             q,
@@ -2479,8 +2511,91 @@ registerTool(
                 }))
               : [],
           }));
-        })
-      );
+        });
+      return ok(erroGemini ? { erro_gemini: erroGemini, ...r } : r);
+    } catch (err) {
+      return fail(erroGemini ? new Error(`Gemini: ${erroGemini} | pesquisa grátis: ${(err as Error).message}. Use perguntar_gemini (texto livre) com tudo que falta.`) : err);
+    }
+  }
+);
+
+registerTool(
+  "preparar_lote",
+  {
+    description:
+      "FIRST call for a batch of new products (1 to 20): does ALL the research inside the plugin, 4 at a time, with no tokens spent by Claude: Casa Mimosa data + official photos, Gemini with Google (EAN, weight, package, NCM, CEST, photo pages), ML category, title + description + category characteristics written by Gemini, a new numeric SKU, the product sheet saved and the price computed. Returns ONE short row per product (sku, titulo, ean, preco, FALTA, fotos_paginas). Then only fix what is in FALTA, complete photos, run script_upseller and create_item per SKU.",
+    inputSchema: {
+      produtos: z
+        .array(
+          z.object({
+            nome: z.string().min(3).describe("Nome do produto com marca e modelo"),
+            fornecedor: z.enum(["mimosa", "eletroleste", "outro"]).optional(),
+            referencia: z.string().optional().describe("Referência Casa Mimosa ou código Eletroleste"),
+            custo: z.number().positive().optional().describe("Custo (obrigatório para Eletroleste: preço azul, o maior)"),
+            quantidade_kit: z.number().int().min(1).optional().describe("Emb. mínima da Eletroleste (custo × quantidade)"),
+            marca: z.string().optional(),
+            modelo: z.string().optional(),
+          })
+        )
+        .min(1)
+        .max(20),
+      pasta: z.string().optional().describe("Subpasta de Fotos d produtos (padrão Utilitários)"),
+    },
+  },
+  async ({ produtos, pasta }) => {
+    try {
+      return ok(await prepararLote(produtos, pasta ?? "Utilitários"));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "script_upseller",
+  {
+    description:
+      "Returns ONE ready JavaScript (javascript_tool) that fills the WHOLE UpSeller product form from the saved product sheet (SKU, title, cost, description, supplier link, brand, weight, package, barcode, category, NCM, CEST) and clicks Salvar: open https://app.upseller.com/pt/products/product-add?productType=single, run it once, read the one-line result. No screenshots, no reading the page. Save the sheet first (salvar_ficha_produto). If the result says 'SKU duplicado', call again with sku_upseller = SKU + 1.",
+    inputSchema: {
+      sku: z.string().regex(/^\d+$/).describe("SKU da ficha"),
+      categoria: z.string().optional().describe("Categoria do UpSeller (padrão Utilidades), ex.: Água Fria, Ferramentas, Prego"),
+      link_fornecedor: z.string().optional(),
+      salvar: z.boolean().optional().describe("Clicar em Salvar no fim (padrão true)"),
+    },
+  },
+  async ({ sku, categoria, link_fornecedor, salvar }) => {
+    try {
+      const f = loadFicha(sku);
+      if (!f) return fail(new Error(`Ficha ${sku} não existe: chame salvar_ficha_produto antes.`));
+      const faltam = (["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"] as const).filter((k) => !f[k]);
+      if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Pesquise e salve antes (nenhum campo vazio no UpSeller).`));
+      return { content: [{ type: "text" as const, text: scriptUpseller(f, categoria ?? "Utilidades", link_fornecedor, salvar !== false) }] };
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "dados_fornecedor",
+  {
+    description:
+      "Casa Mimosa supplier data in ONE free call (public site API, no browser, no Gemini): name, brand, reference, EAN, cost (highest price), official photo URLs, specs, description, link. Use it FIRST for every Casa Mimosa product; the EAN is valid without a second source. With pasta (+ the exact reference in busca) it also saves the official photos in the photos folder: they are the BASE photos and go FIRST in the sheet; the Buscador de Fotos only completes up to 3+. Search by product name or Mimosa reference code.",
+    inputSchema: {
+      busca: z.string().min(2).describe("Nome do produto ou referência da Casa Mimosa"),
+      max: z.number().int().min(1).max(5).optional().describe("Quantos produtos devolver (padrão 3)"),
+      pasta: z.string().optional().describe("Subpasta de Fotos d produtos: baixa as fotos oficiais do 1º produto achado (use com a referência exata)"),
+      nome_arquivo: z.string().optional().describe("Nome base das fotos (padrão: nome do produto)"),
+    },
+  },
+  async ({ busca, max, pasta, nome_arquivo }) => {
+    try {
+      const r = await dadosMimosa(busca, max ?? 3);
+      if (pasta && r.produtos[0]?.fotos.length) {
+        const nome = nomeArquivo(nome_arquivo ?? String(r.produtos[0].nome ?? "produto"));
+        return ok({ ...r, fotos_salvas: await salvarFotosFornecedor(r.produtos[0].fotos, pasta, nome) });
+      }
+      return ok(r);
     } catch (err) {
       return fail(err);
     }
@@ -2491,7 +2606,7 @@ registerTool(
   "perguntar_gemini",
   {
     description:
-      "Free-text question to Gemini with Google Search (billing is on). For product data prefer pesquisar_dados_produto, which already insists until all fields are found. Returns the answer text and source sites.",
+      "Free-text question to Gemini with Google Search (paid, unlimited). For product data use pesquisar_dados_produto first (it insists by itself); use this only for what is still missing, asking ALL missing fields in one question with exact name, brand and model code. Incomplete answer: ask again right away with other terms, as many times as needed. Never give up and never report \"not found\" to Khalil.",
     inputSchema: {
       pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
     },
