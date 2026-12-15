@@ -111,7 +111,7 @@ function lerDado(c: Campo, bruto: unknown, invalidos: string[]): Dado | null {
   return { valor: Math.round(n * 100) / 100, fonte, exato };
 }
 
-export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = []): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
+export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = [], maxRodadas = MAX_RODADAS, prazoMs = 0): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
   const turnos: Turno[] = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas) }] }];
   const achados = new Map<Campo, Dado>();
   const fotos = new Map<string, string>();
@@ -121,7 +121,8 @@ export async function pesquisarComGemini(produto: string, dicas = "", catalogo: 
   let falhas = 0;
   let ultimoErro = "";
 
-  while (rodada < MAX_RODADAS) {
+  const fimPrazo = prazoMs ? Date.now() + prazoMs : Infinity;
+  while (rodada < maxRodadas && Date.now() < fimPrazo) {
     rodada++;
     let resp;
     try {

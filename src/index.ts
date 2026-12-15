@@ -28,7 +28,7 @@ import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
 import { resolvePictureRefs, findPhotosDir, findImagesByName, fotosDescartadas } from "./photos.js";
 import { scriptUpseller } from "./upseller.js";
-import { prepararLote, nomeArquivo } from "./lote.js";
+import { prepararLote, statusLote, nomeArquivo } from "./lote.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini, temChaveGemini } from "./gemini.js";
@@ -67,7 +67,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.3.0" },
+  { name: "mcp-mercadolivre", version: "2.3.1" },
   { instructions: INSTRUCOES }
 );
 
@@ -100,6 +100,7 @@ const FULL_DESCRIPTION = new Set([
   "dados_fornecedor",
   "script_upseller",
   "preparar_lote",
+  "status_lote",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -2545,6 +2546,21 @@ registerTool(
   async ({ produtos, pasta }) => {
     try {
       return ok(await prepararLote(produtos, pasta ?? "Utilitários"));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "status_lote",
+  {
+    description: "Result of a preparar_lote still running (waits up to 100 s). Returns the finished rows; call again while pronto is false.",
+    inputSchema: { lote: z.string() },
+  },
+  async ({ lote }) => {
+    try {
+      return ok(await statusLote(lote));
     } catch (err) {
       return fail(err);
     }

@@ -27,9 +27,10 @@ export interface ItemLote {
 let ultimoSku = 0;
 function proximoSku(): string {
   if (!ultimoSku) {
+    // SKUs curtos (5 dígitos) como os que ele já usa; nunca repete ficha existente
     const nums = listFichas(100000)
       .map((f) => Number(f.sku))
-      .filter((n) => Number.isFinite(n) && n < 900000);
+      .filter((n) => Number.isFinite(n) && n >= 10000 && n < 100000);
     ultimoSku = nums.length ? Math.max(...nums) : 10000;
   }
   while (loadFicha(String(++ultimoSku)));
@@ -102,6 +103,7 @@ async function umProduto(p: ItemLote, pasta: string) {
       if (m.fotos.length) {
         const s = await salvarFotosFornecedor(m.fotos, pasta, base).catch(() => null);
         if (s?.salvas.length) fotos.push(...s.salvas);
+        else faltas.push("foto do fornecedor: " + (s?.problemas?.join("; ") ?? "não baixou"));
       }
     } else faltas.push("não achei na Casa Mimosa");
   }
@@ -116,7 +118,7 @@ async function umProduto(p: ItemLote, pasta: string) {
       name: String(x.name ?? ""),
       attributes: Array.isArray(x.attributes) ? (x.attributes as Array<Record<string, unknown>>).map((a) => ({ id: a.id as string | undefined, name: a.name as string | undefined, value: a.value_name as string | undefined })) : [],
     }));
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens);
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 150000);
   } catch (e) {
     faltas.push("Gemini: " + (e as Error).message.slice(0, 80));
   }
@@ -191,15 +193,36 @@ async function umProduto(p: ItemLote, pasta: string) {
   };
 }
 
+// O lote roda em segundo plano: a chamada do Claude tem limite de tempo (no
+// teste, 5 produtos passaram de 3 min e a chamada caiu). preparar_lote espera
+// até ~100 s; o que não ficou pronto se busca com status_lote.
+type Linha = Record<string, unknown>;
+const lotes = new Map<string, { total: number; linhas: Linha[]; pronto: boolean; inicio: number }>();
+
+const PROXIMO =
+  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), até 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha já junta as fotos da pasta pelo nome, a do fornecedor primeiro.";
+
+async function esperar(id: string, ms: number) {
+  const fim = Date.now() + ms;
+  while (Date.now() < fim && !lotes.get(id)?.pronto) await new Promise((r) => setTimeout(r, 1000));
+  const l = lotes.get(id);
+  if (!l) throw new Error("Lote não encontrado (o Claude foi reiniciado?). As fichas prontas estão em salvar_ficha_produto.");
+  return l.pronto
+    ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l.inicio) / 6000) / 10, produtos: l.linhas, proximo: PROXIMO }
+    : { lote: id, pronto: false, prontos: `${l.linhas.filter(Boolean).length}/${l.total}`, faca: `chame status_lote("${id}") (espera até 100 s). Enquanto isso, já pode fazer UpSeller/fotos dos que estão prontos.`, produtos_prontos: l.linhas.filter(Boolean) };
+}
+
 export async function prepararLote(itens: ItemLote[], pasta: string) {
   ultimoSku = 0;
-  const linhas = await emParalelo(itens, 4, (p) =>
-    umProduto(p, pasta).catch((e) => ({ nome: p.nome, FALTA: ["erro: " + (e as Error).message.slice(0, 120)] }))
-  );
-  return {
-    pasta,
-    produtos: linhas,
-    proximo:
-      "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), até 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha já junta as fotos da pasta pelo nome, a do fornecedor primeiro.",
-  };
+  const id = "L" + Date.now().toString(36);
+  const estado = { total: itens.length, linhas: new Array<Linha>(itens.length), pronto: false, inicio: Date.now() };
+  lotes.set(id, estado);
+  void emParalelo(itens, 4, async (p, i) => {
+    estado.linhas[i] = await umProduto(p, pasta).catch((e) => ({ nome: p.nome, FALTA: ["erro: " + (e as Error).message.slice(0, 120)] }));
+  }).finally(() => { estado.pronto = true; });
+  return esperar(id, 100000);
+}
+
+export function statusLote(id: string) {
+  return esperar(id, 100000);
 }

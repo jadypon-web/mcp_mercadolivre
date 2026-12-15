@@ -11325,7 +11325,7 @@ var require_png = __commonJS({
     var Parser2 = require_parser_async();
     var Packer = require_packer_async();
     var PNGSync = require_png_sync();
-    var PNG2 = exports.PNG = function(options) {
+    var PNG3 = exports.PNG = function(options) {
       Stream2.call(this);
       options = options || {};
       this.width = options.width | 0;
@@ -11354,9 +11354,9 @@ var require_png = __commonJS({
       this._parser.on("close", this._handleClose.bind(this));
       this._packer.on("error", this.emit.bind(this, "error"));
     };
-    util2.inherits(PNG2, Stream2);
-    PNG2.sync = PNGSync;
-    PNG2.prototype.pack = function() {
+    util2.inherits(PNG3, Stream2);
+    PNG3.sync = PNGSync;
+    PNG3.prototype.pack = function() {
       if (!this.data || !this.data.length) {
         this.emit("error", "No data provided");
         return this;
@@ -11368,7 +11368,7 @@ var require_png = __commonJS({
       );
       return this;
     };
-    PNG2.prototype.parse = function(data, callback) {
+    PNG3.prototype.parse = function(data, callback) {
       if (callback) {
         let onParsed, onError;
         onParsed = function(parsedData) {
@@ -11386,27 +11386,27 @@ var require_png = __commonJS({
       this.end(data);
       return this;
     };
-    PNG2.prototype.write = function(data) {
+    PNG3.prototype.write = function(data) {
       this._parser.write(data);
       return true;
     };
-    PNG2.prototype.end = function(data) {
+    PNG3.prototype.end = function(data) {
       this._parser.end(data);
     };
-    PNG2.prototype._metadata = function(metadata) {
+    PNG3.prototype._metadata = function(metadata) {
       this.width = metadata.width;
       this.height = metadata.height;
       this.emit("metadata", metadata);
     };
-    PNG2.prototype._gamma = function(gamma) {
+    PNG3.prototype._gamma = function(gamma) {
       this.gamma = gamma;
     };
-    PNG2.prototype._handleClose = function() {
+    PNG3.prototype._handleClose = function() {
       if (!this._parser.writable && !this._packer.readable) {
         this.emit("close");
       }
     };
-    PNG2.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
+    PNG3.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
       srcX |= 0;
       srcY |= 0;
       width |= 0;
@@ -11428,11 +11428,11 @@ var require_png = __commonJS({
         );
       }
     };
-    PNG2.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
-      PNG2.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
+    PNG3.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
+      PNG3.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
       return this;
     };
-    PNG2.adjustGamma = function(src) {
+    PNG3.adjustGamma = function(src) {
       if (src.gamma) {
         for (let y2 = 0; y2 < src.height; y2++) {
           for (let x2 = 0; x2 < src.width; x2++) {
@@ -11447,8 +11447,8 @@ var require_png = __commonJS({
         src.gamma = 0;
       }
     };
-    PNG2.prototype.adjustGamma = function() {
-      PNG2.adjustGamma(this);
+    PNG3.prototype.adjustGamma = function() {
+      PNG3.adjustGamma(this);
     };
   }
 });
@@ -74097,7 +74097,8 @@ var ALL_TOOLS = [
   "ler_skill",
   "dados_fornecedor",
   "script_upseller",
-  "preparar_lote"
+  "preparar_lote",
+  "status_lote"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -74686,6 +74687,8 @@ if(D.salvar&&!R.length){const btn=[...document.querySelectorAll('button')].find(
 // src/fornecedor.ts
 import fs5 from "node:fs";
 import path5 from "node:path";
+var import_jpeg_js2 = __toESM(require_jpeg_js(), 1);
+var import_pngjs2 = __toESM(require_png(), 1);
 var BASE = "https://www.casamimosa.com.br/api/catalog_system/pub/products/search";
 async function buscar(termo, fq) {
   const url = fq ? `${BASE}?fq=${encodeURIComponent(fq)}&_from=0&_to=5` : `${BASE}/${encodeURIComponent(termo)}?_from=0&_to=5`;
@@ -74771,9 +74774,13 @@ async function salvarFotosFornecedor(urls, pasta, nome) {
         continue;
       }
       const ext = /png/i.test(res.headers.get("content-type") ?? "") ? ".png" : ".jpg";
-      const arq = path5.join(dir2, `${nome} fornecedor ${i2}${ext}`);
+      let arq = path5.join(dir2, `${nome} fornecedor ${i2}${ext}`);
       fs5.writeFileSync(arq, Buffer.from(await res.arrayBuffer()));
-      const p = fotoPequena(arq);
+      let p = fotoPequena(arq);
+      if (p && ampliar(arq)) {
+        if (/\.png$/i.test(arq)) arq = arq.replace(/\.png$/i, ".jpg");
+        p = fotoPequena(arq);
+      }
       if (p) {
         fs5.unlinkSync(arq);
         problemas.push(`foto ${i2}: pequena demais ${p}`);
@@ -74785,6 +74792,37 @@ async function salvarFotosFornecedor(urls, pasta, nome) {
     }
   }
   return { pasta: dir2, salvas, ...problemas.length ? { problemas } : {} };
+}
+function ampliar(arq) {
+  try {
+    const buf = fs5.readFileSync(arq);
+    const png = buf[0] === 137;
+    const img = png ? import_pngjs2.PNG.sync.read(buf) : import_jpeg_js2.default.decode(buf, { useTArray: true, maxMemoryUsageInMB: 512 });
+    const u2 = areaUtil(arq) ?? { w: img.width, h: img.height };
+    const k2 = Math.max(520 / Math.max(u2.w, u2.h, 1), 260 / Math.max(Math.min(u2.w, u2.h), 1));
+    if (k2 <= 1 || k2 > 3) return false;
+    const W2 = Math.ceil(img.width * k2), H2 = Math.ceil(img.height * k2);
+    const out = Buffer.alloc(W2 * H2 * 4, 255);
+    const src = img.data, sw = img.width, sh = img.height;
+    for (let y2 = 0; y2 < H2; y2++) {
+      const fy = Math.min(sh - 1, (y2 + 0.5) / k2 - 0.5), y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(sh - 1, y0 + 1), dy = Math.max(0, fy - y0);
+      for (let x2 = 0; x2 < W2; x2++) {
+        const fx = Math.min(sw - 1, (x2 + 0.5) / k2 - 0.5), x0 = Math.max(0, Math.floor(fx)), x1 = Math.min(sw - 1, x0 + 1), dx = Math.max(0, fx - x0);
+        const o2 = (y2 * W2 + x2) * 4;
+        for (let c2 = 0; c2 < 3; c2++) {
+          const a2 = src[(y0 * sw + x0) * 4 + c2], b2 = src[(y0 * sw + x1) * 4 + c2], cc = src[(y1 * sw + x0) * 4 + c2], d2 = src[(y1 * sw + x1) * 4 + c2];
+          out[o2 + c2] = Math.round(a2 * (1 - dx) * (1 - dy) + b2 * dx * (1 - dy) + cc * (1 - dx) * dy + d2 * dx * dy);
+        }
+        out[o2 + 3] = 255;
+      }
+    }
+    const novo = import_jpeg_js2.default.encode({ data: out, width: W2, height: H2 }, 92).data;
+    fs5.writeFileSync(png ? arq.replace(/\.png$/i, ".jpg") : arq, novo);
+    if (png) fs5.unlinkSync(arq);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // src/gemini.ts
@@ -74813,7 +74851,9 @@ async function call(model, prompt, search) {
   const res = await fetch(`${API}/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey() },
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    // sem isto uma chamada presa travava o lote inteiro (teste de 15/12)
+    signal: AbortSignal.timeout(search ? 75e3 : 45e3)
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -75371,7 +75411,7 @@ function lerDado(c2, bruto, invalidos) {
   if (c2 === "peso_g" && /kg/i.test(texto) && n2 < 100) n2 = n2 * 1e3;
   return { valor: Math.round(n2 * 100) / 100, fonte, exato };
 }
-async function pesquisarComGemini(produto, dicas = "", catalogo = []) {
+async function pesquisarComGemini(produto, dicas = "", catalogo = [], maxRodadas = MAX_RODADAS, prazoMs = 0) {
   const turnos = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas) }] }];
   const achados = /* @__PURE__ */ new Map();
   const fotos = /* @__PURE__ */ new Map();
@@ -75380,7 +75420,8 @@ async function pesquisarComGemini(produto, dicas = "", catalogo = []) {
   let rodada = 0;
   let falhas = 0;
   let ultimoErro = "";
-  while (rodada < MAX_RODADAS) {
+  const fimPrazo = prazoMs ? Date.now() + prazoMs : Infinity;
+  while (rodada < maxRodadas && Date.now() < fimPrazo) {
     rodada++;
     let resp;
     try {
@@ -76075,7 +76116,7 @@ async function calcularPreco(input) {
 var ultimoSku = 0;
 function proximoSku() {
   if (!ultimoSku) {
-    const nums = listFichas(1e5).map((f2) => Number(f2.sku)).filter((n2) => Number.isFinite(n2) && n2 < 9e5);
+    const nums = listFichas(1e5).map((f2) => Number(f2.sku)).filter((n2) => Number.isFinite(n2) && n2 >= 1e4 && n2 < 1e5);
     ultimoSku = nums.length ? Math.max(...nums) : 1e4;
   }
   while (loadFicha(String(++ultimoSku))) ;
@@ -76135,6 +76176,7 @@ async function umProduto(p, pasta) {
       if (m2.fotos.length) {
         const s2 = await salvarFotosFornecedor(m2.fotos, pasta, base).catch(() => null);
         if (s2?.salvas.length) fotos.push(...s2.salvas);
+        else faltas.push("foto do fornecedor: " + (s2?.problemas?.join("; ") ?? "n\xE3o baixou"));
       }
     } else faltas.push("n\xE3o achei na Casa Mimosa");
   }
@@ -76147,7 +76189,7 @@ async function umProduto(p, pasta) {
       name: String(x2.name ?? ""),
       attributes: Array.isArray(x2.attributes) ? x2.attributes.map((a2) => ({ id: a2.id, name: a2.name, value: a2.value_name })) : []
     }));
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens);
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 15e4);
   } catch (e3) {
     faltas.push("Gemini: " + e3.message.slice(0, 80));
   }
@@ -76229,18 +76271,29 @@ async function umProduto(p, pasta) {
     FALTA: faltas.length ? faltas : void 0
   };
 }
+var lotes = /* @__PURE__ */ new Map();
+var PROXIMO = "Para cada SKU: FALTA vazio = seguir; sen\xE3o complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), at\xE9 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha j\xE1 junta as fotos da pasta pelo nome, a do fornecedor primeiro.";
+async function esperar(id, ms2) {
+  const fim = Date.now() + ms2;
+  while (Date.now() < fim && !lotes.get(id)?.pronto) await new Promise((r2) => setTimeout(r2, 1e3));
+  const l2 = lotes.get(id);
+  if (!l2) throw new Error("Lote n\xE3o encontrado (o Claude foi reiniciado?). As fichas prontas est\xE3o em salvar_ficha_produto.");
+  return l2.pronto ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l2.inicio) / 6e3) / 10, produtos: l2.linhas, proximo: PROXIMO } : { lote: id, pronto: false, prontos: `${l2.linhas.filter(Boolean).length}/${l2.total}`, faca: `chame status_lote("${id}") (espera at\xE9 100 s). Enquanto isso, j\xE1 pode fazer UpSeller/fotos dos que est\xE3o prontos.`, produtos_prontos: l2.linhas.filter(Boolean) };
+}
 async function prepararLote(itens, pasta) {
   ultimoSku = 0;
-  const linhas = await emParalelo(
-    itens,
-    4,
-    (p) => umProduto(p, pasta).catch((e3) => ({ nome: p.nome, FALTA: ["erro: " + e3.message.slice(0, 120)] }))
-  );
-  return {
-    pasta,
-    produtos: linhas,
-    proximo: "Para cada SKU: FALTA vazio = seguir; sen\xE3o complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), at\xE9 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha j\xE1 junta as fotos da pasta pelo nome, a do fornecedor primeiro."
-  };
+  const id = "L" + Date.now().toString(36);
+  const estado = { total: itens.length, linhas: new Array(itens.length), pronto: false, inicio: Date.now() };
+  lotes.set(id, estado);
+  void emParalelo(itens, 4, async (p, i2) => {
+    estado.linhas[i2] = await umProduto(p, pasta).catch((e3) => ({ nome: p.nome, FALTA: ["erro: " + e3.message.slice(0, 120)] }));
+  }).finally(() => {
+    estado.pronto = true;
+  });
+  return esperar(id, 1e5);
+}
+function statusLote(id) {
+  return esperar(id, 1e5);
 }
 
 // src/candidatos.ts
@@ -76441,7 +76494,7 @@ function listPresets() {
 
 // src/index.ts
 var server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.3.0" },
+  { name: "mcp-mercadolivre", version: "2.3.1" },
   { instructions: INSTRUCOES }
 );
 var safety = resolveSafety();
@@ -76462,6 +76515,7 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "dados_fornecedor",
   "script_upseller",
   "preparar_lote",
+  "status_lote",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -78230,6 +78284,20 @@ registerTool(
   async ({ produtos, pasta }) => {
     try {
       return ok(await prepararLote(produtos, pasta ?? "Utilit\xE1rios"));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "status_lote",
+  {
+    description: "Result of a preparar_lote still running (waits up to 100 s). Returns the finished rows; call again while pronto is false.",
+    inputSchema: { lote: external_exports.string() }
+  },
+  async ({ lote }) => {
+    try {
+      return ok(await statusLote(lote));
     } catch (err) {
       return fail(err);
     }

@@ -48,6 +48,8 @@ async function call(model: string, prompt: string | Turno[], search: boolean): P
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey() },
     body: JSON.stringify(body),
+    // sem isto uma chamada presa travava o lote inteiro (teste de 15/12)
+    signal: AbortSignal.timeout(search ? 75000 : 45000),
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, any>;
   if (!res.ok) {
