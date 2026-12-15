@@ -70881,7 +70881,47 @@ var ROTULO = {
   cest: "CEST",
   ean: "EAN"
 };
-async function pesquisarDadosProduto(produto) {
+function dadosDoCatalogo(produto, itens) {
+  const tk = tokens(produto).filter((t5) => t5 !== "pvc");
+  let melhor = null;
+  for (const it2 of itens) {
+    const alvo = semAcento(it2.name ?? "");
+    const casou = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
+    if (!melhor || casou > melhor.casou) melhor = { it: it2, casou };
+  }
+  if (!melhor || melhor.casou < 0.6) return null;
+  const exato = melhor.casou >= 0.85;
+  const c2 = {};
+  for (const a2 of melhor.it.attributes ?? []) {
+    const rot = semAcento(`${a2.id ?? ""} ${a2.name ?? ""}`);
+    const v2 = String(a2.value ?? "");
+    if (/gtin|ean|codigo de barras/.test(rot)) {
+      const e3 = v2.match(/\d{8,14}/g)?.find(eanValido);
+      if (e3 && !c2.ean) c2.ean = e3;
+    } else if (/peso|weight/.test(rot)) {
+      const m2 = v2.match(/([\d.,]+)\s*(kg|g)\b/i);
+      if (m2) {
+        const n2 = numero(m2[1]);
+        c2.peso_g = /^k/i.test(m2[2]) ? n2 * 1e3 : n2;
+      }
+    } else if (/altura|height/.test(rot)) {
+      const m2 = v2.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m2) c2.altura_cm = (/^mm/i.test(m2[2]) ? 0.1 : /^m$/i.test(m2[2]) ? 100 : 1) * numero(m2[1]);
+    } else if (/largura|width/.test(rot)) {
+      const m2 = v2.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m2) c2.largura_cm = (/^mm/i.test(m2[2]) ? 0.1 : /^m$/i.test(m2[2]) ? 100 : 1) * numero(m2[1]);
+    } else if (/comprimento|length/.test(rot)) {
+      const m2 = v2.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m2) c2.comprimento_cm = (/^mm/i.test(m2[2]) ? 0.1 : /^m$/i.test(m2[2]) ? 100 : 1) * numero(m2[1]);
+    } else if (/\bncm\b/.test(rot)) {
+      const d2 = v2.replace(/\D/g, "");
+      if (d2.length === 8) c2.ncm = d2;
+    }
+  }
+  return Object.keys(c2).length ? { campos: c2, exato, nome: melhor.it.name } : null;
+}
+async function pesquisarDadosProduto(produto, catalogo) {
+  const doCatalogo = catalogo ? catalogo(produto).catch(() => []) : Promise.resolve([]);
   const consultas = [`${produto} ficha t\xE9cnica pdf`, produto, `${produto} comprar`];
   const tk = tokens(produto);
   const vistos = /* @__PURE__ */ new Set();
@@ -70903,7 +70943,8 @@ async function pesquisarDadosProduto(produto) {
     }
     if (urls.length >= 6) break;
   }
-  if (!urls.length) {
+  const cat = dadosDoCatalogo(produto, await doCatalogo);
+  if (!urls.length && !cat) {
     throw new Error(
       `A pesquisa gr\xE1tis n\xE3o achou p\xE1gina do produto (${notas.join(" | ").slice(0, 120)}; resultados: ${amostra.join(" ; ").slice(0, 300)}). Pr\xF3ximo passo: WebSearch e, por \xFAltimo, Gemini pelo Chrome.`
     );
@@ -70928,6 +70969,13 @@ async function pesquisarDadosProduto(produto) {
     const rot = k2 === "ean_embalagem" ? "EAN da embalagem" : ROTULO[k2];
     if (!(rot in achou)) achou[rot] = { valor, site, ...parecido ? { parecido: true } : {} };
   };
+  if (cat) {
+    for (const k2 of Object.keys(cat.campos)) {
+      if (k2 === "ean" && !cat.exato) continue;
+      const v2 = cat.campos[k2];
+      poe(k2, typeof v2 === "number" ? Math.round(v2 * 100) / 100 : String(v2), "cat\xE1logo Mercado Livre", !cat.exato);
+    }
+  }
   for (const p of lidas.filter((x2) => x2.pdf)) {
     const l2 = linhaDeTabela(p.texto, produto);
     if (!l2) continue;
@@ -70952,7 +71000,7 @@ async function pesquisarDadosProduto(produto) {
     achou,
     nao_achei,
     paginas_lidas: lidas.length,
-    ...lidas.length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {}
+    ...lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {}
   };
 }
 
@@ -71340,7 +71388,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.9"
+  version: "2.0.10"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -72997,14 +73045,30 @@ registerTool(
 registerTool(
   "pesquisar_dados_produto",
   {
-    description: 'FREE product-data search done inside the plugin (no browser, almost no tokens). Searches the web, opens the best pages and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key "EAN" = unit barcode, use this one; "EAN da embalagem" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Fields in nao_achei still missing: then use Gemini in Chrome (last option).',
+    description: 'FREE product-data search done inside the plugin (no browser, almost no tokens). Checks the Mercado Livre catalog (EAN/GTIN), manufacturer PDF datasheets and store pages, and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key "EAN" = unit barcode, use this one; "EAN da embalagem" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Fields in nao_achei still missing: then use Gemini in Chrome (last option).',
     inputSchema: {
       produto: external_exports.string().min(5).describe("Exact product name + brand + model/supplier code")
     }
   },
   async ({ produto }) => {
     try {
-      return ok(await pesquisarDadosProduto(produto));
+      return ok(
+        await pesquisarDadosProduto(produto, async (q2) => {
+          const data = await meliGet("/products/search", {
+            site_id: config2.siteId,
+            q: q2,
+            limit: 5
+          });
+          return (data.results ?? []).map((p) => ({
+            name: String(p.name ?? ""),
+            attributes: Array.isArray(p.attributes) ? p.attributes.map((a2) => ({
+              id: a2.id,
+              name: a2.name,
+              value: a2.value_name
+            })) : []
+          }));
+        })
+      );
     } catch (err) {
       return fail(err);
     }

@@ -313,7 +313,55 @@ const ROTULO: Record<keyof Campos, string> = {
   ean: "EAN",
 };
 
-export async function pesquisarDadosProduto(produto: string): Promise<Resultado> {
+export interface ItemCatalogo {
+  name: string;
+  attributes: Array<{ id?: string; name?: string; value?: string }>;
+}
+
+// Dados do catálogo do Mercado Livre (grátis, pela conta já conectada): EAN (GTIN) e,
+// quando existir, peso e medidas. Só vale se o nome do catálogo combina com o produto.
+export function dadosDoCatalogo(produto: string, itens: ItemCatalogo[]): { campos: Campos; exato: boolean; nome: string } | null {
+  const tk = tokens(produto).filter((t) => t !== "pvc"); // "PVC" quase nunca está no nome do catálogo
+  let melhor: { it: ItemCatalogo; casou: number } | null = null;
+  for (const it of itens) {
+    const alvo = semAcento(it.name ?? "");
+    const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
+    if (!melhor || casou > melhor.casou) melhor = { it, casou };
+  }
+  if (!melhor || melhor.casou < 0.6) return null;
+  const exato = melhor.casou >= 0.85;
+  const c: Campos = {};
+  for (const a of melhor.it.attributes ?? []) {
+    const rot = semAcento(`${a.id ?? ""} ${a.name ?? ""}`);
+    const v = String(a.value ?? "");
+    if (/gtin|ean|codigo de barras/.test(rot)) {
+      const e = v.match(/\d{8,14}/g)?.find(eanValido);
+      if (e && !c.ean) c.ean = e;
+    } else if (/peso|weight/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(kg|g)\b/i);
+      if (m) {
+        const n = numero(m[1]);
+        c.peso_g = /^k/i.test(m[2]) ? n * 1000 : n;
+      }
+    } else if (/altura|height/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m) c.altura_cm = (/^mm/i.test(m[2]) ? 0.1 : /^m$/i.test(m[2]) ? 100 : 1) * numero(m[1]);
+    } else if (/largura|width/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m) c.largura_cm = (/^mm/i.test(m[2]) ? 0.1 : /^m$/i.test(m[2]) ? 100 : 1) * numero(m[1]);
+    } else if (/comprimento|length/.test(rot)) {
+      const m = v.match(/([\d.,]+)\s*(mm|cm|m)\b/i);
+      if (m) c.comprimento_cm = (/^mm/i.test(m[2]) ? 0.1 : /^m$/i.test(m[2]) ? 100 : 1) * numero(m[1]);
+    } else if (/\bncm\b/.test(rot)) {
+      const d = v.replace(/\D/g, "");
+      if (d.length === 8) c.ncm = d;
+    }
+  }
+  return Object.keys(c).length ? { campos: c, exato, nome: melhor.it.name } : null;
+}
+
+export async function pesquisarDadosProduto(produto: string, catalogo?: (q: string) => Promise<ItemCatalogo[]>): Promise<Resultado> {
+  const doCatalogo = catalogo ? catalogo(produto).catch(() => [] as ItemCatalogo[]) : Promise.resolve([] as ItemCatalogo[]);
   const consultas = [`${produto} ficha técnica pdf`, produto, `${produto} comprar`];
   const tk = tokens(produto);
   const vistos = new Set<string>();
@@ -337,7 +385,8 @@ export async function pesquisarDadosProduto(produto: string): Promise<Resultado>
     }
     if (urls.length >= 6) break;
   }
-  if (!urls.length) {
+  const cat = dadosDoCatalogo(produto, await doCatalogo);
+  if (!urls.length && !cat) {
     throw new Error(
       `A pesquisa grátis não achou página do produto (${notas.join(" | ").slice(0, 120)}; resultados: ${amostra.join(" ; ").slice(0, 300)}). Próximo passo: WebSearch e, por último, Gemini pelo Chrome.`
     );
@@ -372,6 +421,14 @@ export async function pesquisarDadosProduto(produto: string): Promise<Resultado>
     if (!(rot in achou)) achou[rot] = { valor, site, ...(parecido ? { parecido: true } : {}) };
   };
 
+  // 0º: catálogo do Mercado Livre
+  if (cat) {
+    for (const k of Object.keys(cat.campos) as Array<keyof Campos>) {
+      if (k === "ean" && !cat.exato) continue;
+      const v = cat.campos[k];
+      poe(k, typeof v === "number" ? Math.round(v * 100) / 100 : String(v), "catálogo Mercado Livre", !cat.exato);
+    }
+  }
   // 1º: tabelas de ficha técnica de fabricante (EAN e peso oficiais do item exato)
   for (const p of lidas.filter((x) => x.pdf)) {
     const l = linhaDeTabela(p.texto, produto);
@@ -400,6 +457,6 @@ export async function pesquisarDadosProduto(produto: string): Promise<Resultado>
     achou,
     nao_achei,
     paginas_lidas: lidas.length,
-    ...(lidas.length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
+    ...(lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
   };
 }
