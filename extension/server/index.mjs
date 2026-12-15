@@ -69591,9 +69591,9 @@ function loadTokens() {
     return null;
   }
 }
-function saveTokens(tokens2) {
+function saveTokens(tokens3) {
   fs2.mkdirSync(path2.dirname(config2.tokensFile), { recursive: true });
-  fs2.writeFileSync(config2.tokensFile, JSON.stringify(tokens2, null, 2), {
+  fs2.writeFileSync(config2.tokensFile, JSON.stringify(tokens3, null, 2), {
     mode: 384
   });
   enforceTokenPermissions();
@@ -69647,13 +69647,13 @@ async function requestToken(body) {
     );
   }
   const tr2 = data;
-  const tokens2 = {
+  const tokens3 = {
     access_token: tr2.access_token,
     refresh_token: tr2.refresh_token,
     expires_at: Date.now() + tr2.expires_in * 1e3
   };
-  saveTokens(tokens2);
-  return tokens2;
+  saveTokens(tokens3);
+  return tokens3;
 }
 async function exchangeCodeForTokens(code) {
   return requestToken({
@@ -69682,9 +69682,9 @@ async function refreshTokens() {
   return refreshPromise;
 }
 async function getValidAccessToken() {
-  const tokens2 = loadTokens();
-  if (tokens2 && tokens2.expires_at - REFRESH_MARGIN_MS > Date.now()) {
-    return tokens2.access_token;
+  const tokens3 = loadTokens();
+  if (tokens3 && tokens3.expires_at - REFRESH_MARGIN_MS > Date.now()) {
+    return tokens3.access_token;
   }
   const refreshed = await refreshTokens();
   return refreshed.access_token;
@@ -69847,7 +69847,8 @@ var ALL_TOOLS = [
   "calcular_preco",
   "preparar_anuncio",
   "perguntar_gemini",
-  "pesquisar_dados_produto"
+  "pesquisar_dados_produto",
+  "avaliar_produtos_candidatos"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -70863,7 +70864,7 @@ function eanValido(c2) {
 function tokens(produto) {
   return Array.from(
     new Set(
-      produto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((t5) => t5.length >= 2 && !PARADA.has(t5))
+      produto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((t5) => t5.length >= 2 && !PARADA.has(t5) && !/^\d{6,}$/.test(t5))
     )
   );
 }
@@ -70881,12 +70882,12 @@ function linhaDeTabela(texto, produto) {
     if (!eanValido(m2[2])) continue;
     const ini = Math.max(0, (m2.index ?? 0) - 110);
     const antes = semAcento(texto.slice(ini, m2.index ?? 0));
-    const casou = tk.length ? tk.filter((t5) => new RegExp(`(^|[^a-z0-9])${t5.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(antes) || antes.includes(t5)).length / tk.length : 0;
+    const casou2 = tk.length ? tk.filter((t5) => new RegExp(`(^|[^a-z0-9])${t5.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(antes) || antes.includes(t5)).length / tk.length : 0;
     const nums = tk.filter((t5) => /\d/.test(t5));
     if (!nums.every((t5) => antes.includes(t5))) continue;
     const peso = numero(m2[1]);
-    if (!melhor || casou > melhor.casou) {
-      melhor = { ean: m2[2], ean_embalagem: m2[3] && eanValido(m2[3]) ? m2[3] : void 0, peso_g: peso > 0 && peso < 5e4 ? peso : void 0, casou };
+    if (!melhor || casou2 > melhor.casou) {
+      melhor = { ean: m2[2], ean_embalagem: m2[3] && eanValido(m2[3]) ? m2[3] : void 0, peso_g: peso > 0 && peso < 5e4 ? peso : void 0, casou: casou2 };
     }
   }
   return melhor && melhor.casou >= 0.75 ? melhor : null;
@@ -70971,8 +70972,8 @@ function dadosDoCatalogo(produto, itens) {
   let melhor = null;
   for (const it2 of itens) {
     const alvo = semAcento(it2.name ?? "");
-    const casou = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
-    if (!melhor || casou > melhor.casou) melhor = { it: it2, casou };
+    const casou2 = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
+    if (!melhor || casou2 > melhor.casou) melhor = { it: it2, casou: casou2 };
   }
   if (!melhor || melhor.casou < 0.6) return null;
   const exato = melhor.casou >= 0.85;
@@ -71007,27 +71008,37 @@ function dadosDoCatalogo(produto, itens) {
 }
 async function pesquisarDadosProduto(produto, catalogo) {
   const doCatalogo = catalogo ? catalogo(produto).catch(() => []) : Promise.resolve([]);
-  const consultas = [`${produto} ficha t\xE9cnica pdf`, produto, `${produto} comprar`];
-  const tk = tokens(produto);
-  const vistos = /* @__PURE__ */ new Set();
-  const urls = [];
+  const limpo = produto.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim() || produto;
+  const consultas = [`${limpo} ficha t\xE9cnica pdf`, limpo, `${limpo} comprar`];
+  const tk = tokens(limpo);
   const notas = [];
   const amostra = [];
-  for (const q2 of consultas) {
-    const lista = await links(q2, notas);
-    for (const r2 of lista) {
+  const todos = [];
+  const urls = [];
+  const escolher = (minimo) => {
+    const vistos = /* @__PURE__ */ new Set();
+    const out = [];
+    for (const r2 of todos) {
       const h2 = host(r2.url);
-      if (amostra.length < 4) amostra.push(`${h2}: ${r2.titulo.slice(0, 50)}`);
       const pdf = /\.pdf(\?|$)/i.test(r2.url);
       if (PULAR.test(r2.url) || !pdf && vistos.has(h2) || vistos.has(r2.url)) continue;
       const alvo = semAcento(r2.titulo + " " + r2.url);
-      const casou = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
-      if (casou < (pdf ? 0.15 : 0.5)) continue;
+      const casou2 = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
+      if (casou2 < (pdf ? 0.15 : minimo)) continue;
       vistos.add(pdf ? r2.url : h2);
-      urls.push(r2.url);
+      out.push(r2.url);
     }
-    if (urls.length >= 6) break;
+    return out;
+  };
+  for (const q2 of consultas) {
+    const lista = await links(q2, notas);
+    for (const r2 of lista) {
+      if (amostra.length < 4) amostra.push(`${host(r2.url)}: ${r2.titulo.slice(0, 50)}`);
+      todos.push(r2);
+    }
+    if (escolher(0.5).length >= 6) break;
   }
+  urls.push(...escolher(0.5).length ? escolher(0.5) : escolher(0.34));
   const cat = dadosDoCatalogo(produto, await doCatalogo);
   if (!urls.length && !cat) {
     throw new Error(
@@ -71042,7 +71053,7 @@ async function pesquisarDadosProduto(produto, catalogo) {
           return { u: u2, pdf: true, texto, html: "", rel: 1 };
         }
         const html = await buscar(u2, {}, 8e3);
-        return { u: u2, pdf: false, texto: paraTexto(html), html, rel: relevancia(produto, html) };
+        return { u: u2, pdf: false, texto: paraTexto(html), html, rel: relevancia(limpo, html) };
       } catch {
         return null;
       }
@@ -71062,7 +71073,7 @@ async function pesquisarDadosProduto(produto, catalogo) {
     }
   }
   for (const p of lidas.filter((x2) => x2.pdf)) {
-    const l2 = linhaDeTabela(p.texto, produto);
+    const l2 = linhaDeTabela(p.texto, limpo);
     if (!l2) continue;
     poe("ean", l2.ean, host(p.u) + " (ficha t\xE9cnica)", false);
     if (l2.ean_embalagem) poe("ean_embalagem", l2.ean_embalagem, host(p.u) + " (ficha t\xE9cnica)", false);
@@ -71088,8 +71099,8 @@ async function pesquisarDadosProduto(produto, catalogo) {
     if (fonte && !("EAN" in achou)) poe("ean", eanCat, `cat\xE1logo Mercado Livre + ${host(fonte.u)}`, false);
     else if (!("EAN" in achou)) eanNaoConf = eanCat;
   }
-  const todos = [...Object.values(ROTULO)];
-  const nao_achei = todos.filter((r2) => !(r2 in achou));
+  const camposTodos = [...Object.values(ROTULO)];
+  const nao_achei = camposTodos.filter((r2) => !(r2 in achou));
   const diag = Object.keys(achou).length ? void 0 : lidas.map((p) => `${host(p.u)}${p.pdf ? " (pdf)" : ""} rel=${p.rel.toFixed(2)} ${Math.round(p.texto.length / 1e3)}kb`).slice(0, 8);
   return {
     ...diag ? { diag } : {},
@@ -71099,6 +71110,101 @@ async function pesquisarDadosProduto(produto, catalogo) {
     ...eanNaoConf ? { ean_catalogo_nao_confirmado: eanNaoConf, aviso: "EAN do cat\xE1logo do Mercado Livre N\xC3O est\xE1 confirmado em outra fonte (o cat\xE1logo traz EAN errado com frequ\xEAncia): n\xE3o use sem confirmar." } : {},
     ...!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {}
   };
+}
+
+// src/candidatos.ts
+var cache = null;
+function semAcento2(t5) {
+  return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+var PARADA2 = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "com", "para", "em", "e", "a", "o", "x", "un", "kit", "cx", "caixa"]);
+function tokens2(t5) {
+  return Array.from(new Set(semAcento2(t5).split(/[^a-z0-9]+/).filter((w2) => w2.length >= 2 && !PARADA2.has(w2))));
+}
+function casou(produto, titulo) {
+  const tk = tokens2(produto);
+  const alvo = semAcento2(titulo);
+  return tk.length ? tk.filter((t5) => alvo.includes(t5)).length / tk.length : 0;
+}
+async function paralelo(lista, n2, fn2) {
+  const out = new Array(lista.length);
+  let i2 = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(n2, lista.length) }, async () => {
+      while (i2 < lista.length) {
+        const k2 = i2++;
+        out[k2] = await fn2(lista[k2]);
+      }
+    })
+  );
+  return out;
+}
+async function meusAnuncios(get, userId2, forcar = false) {
+  if (!forcar && cache && Date.now() - cache.em < 10 * 6e4) return cache.itens;
+  const ids = [];
+  for (const status of ["active", "paused"]) {
+    for (let offset = 0; offset < 1e3; offset += 100) {
+      const r2 = await get(`/users/${userId2}/items/search`, { status, limit: 100, offset });
+      const l2 = r2.results ?? [];
+      ids.push(...l2);
+      if (l2.length < 100) break;
+    }
+  }
+  const blocos = [];
+  for (let i2 = 0; i2 < ids.length; i2 += 20) blocos.push(ids.slice(i2, i2 + 20));
+  const partes = await paralelo(blocos, 4, async (b2) => {
+    const m2 = await get("/items", {
+      ids: b2.join(","),
+      attributes: "id,title,status,price"
+    });
+    return m2.filter((e3) => e3.code === 200 && e3.body).map((e3) => e3.body);
+  });
+  const itens = partes.flat();
+  cache = { em: Date.now(), itens };
+  return itens;
+}
+async function avaliarProdutos(get, userId2, produtos) {
+  let meus = [];
+  let erroMeus = "";
+  try {
+    meus = await meusAnuncios(get, userId2);
+  } catch (e3) {
+    erroMeus = e3.message.slice(0, 120);
+  }
+  const linhas = await paralelo(produtos.slice(0, 30), 4, async (produto) => {
+    const l2 = { produto };
+    const parecidos = meus.filter((m2) => casou(produto, m2.title) >= 0.75).slice(0, 3);
+    if (parecidos.length) l2.ja_tenho = parecidos.map((m2) => ({ id: m2.id, titulo: m2.title.slice(0, 60), status: m2.status }));
+    else if (erroMeus) l2.obs = `n\xE3o consegui ler meus an\xFAncios: ${erroMeus}`;
+    try {
+      const busca = await get("/products/search", {
+        site_id: "MLB",
+        q: produto,
+        limit: 5
+      });
+      const melhor = (busca.results ?? []).map((p) => ({ p, c: casou(produto, p.name ?? "") })).sort((a2, b2) => b2.c - a2.c)[0];
+      if (!melhor || melhor.c < 0.6 || !melhor.p.id) {
+        l2.obs = (l2.obs ? l2.obs + "; " : "") + "sem produto igual no cat\xE1logo (demanda n\xE3o confirmada)";
+        return l2;
+      }
+      l2.catalogo = `${melhor.p.id} ${String(melhor.p.name).slice(0, 50)}`;
+      const det = await get(`/products/${melhor.p.id}`);
+      const bb = det.buy_box_winner;
+      if (bb?.price) l2.preco_venda = bb.price;
+      if (bb?.item_id) {
+        try {
+          const it2 = await get(`/items/${bb.item_id}`, { attributes: "id,price,sold_quantity" });
+          if (typeof it2.sold_quantity === "number") l2.vendidos = it2.sold_quantity;
+          if (!l2.preco_venda && it2.price) l2.preco_venda = it2.price;
+        } catch {
+        }
+      }
+    } catch (e3) {
+      l2.obs = (l2.obs ? l2.obs + "; " : "") + `cat\xE1logo: ${e3.message.slice(0, 80)}`;
+    }
+    return l2;
+  });
+  return { meus_anuncios_lidos: meus.length, linhas };
 }
 
 // src/presets.ts
@@ -71485,7 +71591,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.13"
+  version: "2.0.14"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -71500,6 +71606,7 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "calcular_preco",
   "perguntar_gemini",
   "pesquisar_dados_produto",
+  "avaliar_produtos_candidatos",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -71701,7 +71808,14 @@ registerTool(
       if (ids.length === 0) {
         return ok({ total: search.paging?.total ?? 0, items: [] });
       }
-      const multi = await meliGet("/items", { ids: ids.slice(0, 50).join(",") });
+      const multi = [];
+      for (let i2 = 0; i2 < ids.length; i2 += 20) {
+        multi.push(
+          ...await meliGet("/items", {
+            ids: ids.slice(i2, i2 + 20).join(",")
+          })
+        );
+      }
       const items = multi.filter((entry) => entry.code === 200 && entry.body).map((entry) => ({
         id: entry.body.id,
         title: entry.body.title,
@@ -73134,6 +73248,23 @@ registerTool(
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : void 0,
         preco
       });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "avaliar_produtos_candidatos",
+  {
+    description: "FREE and zero-token check of up to 30 candidate products in ONE call: (1) do I already have a similar listing (reads all my active/paused listings, cached 10 min), (2) catalog price of the Mercado Livre buy-box winner and units sold (demand). Use it to choose a batch of new listings (search_products is blocked by Mercado Livre). Pass exact product names; returns one short row per product.",
+    inputSchema: {
+      produtos: external_exports.array(external_exports.string().min(3)).min(1).max(30).describe("Product names to check")
+    }
+  },
+  async ({ produtos }) => {
+    try {
+      const userId2 = await getMyUserId();
+      return ok(await avaliarProdutos(meliGet, userId2, produtos));
     } catch (err) {
       return fail(err);
     }

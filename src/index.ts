@@ -31,6 +31,7 @@ import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttrib
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini } from "./gemini.js";
 import { pesquisarDadosProduto } from "./pesquisa.js";
+import { avaliarProdutos } from "./candidatos.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
   attributeInput,
@@ -61,7 +62,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.13",
+  version: "2.0.14",
 });
 
 const safety = resolveSafety();
@@ -88,6 +89,7 @@ const FULL_DESCRIPTION = new Set([
   "calcular_preco",
   "perguntar_gemini",
   "pesquisar_dados_produto",
+  "avaliar_produtos_candidatos",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -381,9 +383,15 @@ registerTool(
       if (ids.length === 0) {
         return ok({ total: search.paging?.total ?? 0, items: [] });
       }
-      const multi = await meliGet<
-        Array<{ code: number; body?: Record<string, unknown> }>
-      >("/items", { ids: ids.slice(0, 50).join(",") });
+      const multi: Array<{ code: number; body?: Record<string, unknown> }> = [];
+      for (let i = 0; i < ids.length; i += 20) {
+        // a API só aceita 20 ids por chamada
+        multi.push(
+          ...(await meliGet<Array<{ code: number; body?: Record<string, unknown> }>>("/items", {
+            ids: ids.slice(i, i + 20).join(","),
+          }))
+        );
+      }
       const items = multi
         .filter((entry) => entry.code === 200 && entry.body)
         .map((entry) => ({
@@ -2383,6 +2391,25 @@ registerTool(
         falta_na_ficha: falta_na_ficha.length ? falta_na_ficha : undefined,
         preco,
       });
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "avaliar_produtos_candidatos",
+  {
+    description:
+      "FREE and zero-token check of up to 30 candidate products in ONE call: (1) do I already have a similar listing (reads all my active/paused listings, cached 10 min), (2) catalog price of the Mercado Livre buy-box winner and units sold (demand). Use it to choose a batch of new listings (search_products is blocked by Mercado Livre). Pass exact product names; returns one short row per product.",
+    inputSchema: {
+      produtos: z.array(z.string().min(3)).min(1).max(30).describe("Product names to check"),
+    },
+  },
+  async ({ produtos }) => {
+    try {
+      const userId = await getMyUserId();
+      return ok(await avaliarProdutos(meliGet as never, userId, produtos));
     } catch (err) {
       return fail(err);
     }

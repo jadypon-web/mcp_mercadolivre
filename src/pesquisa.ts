@@ -269,7 +269,7 @@ function tokens(produto: string): string[] {
         .normalize("NFD")
         .replace(/[̀-ͯ]/g, "")
         .split(/[^a-z0-9]+/)
-        .filter((t) => t.length >= 2 && !PARADA.has(t))
+        .filter((t) => t.length >= 2 && !PARADA.has(t) && !/^\d{6,}$/.test(t))
     )
   );
 }
@@ -456,29 +456,41 @@ export function dadosDoCatalogo(produto: string, itens: ItemCatalogo[]): { campo
 
 export async function pesquisarDadosProduto(produto: string, catalogo?: (q: string) => Promise<ItemCatalogo[]>): Promise<Resultado> {
   const doCatalogo = catalogo ? catalogo(produto).catch(() => [] as ItemCatalogo[]) : Promise.resolve([] as ItemCatalogo[]);
-  const consultas = [`${produto} ficha técnica pdf`, produto, `${produto} comprar`];
-  const tk = tokens(produto);
-  const vistos = new Set<string>();
-  const urls: string[] = [];
+  // código do fornecedor (ex.: 450890) não existe na internet: fora da busca e da comparação
+  const limpo = produto.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim() || produto;
+  const consultas = [`${limpo} ficha técnica pdf`, limpo, `${limpo} comprar`];
+  const tk = tokens(limpo);
   const notas: string[] = [];
   const amostra: string[] = [];
-  for (const q of consultas) {
-    const lista = await links(q, notas);
-    for (const r of lista) {
+  const todos: Res[] = [];
+  const urls: string[] = [];
+  const escolher = (minimo: number) => {
+    const vistos = new Set<string>();
+    const out: string[] = [];
+    for (const r of todos) {
       const h = host(r.url);
-      if (amostra.length < 4) amostra.push(`${h}: ${r.titulo.slice(0, 50)}`);
       const pdf = /\.pdf(\?|$)/i.test(r.url);
       if (PULAR.test(r.url) || (!pdf && vistos.has(h)) || vistos.has(r.url)) continue;
       // só abre resultado cujo título/endereço combina com o produto (evita site sem relação);
       // PDF de fabricante (ficha técnica) tem título genérico, então exige menos
       const alvo = semAcento(r.titulo + " " + r.url);
       const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
-      if (casou < (pdf ? 0.15 : 0.5)) continue;
+      if (casou < (pdf ? 0.15 : minimo)) continue;
       vistos.add(pdf ? r.url : h);
-      urls.push(r.url);
+      out.push(r.url);
     }
-    if (urls.length >= 6) break;
+    return out;
+  };
+  for (const q of consultas) {
+    const lista = await links(q, notas);
+    for (const r of lista) {
+      if (amostra.length < 4) amostra.push(`${host(r.url)}: ${r.titulo.slice(0, 50)}`);
+      todos.push(r);
+    }
+    if (escolher(0.5).length >= 6) break;
   }
+  // se nenhum resultado combinou bem, aceita os que combinam um pouco menos
+  urls.push(...(escolher(0.5).length ? escolher(0.5) : escolher(0.34)));
   const cat = dadosDoCatalogo(produto, await doCatalogo);
   if (!urls.length && !cat) {
     throw new Error(
@@ -501,7 +513,7 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
           return { u, pdf: true, texto, html: "", rel: 1 };
         }
         const html = await buscar(u, {}, 8000);
-        return { u, pdf: false, texto: paraTexto(html), html, rel: relevancia(produto, html) };
+        return { u, pdf: false, texto: paraTexto(html), html, rel: relevancia(limpo, html) };
       } catch {
         return null;
       }
@@ -525,7 +537,7 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
   }
   // 1º: tabelas de ficha técnica de fabricante (EAN e peso oficiais do item exato)
   for (const p of lidas.filter((x) => x.pdf)) {
-    const l = linhaDeTabela(p.texto, produto);
+    const l = linhaDeTabela(p.texto, limpo);
     if (!l) continue;
     poe("ean", l.ean, host(p.u) + " (ficha técnica)", false);
     if (l.ean_embalagem) poe("ean_embalagem", l.ean_embalagem, host(p.u) + " (ficha técnica)", false);
@@ -560,8 +572,8 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
     if (fonte && !("EAN" in achou)) poe("ean", eanCat, `catálogo Mercado Livre + ${host(fonte.u)}`, false);
     else if (!("EAN" in achou)) eanNaoConf = eanCat;
   }
-  const todos = [...(Object.values(ROTULO) as string[])];
-  const nao_achei = todos.filter((r) => !(r in achou));
+  const camposTodos = [...(Object.values(ROTULO) as string[])];
+  const nao_achei = camposTodos.filter((r) => !(r in achou));
   const diag = Object.keys(achou).length
     ? undefined
     : lidas.map((p) => `${host(p.u)}${p.pdf ? " (pdf)" : ""} rel=${p.rel.toFixed(2)} ${Math.round(p.texto.length / 1000)}kb`).slice(0, 8);
