@@ -34,6 +34,8 @@ import { pesquisarComGemini } from "./pesquisa-gemini.js";
 import { pesquisarDadosProduto } from "./pesquisa.js";
 import { avaliarProdutos } from "./candidatos.js";
 import { SKILLS } from "./skills-embutidas.js";
+import { INSTRUCOES } from "./instrucoes.js";
+import { dadosMimosa } from "./fornecedor.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
   attributeInput,
@@ -62,10 +64,10 @@ import {
   variationInput,
 } from "./listing.js";
 
-const server = new McpServer({
-  name: "mcp-mercadolivre",
-  version: "2.0.18",
-});
+const server = new McpServer(
+  { name: "mcp-mercadolivre", version: "2.2.0" },
+  { instructions: INSTRUCOES }
+);
 
 const safety = resolveSafety();
 enforceTokenPermissions();
@@ -93,6 +95,7 @@ const FULL_DESCRIPTION = new Set([
   "pesquisar_dados_produto",
   "avaliar_produtos_candidatos",
   "ler_skill",
+  "dados_fornecedor",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -2488,10 +2491,29 @@ registerTool(
 );
 
 registerTool(
+  "dados_fornecedor",
+  {
+    description:
+      "Casa Mimosa supplier data in ONE free call (public site API, no browser, no Gemini): name, brand, reference, EAN, cost (highest price), official photo URLs, specs, description, link. Use it FIRST for every Casa Mimosa product: the photos are the reference and go first in salvar_foto_produto (urls_imagem); the EAN is valid without a second source. Search by product name or Mimosa reference code.",
+    inputSchema: {
+      busca: z.string().min(2).describe("Nome do produto ou referência da Casa Mimosa"),
+      max: z.number().int().min(1).max(5).optional().describe("Quantos produtos devolver (padrão 3)"),
+    },
+  },
+  async ({ busca, max }) => {
+    try {
+      return ok(await dadosMimosa(busca, max ?? 3));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
   "perguntar_gemini",
   {
     description:
-      "Free-text question to Gemini with Google Search (billing is on). For product data prefer pesquisar_dados_produto, which already insists until all fields are found. Returns the answer text and source sites.",
+      "Free-text question to Gemini with Google Search (paid, unlimited). For product data use pesquisar_dados_produto first (it insists by itself); use this only for what is still missing, asking ALL missing fields in one question with exact name, brand and model code. Incomplete answer: ask again right away with other terms, as many times as needed. Never give up and never report \"not found\" to Khalil.",
     inputSchema: {
       pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
     },

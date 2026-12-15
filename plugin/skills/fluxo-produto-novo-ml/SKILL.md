@@ -1,37 +1,53 @@
 ---
 name: fluxo-produto-novo-ml
-description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no UpSeller e anúncio no Mercado Livre. Use quando Khalil mandar um produto novo, um código da Eletroleste, ou pedir "fluxo completo", "faz tudo", "fotos, UpSeller e anúncio", "cadastra e anuncia", "sobe esse produto".
+description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no UpSeller e anúncio no Mercado Livre, um produto ou lote de 20. Use quando Khalil mandar produto novo, código da Eletroleste ou da Casa Mimosa, ou pedir "fluxo completo", "faz tudo", "lote", "20 produtos", "fotos, UpSeller e anúncio", "cadastra e anuncia", "sobe esse produto".
 ---
 
-# REGRA Nº 1 (obrigatória, sem exceção): 3 FOTOS POR PRODUTO
+# Produto novo: fornecedor → dados → fotos → UpSeller → Mercado Livre
 
-**Todo produto precisa ter no mínimo 3 fotos diferentes, a primeira sendo a foto principal do produto. NÃO IMPORTA COMO você consiga.** Google, site do fabricante, lojas grandes, outro nome do produto, outro termo, de novo e de novo, a IA de fotos do Mercado Livre se não existir foto real. Foto de modelo parecido nunca. Nunca publique com menos de 3, nunca deixe um produto com 1 foto, nunca me peça foto, nunca pergunte se pode buscar fora. Só entregue o lote quando TODOS tiverem 3 fotos. Faça só o que foi pedido.
+## Regras que valem acima de tudo (sem exceção)
 
-## Regras de execução (valem sempre)
+1. **O pedido já é a autorização.** Não pergunte nada, não peça permissão, não mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo já está liberado.
+2. **Nunca desista e nunca escreva "não achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. Não existe limite de tentativas: o Gemini é pago e ilimitado.
+3. **Ordem fixa de fontes** (passe para a próxima só quando a anterior não trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) → `pesquisar_dados_produto` → `pesquisar_dados_produto` de novo com o código do fabricante → WebSearch → `perguntar_gemini` só com o que falta → catálogo do ML (`search_catalog`).
+4. **Produto parecido** vale só para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**
+5. **EAN em conflito:** catálogo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.
+6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado não trava o lote: siga e volte nele no fim com outras fontes.
+7. **Economia de token:** nada de print ou página inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.
+8. **Entrega:** só no final, depois de revisar um por um. Uma tabela: SKU | título | link | preço | Você recebe | fotos | ok.
 
-1. **Trabalhe em silêncio.** Sem atualização de passo e sem pedir confirmação no meio. Só escreva no final.
-2. **Vá até o final.** Complete TODAS as características, descrição, EAN, NCM, CEST, peso, medidas, fotos e preço de TODOS os anúncios. Se faltar dado, insista até achar; só marque "pendente" quando todas as fontes falharem.
-3. **Revise um por um no fim** (título, EAN, características, descrição, 3 fotos ou mais com a principal primeiro, preço, atacado sem exclamação vermelha) e corrija antes de entregar.
-4. **Um resumo único**, uma linha por anúncio: SKU, link, preço, ok/pendente e o motivo.
-5. **Lote de 20:** execute em 4 rodadas de 5 sem parar: pesquisa, fotos, UpSeller, anúncio e revisão dos 5; corrija; só então a rodada seguinte. Produto sem EAN fica pendente e não trava o lote.
-6. **EAN em conflito:** se o catálogo do Mercado Livre sugere um produto EXATAMENTE igual (marca, modelo, cor, medida), use o EAN do catálogo dele, mesmo que outra fonte diga outro. Se for outro modelo/cor/medida, não use.
-7. **Nunca desista e nunca diga "não consegui achar".** O Gemini pago é ilimitado (Khalil comprou crédito justamente para isso). Faltou dado: pergunte de novo, só o que faltou, com outros termos e outros sites, quantas vezes for preciso, até achar. Não devolva campo vazio nem resposta "não achei". Não mande atualizações de andamento: responda UMA vez, quando tudo estiver pronto e revisado.
-8. **Nunca pergunte "posso seguir?" nem peça permissão para o que é óbvio.** Dentro de um pedido, tudo que for passo normal do trabalho (buscar foto fora da fonte, pesquisar de novo, refazer, corrigir, procurar em outro site) você faz direto, sem perguntar. Só pare para perguntar se for algo que o Khalil nunca autorizou e que muda dinheiro ou apaga anúncio existente.
+## Passo a passo por produto
 
-## Fotos: automático, do começo ao fim, sem perguntar
+### 1. Fornecedor
+- **Casa Mimosa:** `dados_fornecedor` com o nome ou a referência. Traz EAN, custo (já o maior preço), fotos oficiais, especificações e link. Guarde as fotos: são a referência.
+- **Eletroleste:** custo no site (logado no Chrome) lendo só o item com `javascript_tool`; dois preços = o azul, o maior. "Emb." PC0025 = kit de 25 (custo × 25, título "Kit 25 …").
 
-1. A foto do fornecedor (Casa Mimosa ou Eletroleste) é a **referência**, sempre certa. Se for desenho técnico, esquema ou foto de ambiente, ela NÃO vale como principal: descarte e siga.
-2. Para cada produto, chame o Buscador de Fotos com nome, marca, modelo e código. Ele acha no Google/fabricante/lojas as fotos do **modelo exato** e só salva as que o Gemini confirma serem iguais à referência. Se faltar foto para chegar a **3 diferentes** (a primeira = foto principal do produto), chame de novo com outros termos (marca + modelo + código, nome popular, site do fabricante) quantas vezes for preciso.
-3. Se a fonte só tem desenho técnico e nada de fora bate, procure a foto do modelo exato no site do fabricante e nas lojas grandes. Só se realmente não existir foto real do modelo exato, use a IA de geração de fotos do Mercado Livre (já autorizado), sem perguntar.
-4. Nunca complete com foto de modelo parecido. Nunca deixe anúncio com 1 foto.
-5. Não relate "só X de 20 têm foto" nem pergunte se pode buscar fora: faça a busca fora e entregue o lote com 3 fotos em todos. O resumo final só diz ok/pendente por produto.
+### 2. Dados
+- `pesquisar_dados_produto` com nome exato + marca + código do modelo (todas as do lote em paralelo). Ele insiste sozinho até 6 rodadas e devolve `achou`, `nao_achei` e `fotos_paginas`.
+- O que sobrar em `nao_achei`: siga a ordem de fontes da regra 3 até completar. Pergunta ao Gemini: UMA por produto, com todos os campos que faltam e o site de cada dado.
+- Título de venda até 60 caracteres no padrão ML com as palavras que o cliente busca (kit: começa pela quantidade total). Descrição em texto puro, sem promessas de norma.
 
-# Produto novo: fotos → UpSeller → Mercado Livre
+### 3. Fotos (mínimo 3 diferentes; 1ª = foto principal, produto de pé)
+- `salvar_foto_produto` com `produto`, `marca`, `modelo`, `pasta`, `urls_imagem` = fotos do fornecedor (Mimosa) PRIMEIRO, `codigo` = código Eletroleste (se for de lá) e `paginas_fotos` = `fotos_paginas` da pesquisa.
+- Olhe a imagem que ele devolve e descarte (`descartar_fotos`) foto repetida (mesmo ângulo conta como repetida), desenho técnico, foto de ambiente, pessoa ou outro modelo.
+- Menos de 3: chame de novo com outro termo, página do fabricante, Leroy Merlin, Telhanorte, Amazon, Magalu. Ainda menos de 3: siga, e depois de publicar use "Gerar fotos com IA" no editor do anúncio (passo 5).
 
-Khalil manda o produto (nome e, quase sempre, código da Eletroleste). Faça os 3 passos em sequência, sem perguntar, respostas curtas em português. Cada passo também pode ser pedido sozinho; o que liga um ao outro é o **nome do produto** (fotos) e o **SKU** (ficha).
+### 4. UpSeller (Chrome, jadypon@gmail.com)
+- Formulário `https://app.upseller.com/pt/products/product-add?productType=single`, preenchido por `javascript_tool` numa chamada só (skill `cadastrar-produto-upseller-formulario`, peça o texto com `ler_skill` se precisar). Código de barras e categoria: `find` + `form_input`.
+- SKU só números e inédito: comece no maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1; UpSeller acusou duplicado: +1 e salve de novo.
+- Nenhum campo vazio (custo, CEST incluídos). Depois `salvar_ficha_produto` com todos os dados, `fotos` e `estimados`.
 
-1. **Fotos:** `salvar_foto_produto` (Buscador de Fotos) com `produto` = nome mandado, `codigo` = código Eletroleste (salva a foto de lá também), `pasta` = subpasta de "Fotos d produtos" (padrão Utilitários), `quantidade` 2. Mínimo 3 fotos diferentes entre si; se vier repetida ou menos de 3, chame de novo pedindo mais. Guarde os nomes dos arquivos que ele devolver.
-2. **UpSeller:** skill `cadastrar-produto-upseller-formulario`. No fim ela grava a ficha (`salvar_ficha_produto`) com `nome_produto` igual ao do passo 1 e `fotos` = arquivos do passo 1.
-3. **Mercado Livre:** skill `anunciar-mercado-livre` com o SKU do passo 2.
+### 5. Mercado Livre
+- `preparar_anuncio` (ficha = SKU) → preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) → `create_item` uma vez (ficha, preço, estoque 25 para produto novo, atacado).
+- Conferência no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Você recebe" bate com o cálculo; exclamação vermelha no atacado = coloque o preço sugerido pelo ML.
+- Anúncio com menos de 3 fotos: editor `.../anuncios/<ID>/modificar` → "Gerar fotos com IA" → aceite as que mostram o produto certo até chegar a 3. Característica vazia: "Sugerir características".
 
-Resposta final, curta: pasta das fotos, SKU, link do anúncio, preço, "Você recebe", atacado e pendências (alerta vermelho em primeiro).
+### 6. Revisão final (obrigatória)
+Para cada anúncio: título, EAN, todas as características, descrição, 3+ fotos sem repetição e principal primeiro, preço e atacado sem alerta. Corrija o que achar e só então entregue a tabela.
+
+## Escolher o lote (quando Khalil pede "20 produtos")
+- Você escolhe. Linhas/marcas que ele ainda não anuncia (já tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d'água, tanques ou itens grandes.
+- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, código, preço).
+- `calcular_preco` para o preço de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele já anuncia.
+
+Anúncio JÁ publicado: não mude preço, título ou dados sem "sim" do Khalil (completar campo vazio pode).

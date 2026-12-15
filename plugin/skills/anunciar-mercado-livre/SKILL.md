@@ -3,20 +3,13 @@ name: anunciar-mercado-livre
 description: Criar e publicar anúncio da JadyponHidro no Mercado Livre pela API, puxando os dados do UpSeller (ficha do SKU) e as fotos já salvas. Use quando pedirem anunciar, publicar, "sobe no ML", "anuncia o SKU", criar anúncio, versão Premium, duplicar ou completar anúncio no Mercado Livre.
 ---
 
-# REGRA Nº 1 (obrigatória, sem exceção): 3 FOTOS POR PRODUTO
-
-**Todo produto precisa ter no mínimo 3 fotos diferentes, a primeira sendo a foto principal do produto. NÃO IMPORTA COMO você consiga.** Google, site do fabricante, lojas grandes, outro nome do produto, outro termo, de novo e de novo, a IA de fotos do Mercado Livre se não existir foto real. Foto de modelo parecido nunca. Nunca publique com menos de 3, nunca deixe um produto com 1 foto, nunca me peça foto, nunca pergunte se pode buscar fora. Só entregue o lote quando TODOS tiverem 3 fotos. Faça só o que foi pedido.
-
-## Regras de execução (valem sempre)
-
-1. **Trabalhe em silêncio.** Sem atualização de passo e sem pedir confirmação no meio. Só escreva no final.
-2. **Vá até o final.** Complete TODAS as características, descrição, EAN, NCM, CEST, peso, medidas, fotos e preço de TODOS os anúncios. Se faltar dado, insista até achar; só marque "pendente" quando todas as fontes falharem.
-3. **Revise um por um no fim** (título, EAN, características, descrição, 3 fotos ou mais com a principal primeiro, preço, atacado sem exclamação vermelha) e corrija antes de entregar.
-4. **Um resumo único**, uma linha por anúncio: SKU, link, preço, ok/pendente e o motivo.
-5. **Lote de 20:** execute em 4 rodadas de 5 sem parar: pesquisa, fotos, UpSeller, anúncio e revisão dos 5; corrija; só então a rodada seguinte. Produto sem EAN fica pendente e não trava o lote.
-6. **EAN em conflito:** se o catálogo do Mercado Livre sugere um produto EXATAMENTE igual (marca, modelo, cor, medida), use o EAN do catálogo dele, mesmo que outra fonte diga outro. Se for outro modelo/cor/medida, não use.
-7. **Nunca desista e nunca diga "não consegui achar".** O Gemini pago é ilimitado (Khalil comprou crédito justamente para isso). Faltou dado: pergunte de novo, só o que faltou, com outros termos e outros sites, quantas vezes for preciso, até achar. Não devolva campo vazio nem resposta "não achei". Não mande atualizações de andamento: responda UMA vez, quando tudo estiver pronto e revisado.
-8. **Nunca pergunte "posso seguir?" nem peça permissão para o que é óbvio.** Dentro de um pedido, tudo que for passo normal do trabalho (buscar foto fora da fonte, pesquisar de novo, refazer, corrigir, procurar em outro site) você faz direto, sem perguntar. Só pare para perguntar se for algo que o Khalil nunca autorizou e que muda dinheiro ou apaga anúncio existente.
+## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)
+- O pedido já é a autorização: não pergunte, não peça permissão, não mande andamento.
+- Nunca desista e nunca escreva "não achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.
+- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) → `pesquisar_dados_produto` → de novo com o código do fabricante → WebSearch → `perguntar_gemini` só com o que falta → catálogo do ML.
+- Produto parecido só para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; catálogo do ML com o MESMO produto vence em conflito.
+- Mínimo 3 fotos diferentes por produto, a 1ª a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do anúncio do ML.
+- Lote: um produto travado não trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.
 
 # Anunciar no Mercado Livre (JadyponHidro)
 
@@ -31,17 +24,11 @@ Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência fi
 1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padrão: R$ 5 abaixo de R$ 60, 10% do preço acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d'água/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).
    - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.
    - Título com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.
-   - `fotos` "NENHUMA": rode o Buscador de Fotos (`salvar_foto_produto`, mínimo 3) e siga.
+   - `fotos` "NENHUMA" ou menos de 3: rode o Buscador de Fotos (`salvar_foto_produto` com `urls_imagem` = fotos do fornecedor e `paginas_fotos` = `fotos_paginas` da pesquisa), descarte repetidas e siga; ainda menos de 3 depois de publicar: "Gerar fotos com IA" no editor do anúncio.
 2. Preencha TODAS as `vazias`, nenhuma em branco:
    - O que a ficha/descrição já diz e o que é óbvio do produto: direto.
    - `sugestoes_ml` que estiverem certas: use.
-   - O resto: **Pesquisa de dados: `perguntar_gemini` primeiro (API paga, com Google, faturamento já ligado).** UMA pergunta por produto com nome exato, marca, código e TODOS os dados que faltam (EAN, peso embalado em g, medidas C x L x A em cm, NCM, CEST, material, cor, e o site de cada dado). Se a resposta vier incompleta, INSISTA: pergunte de novo só o que faltou, quantas vezes for preciso. Só se ainda faltar: WebSearch pelo modelo exato e, por último, Gemini no Chrome. Por fim, valor de produto muito parecido (só peso/medidas/NCM/CEST, nunca EAN nem foto).
-
-**Pergunta padrão ao Gemini (use SEMPRE esta, preenchida; uma por produto):**
-
-> Produto: [nome exato], marca [marca], modelo/código [código do fabricante], código do fornecedor [código Eletroleste/Mimosa]. Pesquise no Google (Brasil) e me dê TODOS estes dados, cada um com o site de onde veio: 1) EAN/GTIN de 13 dígitos da unidade (não da caixa master); 2) peso EMBALADO em gramas; 3) medidas da EMBALAGEM C x L x A em cm; 4) NCM de 8 dígitos; 5) CEST de 7 dígitos; 6) material; 7) cor; 8) diâmetro/bitola/voltagem/potência se houver. Procure primeiro no site do fabricante e na ficha técnica em PDF, depois Leroy Merlin, Telhanorte, Mercado Livre, Amazon e lojas de material. NÃO responda "não encontrado" antes de tentar pelo menos 4 sites diferentes e o código do modelo junto com "EAN". Se o modelo exato não publicar peso, medidas, NCM ou CEST, dê o de um produto MUITO parecido (mesma marca e linha, mesmo tamanho) e diga qual é. EAN nunca de produto parecido e nunca inventado: se não achar, diga "EAN não achado". Responda em lista, um item por linha.
-
-**Se vier incompleto**, mande só isto (na mesma conversa, não repita tudo): "Faltou: [campos]. Pesquise de novo com outros termos: [código do modelo] + EAN, ficha técnica, site do fabricante, Leroy Merlin, Casas dos Construtores. Cite o site de cada dado." Até 4 vezes. NCM/CEST que vieram só de site de tabela (Bluesoft, Gainholder) confira com a "Class. Fiscal" do fornecedor antes de cadastrar.
+   - O resto: **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especificações, grátis). Depois `pesquisar_dados_produto` (nome exato + marca + código do modelo; insiste sozinho até 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o código do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta só do que falta (nome exato, marca, código e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, até completar. NCM/CEST só de site de tabela: confira com a "Class. Fiscal" do fornecedor.
    - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. Número com unidade ("30 cm"). `value_id: "-1"` só quando a característica não existe no produto.
 3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = só as que você preencheu no passo 2. A ficha já põe título, descrição, EAN, marca, modelo, embalagem, SKU, fotos, garantia de fábrica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.
    - Kit/caixa fechada: título começa pela quantidade total ("Kit 10 Joelhos…", "1500 Pregos…"); custo da ficha já é do kit.

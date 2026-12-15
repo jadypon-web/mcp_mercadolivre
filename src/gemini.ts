@@ -78,8 +78,8 @@ export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
   }
   const prompt =
     "Responda em português do Brasil, curto e direto, só com dados que você achou na pesquisa. " +
-    "Para cada dado diga o site de onde veio. Se não achar o exato, diga qual produto parecido (mesma marca/linha) usou e o que muda. " +
-    "Nunca invente código de barras (EAN/GTIN).\n\n" +
+    "Para cada dado diga o site de onde veio. Peso, medidas, NCM e CEST: se o modelo exato não publicar, use o de produto MUITO parecido (mesma marca e linha) e diga qual. " +
+    "EAN/GTIN: SÓ do modelo exato pedido (mesma marca, modelo, cor e medida); nunca de outro modelo, nunca inventado; se não achar, diga \"EAN: não achado\" e continue os outros dados.\n\n" +
     pergunta;
   const errors: string[] = [];
   const dead = new Set<string>(); // modelo que não existe para esta chave
