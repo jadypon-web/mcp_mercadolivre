@@ -61,7 +61,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.11",
+  version: "2.0.12",
 });
 
 const safety = resolveSafety();
@@ -2393,7 +2393,7 @@ registerTool(
   "pesquisar_dados_produto",
   {
     description:
-      "FREE product-data search done inside the plugin (no browser, almost no tokens). Checks the Mercado Livre catalog (EAN/GTIN), manufacturer PDF datasheets and store pages, and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key \"EAN\" = unit barcode, use this one; \"EAN da embalagem\" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Fields in nao_achei still missing: then use Gemini in Chrome (last option).",
+      "FREE product-data search done inside the plugin (no browser, almost no tokens). Checks the Mercado Livre catalog (EAN/GTIN), manufacturer PDF datasheets and store pages, and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key \"EAN\" = unit barcode, use this one; \"EAN da embalagem\" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Searches through up to 3 free providers (Tavily, Serper, Exa), retrying each 3 times before moving on. Fields in nao_achei still missing: insist with WebSearch, then Gemini in Chrome (last option).",
     inputSchema: {
       produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
     },

@@ -70754,9 +70754,71 @@ async function tavily(q2, notas) {
     return [];
   }
 }
+function chave(nome) {
+  const k2 = (process.env[nome] ?? "").trim();
+  return !k2 || k2.startsWith("${") ? "" : k2;
+}
+async function serper(q2, notas) {
+  const key = chave("SERPER_API_KEY");
+  if (!key) return [];
+  try {
+    const res = await fetch("https://google.serper.dev/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-KEY": key },
+      body: JSON.stringify({ q: q2, gl: "br", hl: "pt-br", num: 10 })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      notas.push(`serper: HTTP ${res.status}`);
+      return [];
+    }
+    return (data.organic ?? []).filter((r2) => r2.link).map((r2) => ({ url: r2.link, titulo: r2.title ?? "" }));
+  } catch (e3) {
+    notas.push(`serper: ${e3.message}`);
+    return [];
+  }
+}
+async function exa(q2, notas) {
+  const key = chave("EXA_API_KEY");
+  if (!key) return [];
+  try {
+    const res = await fetch("https://api.exa.ai/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": key },
+      body: JSON.stringify({ query: q2, numResults: 8, type: "auto" })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      notas.push(`exa: HTTP ${res.status}`);
+      return [];
+    }
+    return (data.results ?? []).filter((r2) => r2.url).map((r2) => ({ url: r2.url, titulo: r2.title ?? "" }));
+  } catch (e3) {
+    notas.push(`exa: ${e3.message}`);
+    return [];
+  }
+}
+var espera = (ms2) => new Promise((r2) => setTimeout(r2, ms2));
+async function insistir(nome, fn2, notas) {
+  for (let i2 = 0; i2 < 3; i2++) {
+    const r2 = await fn2();
+    if (r2.length) return r2;
+    if (i2 < 2) await espera(700 * (i2 + 1));
+  }
+  notas.push(`${nome}: sem resposta ap\xF3s 3 tentativas`);
+  return [];
+}
 async function links(q2, notas) {
-  const t5 = await tavily(q2, notas);
-  if (t5.length) return t5;
+  const fontes = [
+    ["tavily", () => tavily(q2, notas)],
+    ["serper", () => serper(q2, notas)],
+    ["exa", () => exa(q2, notas)]
+  ];
+  for (const [nome, fn2] of fontes) {
+    if (!chave(nome.toUpperCase() + "_API_KEY")) continue;
+    const r2 = await insistir(nome, fn2, notas);
+    if (r2.length) return r2;
+  }
   const qq = semAcento(q2);
   try {
     const html = await buscar("https://html.duckduckgo.com/html/", {
@@ -71419,7 +71481,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.11"
+  version: "2.0.12"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -73076,7 +73138,7 @@ registerTool(
 registerTool(
   "pesquisar_dados_produto",
   {
-    description: 'FREE product-data search done inside the plugin (no browser, almost no tokens). Checks the Mercado Livre catalog (EAN/GTIN), manufacturer PDF datasheets and store pages, and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key "EAN" = unit barcode, use this one; "EAN da embalagem" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Fields in nao_achei still missing: then use Gemini in Chrome (last option).',
+    description: 'FREE product-data search done inside the plugin (no browser, almost no tokens). Checks the Mercado Livre catalog (EAN/GTIN), manufacturer PDF datasheets and store pages, and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key "EAN" = unit barcode, use this one; "EAN da embalagem" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Searches through up to 3 free providers (Tavily, Serper, Exa), retrying each 3 times before moving on. Fields in nao_achei still missing: insist with WebSearch, then Gemini in Chrome (last option).',
     inputSchema: {
       produto: external_exports.string().min(5).describe("Exact product name + brand + model/supplier code")
     }

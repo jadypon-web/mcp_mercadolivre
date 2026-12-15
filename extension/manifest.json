@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "mercadolivre-jadypon",
   "display_name": "Mercado Livre (JadyponHidro)",
-  "version": "2.0.11",
+  "version": "2.0.12",
   "description": "Mercado Livre pela API oficial: ficha do UpSeller, preço calculado, anúncios completos, Flex, atacado, Gemini, perguntas, pedidos e envios.",
   "author": {
     "name": "JadyponHidro"
@@ -24,7 +24,9 @@
         "ML_SITE_ID": "MLB",
         "ML_HOME_STORAGE": "1",
         "GEMINI_API_KEY": "${user_config.gemini_api_key}",
-        "TAVILY_API_KEY": "${user_config.tavily_api_key}"
+        "TAVILY_API_KEY": "${user_config.tavily_api_key}",
+        "SERPER_API_KEY": "${user_config.serper_api_key}",
+        "EXA_API_KEY": "${user_config.exa_api_key}"
       }
     }
   },
@@ -50,6 +52,20 @@
       "type": "string",
       "title": "Chave do Tavily (pesquisa grátis)",
       "description": "Grátis em app.tavily.com (1000 pesquisas por mês, sem cartão). Faz a pesquisa de peso, medidas e EAN dentro do plugin, gastando quase nenhum token.",
+      "sensitive": true,
+      "required": false
+    },
+    "serper_api_key": {
+      "type": "string",
+      "title": "Chave do Serper (2ª opção de pesquisa grátis)",
+      "description": "Grátis em serper.dev (2500 pesquisas, sem cartão). Entra se o Tavily não responder.",
+      "sensitive": true,
+      "required": false
+    },
+    "exa_api_key": {
+      "type": "string",
+      "title": "Chave do Exa (3ª opção de pesquisa grátis)",
+      "description": "Grátis em dashboard.exa.ai/api-keys (créditos grátis, sem cartão). Entra se as outras não responderem.",
       "sensitive": true,
       "required": false
     }
