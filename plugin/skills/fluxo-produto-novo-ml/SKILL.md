@@ -16,6 +16,14 @@ description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no
 7. **Economia de token:** nada de print ou página inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.
 8. **Entrega:** só no final, depois de revisar um por um. Uma tabela: SKU | título | link | preço | Você recebe | fotos | ok.
 
+## Caminho rápido (lote de 1 a 20): use sempre
+1. `preparar_lote` com TODOS os produtos numa chamada só. Casa Mimosa: `referencia`. Eletroleste: `referencia` = código, `custo` = preço azul (o maior) e `quantidade_kit` = Emb. (leia vários de uma vez no site com UM `javascript_tool`). Ele faz dentro do plugin: dados e fotos oficiais do fornecedor, Gemini com Google, categoria, título, descrição, características, SKU, ficha e preço. Volta uma linha por produto.
+2. Linhas com `FALTA`: `perguntar_gemini` em texto livre (todos os campos que faltam do produto numa pergunta, com o site de cada dado) e `salvar_ficha_produto`. Revise rápido os títulos da tabela.
+3. Fotos: `salvar_foto_produto` com `nome_arquivo` da linha e `paginas_fotos` = `fotos_paginas` (Eletroleste: `codigo`), vários em paralelo. Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.
+4. UpSeller: `script_upseller` + uma aba no formulário + `javascript_tool` uma vez por produto.
+5. ML: `preparar_anuncio` → `create_item`. Painel só se `frete_fonte` não for "API do ML". `FALTA_FOTO`: deixe para o fim e faça todos numa aba só.
+6. Revisão um por um e a tabela final.
+
 ## Passo a passo por produto
 
 ### 1. Fornecedor (dá a FOTO BASE: a 1ª foto do anúncio vem de onde o produto foi achado)

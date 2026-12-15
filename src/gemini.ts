@@ -132,6 +132,21 @@ export async function formatarJson(texto: string, formato: string, modeloPreferi
   return "";
 }
 
+// Texto gerado sem pesquisa (escrever título/descrição a partir de dados já achados).
+export async function gerarSemPesquisa(prompt: string): Promise<string> {
+  if (!apiKey()) throw new Error(SEM_API);
+  for (const m of models()) {
+    try {
+      const r = await call(m, prompt, false);
+      if (r.resposta) return r.resposta;
+    } catch (err) {
+      const st = (err as { status?: number }).status;
+      if (st === 401 || st === 403) throw err;
+    }
+  }
+  throw new Error("Gemini não respondeu");
+}
+
 // Conversa com histórico (para insistir: "faltou X, pesquise de novo"). Sempre com pesquisa no Google.
 export async function conversarGemini(turnos: Turno[], modeloPreferido?: string): Promise<GeminiAnswer> {
   if (!apiKey()) throw new Error(SEM_API);

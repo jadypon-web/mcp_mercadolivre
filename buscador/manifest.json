@@ -1,0 +1,49 @@
+{
+  "manifest_version": "0.2",
+  "name": "buscador-fotos-ml",
+  "display_name": "Buscador de Fotos de Produtos",
+  "version": "1.10.0",
+  "description": "Salva foto de produto na pasta.",
+  "author": {
+    "name": "JadyponHidro"
+  },
+  "server": {
+    "type": "node",
+    "entry_point": "server/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/server/index.js"
+      ],
+      "env": {
+        "GEMINI_API_KEY": "${user_config.gemini_api_key}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "salvar_foto_produto",
+      "description": "Busca e salva fotos só do produto exato."
+    },
+    {
+      "name": "descartar_fotos",
+      "description": "Apaga fotos erradas."
+    }
+  ],
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ]
+  },
+  "user_config": {
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Chave da API do Gemini",
+      "description": "A mesma do plugin do Mercado Livre. Usada só para conferir se as fotos da internet são do mesmo produto da foto do fornecedor.",
+      "sensitive": true,
+      "required": false
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "buscador-fotos-ml",
+  "version": "1.9.1",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0",
+    "zod": "^3.23.8"
+  }
+}

@@ -57,6 +57,7 @@ export const ALL_TOOLS: readonly string[] = [
   "ler_skill",
   "dados_fornecedor",
   "script_upseller",
+  "preparar_lote",
 ];
 
 export const WRITE_TOOLS: Set<string> = new Set([

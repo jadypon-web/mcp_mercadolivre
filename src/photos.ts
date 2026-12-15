@@ -2,6 +2,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { meliPostForm } from "./meli-client.js";
+import jpeg from "jpeg-js";
+import { PNG } from "pngjs";
 
 // Fotos locais: o usuário guarda as fotos de cada produto numa pasta do
 // computador ("foto de produtos"). Em vez de mandar a imagem pelo chat
@@ -196,11 +198,42 @@ export function imageSize(file: string): { w: number; h: number } | null {
   return null;
 }
 
+// Tamanho do PRODUTO na foto, sem a margem branca: o Mercado Livre corta o
+// fundo branco e mede o que sobra (no teste, uma foto 600x600 com a peça fina
+// no meio foi recusada). Precisa de 500 px num lado e 250 no outro.
+export function areaUtil(file: string): { w: number; h: number } | null {
+  try {
+    const buf = fs.readFileSync(file);
+    let img: { width: number; height: number; data: Uint8Array | Buffer } | null = null;
+    if (buf[0] === 0xff && buf[1] === 0xd8) img = jpeg.decode(buf, { useTArray: true, maxMemoryUsageInMB: 512 });
+    else if (buf[0] === 0x89 && buf[1] === 0x50) img = PNG.sync.read(buf);
+    if (!img) return null;
+    const { width: W, height: H, data } = img;
+    const claro = (x: number, y: number) => {
+      const i = (y * W + x) * 4;
+      return (data[i + 3] ?? 255) < 20 || (data[i] > 240 && data[i + 1] > 240 && data[i + 2] > 240);
+    };
+    let x0 = W, x1 = -1, y0 = H, y1 = -1;
+    const passo = Math.max(1, Math.floor(Math.min(W, H) / 400));
+    for (let y = 0; y < H; y += passo) for (let x = 0; x < W; x += passo) {
+      if (claro(x, y)) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) return { w: 0, h: 0 };
+    return { w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  } catch {
+    return null;
+  }
+}
+
 export function fotoPequena(file: string): string | null {
   const s = imageSize(file);
   if (!s) return null;
-  const maior = Math.max(s.w, s.h), menor = Math.min(s.w, s.h);
-  return maior < 500 || menor < 250 ? `${path.basename(file)} (${s.w}x${s.h} px)` : null;
+  const ok = (w: number, h: number) => Math.max(w, h) >= 500 && Math.min(w, h) >= 250;
+  if (!ok(s.w, s.h)) return `${path.basename(file)} (${s.w}x${s.h} px)`;
+  const u = areaUtil(file);
+  if (u && !ok(u.w, u.h)) return `${path.basename(file)} (produto ocupa só ${u.w}x${u.h} px sem a margem branca)`;
+  return null;
 }
 
 // Fotos tiradas na última chamada por serem pequenas demais (o anúncio avisa).

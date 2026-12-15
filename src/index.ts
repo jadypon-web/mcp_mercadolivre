@@ -28,6 +28,7 @@ import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
 import { resolvePictureRefs, findPhotosDir, findImagesByName, fotosDescartadas } from "./photos.js";
 import { scriptUpseller } from "./upseller.js";
+import { prepararLote, nomeArquivo } from "./lote.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini, temChaveGemini } from "./gemini.js";
@@ -66,7 +67,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.2.1" },
+  { name: "mcp-mercadolivre", version: "2.3.0" },
   { instructions: INSTRUCOES }
 );
 
@@ -98,6 +99,7 @@ const FULL_DESCRIPTION = new Set([
   "ler_skill",
   "dados_fornecedor",
   "script_upseller",
+  "preparar_lote",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -139,6 +141,26 @@ const registeredCount = ALL_TOOLS.filter((t) => toolAllowed(t, safety)).length;
 console.error(
   `Safety: profile=${safety.profile}, read_only=${safety.readOnly}, tools=${registeredCount}/${ALL_TOOLS.length}`
 );
+
+// Fotos do anúncio: as da ficha primeiro (a do fornecedor é a base) e depois as
+// outras da pasta com o mesmo nome (as que o Buscador de Fotos completou).
+function fotosDaFicha(f: Ficha): string[] {
+  const lista = [...(f.fotos ?? [])];
+  const nomes = new Set(lista.map((x) => x.split(/[\\/]/).pop()!.toLowerCase()));
+  // ordem: fornecedor, depois a 1ª do Buscador ("nome.jpg"), depois "nome 2", "nome 3"...
+  const chave = (x: string) => {
+    const n = x.split(/[\\/]/).pop()!.replace(/\.[^.]+$/, "");
+    if (/fornecedor/i.test(n)) return Number(n.match(/(\d+)$/)?.[1] ?? 0);
+    const m = n.match(/ (\d+)$/);
+    return 100 + (m ? Number(m[1]) : 1);
+  };
+  const achadas = findImagesByName(f.nome_produto ?? f.titulo ?? "").sort((a, b) => chave(a) - chave(b));
+  for (const x of achadas) {
+    const n = x.split(/[\\/]/).pop()!.toLowerCase();
+    if (!nomes.has(n)) { nomes.add(n); lista.push(x); }
+  }
+  return lista.slice(0, 10);
+}
 
 const SITE_CURRENCY: Record<string, string> = {
   MLB: "BRL",
@@ -971,7 +993,7 @@ registerTool(
         input.flex ??= true;
         input.shipping ??= { mode: "me2", local_pick_up: true };
         if (!input.pictures?.length && !input.photos_folder) {
-          if (ficha.fotos?.length) input.pictures = ficha.fotos;
+          if (ficha.fotos?.length) input.pictures = fotosDaFicha(ficha);
           else if (ficha.pasta_fotos && !ficha.nome_produto) input.photos_folder = ficha.pasta_fotos;
           else {
             const found = findImagesByName(ficha.nome_produto ?? ficha.titulo ?? "");
@@ -2372,7 +2394,7 @@ registerTool(
         .filter((a) => a.id && !filled.has(a.id) && a.value_name)
         .map((a) => `${a.id}=${a.value_name}`);
       const missing = missingAttributes(categoryAttrs, filled, "new");
-      const fotos = f.fotos?.length ? f.fotos : findImagesByName(f.nome_produto ?? f.titulo ?? "").map((x) => x.split(/[\\/]/).pop()!);
+      const fotos = fotosDaFicha(f).map((x) => x.split(/[\\/]/).pop()!);
       const maxTitle = Number(settings.max_title_length ?? 60);
       const pkg = fichaPackage(f);
       let preco: unknown;
@@ -2498,6 +2520,38 @@ registerTool(
 );
 
 registerTool(
+  "preparar_lote",
+  {
+    description:
+      "FIRST call for a batch of new products (1 to 20): does ALL the research inside the plugin, 4 at a time, with no tokens spent by Claude: Casa Mimosa data + official photos, Gemini with Google (EAN, weight, package, NCM, CEST, photo pages), ML category, title + description + category characteristics written by Gemini, a new numeric SKU, the product sheet saved and the price computed. Returns ONE short row per product (sku, titulo, ean, preco, FALTA, fotos_paginas). Then only fix what is in FALTA, complete photos, run script_upseller and create_item per SKU.",
+    inputSchema: {
+      produtos: z
+        .array(
+          z.object({
+            nome: z.string().min(3).describe("Nome do produto com marca e modelo"),
+            fornecedor: z.enum(["mimosa", "eletroleste", "outro"]).optional(),
+            referencia: z.string().optional().describe("Referência Casa Mimosa ou código Eletroleste"),
+            custo: z.number().positive().optional().describe("Custo (obrigatório para Eletroleste: preço azul, o maior)"),
+            quantidade_kit: z.number().int().min(1).optional().describe("Emb. mínima da Eletroleste (custo × quantidade)"),
+            marca: z.string().optional(),
+            modelo: z.string().optional(),
+          })
+        )
+        .min(1)
+        .max(20),
+      pasta: z.string().optional().describe("Subpasta de Fotos d produtos (padrão Utilitários)"),
+    },
+  },
+  async ({ produtos, pasta }) => {
+    try {
+      return ok(await prepararLote(produtos, pasta ?? "Utilitários"));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
   "script_upseller",
   {
     description:
@@ -2538,7 +2592,7 @@ registerTool(
     try {
       const r = await dadosMimosa(busca, max ?? 3);
       if (pasta && r.produtos[0]?.fotos.length) {
-        const nome = (nome_arquivo ?? String(r.produtos[0].nome ?? "produto")).replace(/[\\/:*?"<>|]/g, " ").trim();
+        const nome = nomeArquivo(nome_arquivo ?? String(r.produtos[0].nome ?? "produto"));
         return ok({ ...r, fotos_salvas: await salvarFotosFornecedor(r.produtos[0].fotos, pasta, nome) });
       }
       return ok(r);
