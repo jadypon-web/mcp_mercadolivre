@@ -40,6 +40,23 @@ async function buscar(url: string, init: RequestInit = {}, ms = 9000, maxBytes =
   }
 }
 
+async function buscarPdf(url: string): Promise<string> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal, headers: { "User-Agent": UA, "Accept-Language": "pt-BR,pt;q=0.9" } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const buf = new Uint8Array(await res.arrayBuffer());
+    if (buf.length > 12_000_000) throw new Error("pdf grande demais");
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(buf);
+    const { text } = await extractText(pdf, { mergePages: true });
+    return (Array.isArray(text) ? text.join(" ") : text).replace(/\s+/g, " ").slice(0, 400_000);
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 function host(u: string): string {
   try {
     return new URL(u).hostname.replace(/^www\./, "");
@@ -186,7 +203,32 @@ export interface Campos {
 }
 
 export function extrair(html: string): Campos {
-  let texto = paraTexto(html);
+  return extrairDeTexto(paraTexto(html), html);
+}
+
+// Tabelas de ficha técnica de fabricante: "11793 REGISTRO ESFERA SOLD 25MM 10 160,5 7891960200028 7891960708609"
+// (código, descrição, unidades por caixa, peso em gramas, EAN unitário, EAN da embalagem).
+export function linhaDeTabela(texto: string, produto: string): { ean: string; ean_embalagem?: string; peso_g?: number; casou: number } | null {
+  const tk = tokens(produto).filter((t) => !/^(pvc|tigre|amanco|krona|fortlev|docol)$/.test(t));
+  let melhor: { ean: string; ean_embalagem?: string; peso_g?: number; casou: number } | null = null;
+  for (const m of texto.matchAll(/(\d{1,4}(?:[.,]\d{1,2})?)\s+(789\d{10})(?:\s+(789\d{10}))?/g)) {
+    if (!eanValido(m[2])) continue;
+    const ini = Math.max(0, (m.index ?? 0) - 110);
+    const antes = semAcento(texto.slice(ini, m.index ?? 0));
+    const casou = tk.length ? tk.filter((t) => new RegExp(`(^|[^a-z0-9])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(antes) || antes.includes(t)).length / tk.length : 0;
+    // medida/bitola do produto (ex.: 25mm, 3/4) tem que aparecer na linha
+    const nums = tk.filter((t) => /\d/.test(t));
+    if (!nums.every((t) => antes.includes(t))) continue;
+    const peso = numero(m[1]);
+    if (!melhor || casou > melhor.casou) {
+      melhor = { ean: m[2], ean_embalagem: m[3] && eanValido(m[3]) ? m[3] : undefined, peso_g: peso > 0 && peso < 50000 ? peso : undefined, casou };
+    }
+  }
+  return melhor && melhor.casou >= 0.75 ? melhor : null;
+}
+
+export function extrairDeTexto(textoBase: string, html = ""): Campos {
+  let texto = textoBase;
   // dados estruturados escondidos no JSON da página (muitos sites carregam a ficha assim)
   const extra: string[] = [];
   for (const m of html.matchAll(/"(?:name|label|title|key)"\s*:\s*"(peso|altura|largura|comprimento|profundidade|di[âa]metro|ncm|cest|ean|gtin)[^"]{0,30}"\s*,\s*"(?:value|text|content)"\s*:\s*"([^"]{1,40})"/gi)) {
@@ -217,7 +259,8 @@ export function extrair(html: string): Campos {
   const pesoRot = texto.match(/peso(?: l[ií]quido| bruto| do produto| da embalagem| aproximado)?\s*\(?\s*(kg|g)\s*\)?[^\d]{0,15}([\d.,]+)/i);
   const pm = peso ? { n: numero(peso[1]), u: peso[2] } : pesoRot ? { n: numero(pesoRot[2]), u: pesoRot[1] } : null;
   if (pm) {
-    const g = /^k|^quilo/i.test(pm.u) ? pm.n * 1000 : pm.n;
+    let g = /^k|^quilo/i.test(pm.u) ? pm.n * 1000 : pm.n;
+    if (!/^k|^quilo/i.test(pm.u) && g > 0 && g < 5) g = g * 1000; // "Peso (g) 0,23" em loja = 0,23 kg
     if (g > 0 && g < 200000) c.peso_g = Math.round(g * 10) / 10;
   }
 
@@ -230,9 +273,24 @@ export function extrair(html: string): Campos {
     const cm = /^mm/i.test(m[2]) ? n / 10 : /^m$/i.test(m[2]) ? n * 100 : n;
     return cm > 0 && cm < 1000 ? Math.round(cm * 100) / 100 : undefined;
   };
-  c.altura_cm = medida("altura");
-  c.largura_cm = medida("largura");
-  c.comprimento_cm = medida("comprimento") ?? medida("profundidade");
+  // "8 cm (largura) x 10 cm (comprimento) x 10 cm (altura)"
+  const tri = [...texto.matchAll(/([\d.,]+)\s*(mm|cm)\s*\(\s*(largura|altura|comprimento|profundidade)\s*\)/gi)];
+  for (const t of tri) {
+    const n = numero(t[1]);
+    const cm = /^mm/i.test(t[2]) ? n / 10 : n;
+    const k = /larg/i.test(t[3]) ? "largura_cm" : /alt/i.test(t[3]) ? "altura_cm" : "comprimento_cm";
+    if (cm > 0 && cm < 1000) (c as Record<string, number>)[k] = Math.round(cm * 100) / 100;
+  }
+  // "6cm x 9cm x 10cm" (ordem não informada: vale para a caixa, só o volume importa)
+  const x3 = texto.match(/dimens[õo]es[^\d]{0,6}([\d.,]+)\s*(mm|cm)?\s*[x×]\s*([\d.,]+)\s*(?:mm|cm)?\s*[x×]\s*([\d.,]+)\s*(mm|cm)/i);
+  if (x3 && c.altura_cm === undefined && c.largura_cm === undefined && c.comprimento_cm === undefined) {
+    const f = /^mm/i.test(x3[5]) ? 0.1 : 1;
+    const v = [x3[1], x3[3], x3[4]].map((t) => Math.round(numero(t) * f * 100) / 100);
+    if (v.every((n) => n > 0 && n < 1000)) [c.altura_cm, c.largura_cm, c.comprimento_cm] = v;
+  }
+  c.altura_cm = c.altura_cm ?? medida("altura");
+  c.largura_cm = c.largura_cm ?? medida("largura");
+  c.comprimento_cm = c.comprimento_cm ?? medida("comprimento") ?? medida("profundidade");
   c.diametro_cm = medida("di[âa]metro");
 
   const ncm = texto.match(/\bncm\b[^\d]{0,15}(\d{4}\.?\d{2}\.?\d{2})/i);
@@ -256,7 +314,7 @@ const ROTULO: Record<keyof Campos, string> = {
 };
 
 export async function pesquisarDadosProduto(produto: string): Promise<Resultado> {
-  const consultas = [produto, `${produto} comprar`, `${produto} ficha técnica`];
+  const consultas = [`${produto} ficha técnica pdf`, produto, `${produto} comprar`];
   const tk = tokens(produto);
   const vistos = new Set<string>();
   const urls: string[] = [];
@@ -267,12 +325,14 @@ export async function pesquisarDadosProduto(produto: string): Promise<Resultado>
     for (const r of lista) {
       const h = host(r.url);
       if (amostra.length < 4) amostra.push(`${h}: ${r.titulo.slice(0, 50)}`);
-      if (PULAR.test(r.url) || vistos.has(h)) continue;
-      // só abre resultado cujo título/endereço combina com o produto (evita site sem relação)
+      const pdf = /\.pdf(\?|$)/i.test(r.url);
+      if (PULAR.test(r.url) || (!pdf && vistos.has(h)) || vistos.has(r.url)) continue;
+      // só abre resultado cujo título/endereço combina com o produto (evita site sem relação);
+      // PDF de fabricante (ficha técnica) tem título genérico, então exige menos
       const alvo = semAcento(r.titulo + " " + r.url);
       const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
-      if (casou < 0.5) continue;
-      vistos.add(h);
+      if (casou < (pdf ? 0.15 : 0.5)) continue;
+      vistos.add(pdf ? r.url : h);
       urls.push(r.url);
     }
     if (urls.length >= 6) break;
@@ -283,34 +343,58 @@ export async function pesquisarDadosProduto(produto: string): Promise<Resultado>
     );
   }
 
+  interface Pag {
+    u: string;
+    pdf: boolean;
+    texto: string;
+    html: string;
+    rel: number;
+  }
   const paginas = await Promise.all(
-    urls.slice(0, 6).map(async (u) => {
+    urls.slice(0, 6).map(async (u): Promise<Pag | null> => {
       try {
+        if (/\.pdf(\?|$)/i.test(u)) {
+          const texto = await buscarPdf(u);
+          return { u, pdf: true, texto, html: "", rel: 1 };
+        }
         const html = await buscar(u, {}, 8000);
-        return { u, html, rel: relevancia(produto, html) };
+        return { u, pdf: false, texto: paraTexto(html), html, rel: relevancia(produto, html) };
       } catch {
         return null;
       }
     })
   );
-  const lidas = paginas.filter((p): p is NonNullable<typeof p> => p !== null && p.html.length > 500);
+  const lidas = paginas.filter((p): p is Pag => p !== null && p.texto.length > 300);
 
   const achou: Record<string, Achado> = {};
-  // páginas mais parecidas com o produto primeiro
-  for (const p of lidas.sort((a, b) => b.rel - a.rel)) {
+  const poe = (k: keyof Campos | "ean_embalagem", valor: string | number, site: string, parecido: boolean) => {
+    const rot = k === "ean_embalagem" ? "EAN da embalagem" : ROTULO[k];
+    if (!(rot in achou)) achou[rot] = { valor, site, ...(parecido ? { parecido: true } : {}) };
+  };
+
+  // 1º: tabelas de ficha técnica de fabricante (EAN e peso oficiais do item exato)
+  for (const p of lidas.filter((x) => x.pdf)) {
+    const l = linhaDeTabela(p.texto, produto);
+    if (!l) continue;
+    poe("ean", l.ean, host(p.u) + " (ficha técnica)", false);
+    if (l.ean_embalagem) poe("ean_embalagem", l.ean_embalagem, host(p.u) + " (ficha técnica)", false);
+    if (l.peso_g) poe("peso_g", l.peso_g, host(p.u) + " (ficha técnica)", false);
+  }
+  // 2º: páginas de loja/fabricante, da mais parecida com o produto para a menos
+  for (const p of lidas.filter((x) => !x.pdf).sort((a, b) => b.rel - a.rel)) {
     if (p.rel < 0.4) continue;
     const exato = p.rel >= 0.7;
-    const campos = extrair(p.html);
+    const campos = extrairDeTexto(p.texto, p.html);
     for (const k of Object.keys(campos) as Array<keyof Campos>) {
       if (k === "ean" && !exato) continue; // EAN só de página do produto exato
-      if (ROTULO[k] in achou) continue; // páginas já vêm da mais parecida para a menos
-      achou[ROTULO[k]] = { valor: campos[k] as string | number, site: host(p.u), ...(exato ? {} : { parecido: true }) };
+      poe(k, campos[k] as string | number, host(p.u), !exato);
     }
   }
-  const nao_achei = (Object.values(ROTULO) as string[]).filter((r) => !(r in achou));
+  const todos = [...(Object.values(ROTULO) as string[])];
+  const nao_achei = todos.filter((r) => !(r in achou));
   const diag = Object.keys(achou).length
     ? undefined
-    : lidas.map((p) => `${host(p.u)} rel=${p.rel.toFixed(2)} ${Math.round(p.html.length / 1000)}kb ${Object.keys(extrair(p.html)).join("/") || "-"}`).slice(0, 8);
+    : lidas.map((p) => `${host(p.u)}${p.pdf ? " (pdf)" : ""} rel=${p.rel.toFixed(2)} ${Math.round(p.texto.length / 1000)}kb`).slice(0, 8);
   return {
     ...(diag ? { diag } : {}),
     achou,
