@@ -22545,6 +22545,7 @@ function models() {
   if (env && !env.startsWith("${")) return env.split(",").map((m) => m.trim()).filter(Boolean);
   return ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"];
 }
+var SEM_API = "A API do Gemini n\xE3o pesquisa no Google no plano gr\xE1tis. N\xC3O tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, c\xF3digo e TODOS os dados que faltam (pe\xE7a o site de cada dado), leia s\xF3 a \xFAltima resposta e feche a aba. Se este chat n\xE3o tem Chrome: WebSearch/WebFetch; se n\xE3o achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
 async function call(model, prompt, search) {
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -22577,20 +22578,22 @@ async function call(model, prompt, search) {
 }
 async function perguntarGemini(pergunta) {
   if (!apiKey()) {
-    throw new Error(
-      "Chave do Gemini n\xE3o configurada. No Claude: Configura\xE7\xF5es \u2192 Extens\xF5es \u2192 Mercado Livre (JadyponHidro) \u2192 Configurar \u2192 'Chave da API do Gemini' (gr\xE1tis em aistudio.google.com/apikey). At\xE9 l\xE1, pesquise de outro jeito."
-    );
+    throw new Error(SEM_API);
   }
   const prompt = "Responda em portugu\xEAs do Brasil, curto e direto, s\xF3 com dados que voc\xEA achou na pesquisa. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto parecido (mesma marca/linha) usou e o que muda. Nunca invente c\xF3digo de barras (EAN/GTIN).\n\n" + pergunta;
   const errors = [];
   const dead = /* @__PURE__ */ new Set();
-  for (const search of [true, false]) {
+  for (const search of [true]) {
     for (const m of models()) {
       if (dead.has(m)) continue;
       try {
         const r = await call(m, search ? prompt : prompt + "\n\n(Sem pesquisa na internet: responda s\xF3 o que voc\xEA sabe com seguran\xE7a e diga 'n\xE3o sei' no resto. N\xE3o d\xEA EAN.)", search);
         if (!r.resposta) throw new Error("resposta vazia");
-        return search ? r : { ...r, aviso: "Sem pesquisa no Google (plano gr\xE1tis): use como estimativa; EAN daqui N\xC3O vale." };
+        if (!r.pesquisou_no_google) {
+          errors.push(`${m}: respondeu sem pesquisar no Google`);
+          continue;
+        }
+        return r;
       } catch (err) {
         const e = err;
         errors.push(`${m}${search ? "+google" : ""}: ${e.message.slice(0, 90)}`);
@@ -22600,7 +22603,7 @@ async function perguntarGemini(pergunta) {
       }
     }
   }
-  throw new Error(`Gemini n\xE3o respondeu. ${errors.join(" | ")}`);
+  throw new Error(`${SEM_API} (${errors.join(" | ").slice(0, 300)})`);
 }
 
 // src/presets.ts
@@ -24643,7 +24646,7 @@ registerTool(
 registerTool(
   "perguntar_gemini",
   {
-    description: "Ask Gemini (Google, with Google Search) for product data that a first search did not find: weight, package size, NCM, CEST, material, color, other characteristics, EAN. Ask ALL missing fields in ONE question with exact name, brand and code. Returns only the answer text and source sites (cheap; no browser). An EAN only counts if a source site is shown.",
+    description: 'DISABLED on the free plan (the Gemini API does not search Google without billing; it only answers "n\xE3o sei"). Do NOT use it unless Khalil says billing is on. To get missing product data (weight, size, NCM, CEST, material, characteristics, EAN) use Gemini in Chrome (https://gemini.google.com/app, one message, all fields) or WebSearch/WebFetch. If called anyway it returns these instructions as an error. With billing on: asks Gemini with Google Search and returns answer text and source sites.',
     inputSchema: {
       pergunta: external_exports.string().min(10).describe("Product (name, brand, supplier code) + every missing field")
     }

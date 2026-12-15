@@ -19,6 +19,10 @@ function models(): string[] {
   return ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"];
 }
 
+// Mensagem padrão: o caminho grátis é o site do Gemini no Chrome (sem chave, sem custo).
+const SEM_API =
+  "A API do Gemini não pesquisa no Google no plano grátis. NÃO tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
+
 export interface GeminiAnswer {
   aviso?: string;
   modelo: string;
@@ -68,9 +72,7 @@ async function call(model: string, prompt: string, search: boolean): Promise<Gem
 
 export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
   if (!apiKey()) {
-    throw new Error(
-      "Chave do Gemini não configurada. No Claude: Configurações → Extensões → Mercado Livre (JadyponHidro) → Configurar → 'Chave da API do Gemini' (grátis em aistudio.google.com/apikey). Até lá, pesquise de outro jeito."
-    );
+    throw new Error(SEM_API);
   }
   const prompt =
     "Responda em português do Brasil, curto e direto, só com dados que você achou na pesquisa. " +
@@ -79,17 +81,20 @@ export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
     pergunta;
   const errors: string[] = [];
   const dead = new Set<string>(); // modelo que não existe para esta chave
-  // 1º com pesquisa no Google; no plano grátis o Google pode recusar a
-  // pesquisa (429/403), então 2º sem pesquisa (só o que o Gemini já sabe).
-  for (const search of [true, false]) {
+  // Só com pesquisa no Google. Sem pesquisa o Gemini responde "não sei" (não
+  // ajuda e confunde): no plano grátis o Google recusa a pesquisa (429/403) ou
+  // o modelo responde sem pesquisar. Nesses casos manda usar o Gemini pelo Chrome.
+  for (const search of [true]) {
     for (const m of models()) {
       if (dead.has(m)) continue;
       try {
         const r = await call(m, search ? prompt : prompt + "\n\n(Sem pesquisa na internet: responda só o que você sabe com segurança e diga 'não sei' no resto. Não dê EAN.)", search);
         if (!r.resposta) throw new Error("resposta vazia");
-        return search
-          ? r
-          : { ...r, aviso: "Sem pesquisa no Google (plano grátis): use como estimativa; EAN daqui NÃO vale." };
+        if (!r.pesquisou_no_google) {
+          errors.push(`${m}: respondeu sem pesquisar no Google`);
+          continue;
+        }
+        return r;
       } catch (err) {
         const e = err as Error & { status?: number };
         errors.push(`${m}${search ? "+google" : ""}: ${e.message.slice(0, 90)}`);
@@ -100,5 +105,5 @@ export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
       }
     }
   }
-  throw new Error(`Gemini não respondeu. ${errors.join(" | ")}`);
+  throw new Error(`${SEM_API} (${errors.join(" | ").slice(0, 300)})`);
 }

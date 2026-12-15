@@ -2391,7 +2391,7 @@ registerTool(
   "perguntar_gemini",
   {
     description:
-      "Ask Gemini (Google, with Google Search) for product data that a first search did not find: weight, package size, NCM, CEST, material, color, other characteristics, EAN. Ask ALL missing fields in ONE question with exact name, brand and code. Returns only the answer text and source sites (cheap; no browser). An EAN only counts if a source site is shown.",
+      "DISABLED on the free plan (the Gemini API does not search Google without billing; it only answers \"não sei\"). Do NOT use it unless Khalil says billing is on. To get missing product data (weight, size, NCM, CEST, material, characteristics, EAN) use Gemini in Chrome (https://gemini.google.com/app, one message, all fields) or WebSearch/WebFetch. If called anyway it returns these instructions as an error. With billing on: asks Gemini with Google Search and returns answer text and source sites.",
     inputSchema: {
       pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
     },
