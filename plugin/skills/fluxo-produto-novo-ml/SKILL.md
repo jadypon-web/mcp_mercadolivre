@@ -3,12 +3,14 @@ name: fluxo-produto-novo-ml
 description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no UpSeller e anúncio no Mercado Livre. Use quando Khalil mandar um produto novo, um código da Eletroleste, ou pedir "fluxo completo", "faz tudo", "fotos, UpSeller e anúncio", "cadastra e anuncia", "sobe esse produto".
 ---
 
-## Regras de execução (valem sempre, em todo anúncio e todo lote)
+## Regras de execução (valem sempre)
 
-1. **Trabalhe em silêncio.** Não dê atualização de passo, não narre o que está fazendo, não peça confirmação no meio. Khalil está em outra tarefa e isso gasta token. Só escreva no final.
-2. **Vá até o final.** Complete TODAS as características, a descrição, o EAN, o NCM, o CEST, o peso, as medidas, as fotos e o preço de TODOS os anúncios do pedido. Nenhum campo em branco, nenhum anúncio largado pela metade. Se faltar dado, insista (pesquisa, depois outras fontes) até achar; só marque "pendente" quando todas as fontes falharem.
-3. **Revise um por um no fim.** Depois de terminar todos, passe por cada anúncio na ordem e confira: título, EAN, características e descrição preenchidas, 3 fotos ou mais (primeira = foto principal, modelo exato), preço e atacado (sem exclamação vermelha). Corrija o que achar errado antes de entregar.
-4. **Entregue um resumo único**: por anúncio, uma linha (SKU, link, preço, ok/pendente e o motivo). Nada além disso.
+1. **Trabalhe em silêncio.** Sem atualização de passo e sem pedir confirmação no meio. Só escreva no final.
+2. **Vá até o final.** Complete TODAS as características, descrição, EAN, NCM, CEST, peso, medidas, fotos e preço de TODOS os anúncios. Se faltar dado, insista até achar; só marque "pendente" quando todas as fontes falharem.
+3. **Revise um por um no fim** (título, EAN, características, descrição, 3 fotos ou mais com a principal primeiro, preço, atacado sem exclamação vermelha) e corrija antes de entregar.
+4. **Um resumo único**, uma linha por anúncio: SKU, link, preço, ok/pendente e o motivo.
+5. **Lote de 20:** execute em 4 rodadas de 5 sem parar: pesquisa, fotos, UpSeller, anúncio e revisão dos 5; corrija; só então a rodada seguinte. Produto sem EAN fica pendente e não trava o lote.
+6. **EAN em conflito:** se o catálogo do Mercado Livre sugere um produto EXATAMENTE igual (marca, modelo, cor, medida), use o EAN do catálogo dele, mesmo que outra fonte diga outro. Se for outro modelo/cor/medida, não use.
 
 # Produto novo: fotos → UpSeller → Mercado Livre
 
@@ -19,12 +21,3 @@ Khalil manda o produto (nome e, quase sempre, código da Eletroleste). Faça os 
 3. **Mercado Livre:** skill `anunciar-mercado-livre` com o SKU do passo 2.
 
 Resposta final, curta: pasta das fotos, SKU, link do anúncio, preço, "Você recebe", atacado e pendências (alerta vermelho em primeiro).
-
-## Lote de produtos novos (quando Khalil pede "20 produtos" e você escolhe)
-
-Se este chat disser "Unknown skill", chame `ler_skill` (nome da skill) e siga o texto: ela funciona em qualquer chat com o plugin.
-
-1. Levante candidatos na Eletroleste lendo SÓ nome, código e preço (use `javascript_tool` devolvendo uma lista curta em JSON; nunca leia a página inteira, gasta token). Use o preço AZUL (maior) como custo. Varra várias categorias (bombas, torneiras, válvulas de descarga, filtros, louças, caixas d'água, chuveiros, conexões grandes, ferramentas).
-2. Preço de venda: calcule com `calcular_preco` (custo → preço). Fique com os de preço de venda no patamar pedido (ex.: acima de R$200).
-3. Duplicados: chame UMA vez `avaliar_produtos_candidatos` com os nomes. Se ela disser que a API do Mercado Livre bloqueou a lista (fonte "fichas locais" ou "nenhuma"), confira UMA vez no painel do Mercado Livre pelo Chrome (busca por título/SKU) só os candidatos finais. `search_products` e `get_my_items` sem filtro estão bloqueados pelo Mercado Livre: não use. Demanda/vendidos: a API quase nunca devolve; NÃO exija isso. Prefira produtos que existem no catálogo (`catalogo` preenchido).
-4. Faça o fluxo de cada um. Se faltar EAN depois de `pesquisar_dados_produto`, WebSearch (3x) e Gemini no Chrome (3x), marque o produto como pendente e SIGA para o próximo. Não pare o lote nem espere resposta minha.

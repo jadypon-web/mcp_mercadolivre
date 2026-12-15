@@ -3,12 +3,14 @@ name: anunciar-mercado-livre
 description: Criar e publicar anúncio da JadyponHidro no Mercado Livre pela API, puxando os dados do UpSeller (ficha do SKU) e as fotos já salvas. Use quando pedirem anunciar, publicar, "sobe no ML", "anuncia o SKU", criar anúncio, versão Premium, duplicar ou completar anúncio no Mercado Livre.
 ---
 
-## Regras de execução (valem sempre, em todo anúncio e todo lote)
+## Regras de execução (valem sempre)
 
-1. **Trabalhe em silêncio.** Não dê atualização de passo, não narre o que está fazendo, não peça confirmação no meio. Khalil está em outra tarefa e isso gasta token. Só escreva no final.
-2. **Vá até o final.** Complete TODAS as características, a descrição, o EAN, o NCM, o CEST, o peso, as medidas, as fotos e o preço de TODOS os anúncios do pedido. Nenhum campo em branco, nenhum anúncio largado pela metade. Se faltar dado, insista (pesquisa, depois outras fontes) até achar; só marque "pendente" quando todas as fontes falharem.
-3. **Revise um por um no fim.** Depois de terminar todos, passe por cada anúncio na ordem e confira: título, EAN, características e descrição preenchidas, 3 fotos ou mais (primeira = foto principal, modelo exato), preço e atacado (sem exclamação vermelha). Corrija o que achar errado antes de entregar.
-4. **Entregue um resumo único**: por anúncio, uma linha (SKU, link, preço, ok/pendente e o motivo). Nada além disso.
+1. **Trabalhe em silêncio.** Sem atualização de passo e sem pedir confirmação no meio. Só escreva no final.
+2. **Vá até o final.** Complete TODAS as características, descrição, EAN, NCM, CEST, peso, medidas, fotos e preço de TODOS os anúncios. Se faltar dado, insista até achar; só marque "pendente" quando todas as fontes falharem.
+3. **Revise um por um no fim** (título, EAN, características, descrição, 3 fotos ou mais com a principal primeiro, preço, atacado sem exclamação vermelha) e corrija antes de entregar.
+4. **Um resumo único**, uma linha por anúncio: SKU, link, preço, ok/pendente e o motivo.
+5. **Lote de 20:** execute em 4 rodadas de 5 sem parar: pesquisa, fotos, UpSeller, anúncio e revisão dos 5; corrija; só então a rodada seguinte. Produto sem EAN fica pendente e não trava o lote.
+6. **EAN em conflito:** se o catálogo do Mercado Livre sugere um produto EXATAMENTE igual (marca, modelo, cor, medida), use o EAN do catálogo dele, mesmo que outra fonte diga outro. Se for outro modelo/cor/medida, não use.
 
 # Anunciar no Mercado Livre (JadyponHidro)
 
@@ -27,15 +29,7 @@ Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência fi
 2. Preencha TODAS as `vazias`, nenhuma em branco:
    - O que a ficha/descrição já diz e o que é óbvio do produto: direto.
    - `sugestoes_ml` que estiverem certas: use.
-   - O resto: PRIMEIRO `pesquisar_dados_produto` (feita pelo plugin com o Gemini pago + Google: ele mesmo insiste até 6 rodadas só no que faltou; devolve poucas linhas e `fotos_paginas` com páginas de fotos do modelo exato; uma chamada por produto, todas em paralelo; campo `parecido:true` serve para peso/medidas, nunca para EAN). Ainda faltou: WebSearch pelo modelo exato (todas as buscas em paralelo). Ainda faltou: Gemini no Chrome (última opção), aba nova em `https://gemini.google.com/app`, UMA mensagem com nome, marca, modelo e TODAS as que faltam (vários anúncios: uma mensagem com todos); leia só a última resposta, sem print, e feche a aba. Ainda faltou: valor de produto muito parecido (mesma marca/linha, arredonde medidas para cima).
-
-   **Regra do EAN em conflito (Khalil):** se o catálogo do Mercado Livre sugere um produto que é EXATAMENTE o mesmo (mesma marca, modelo, cor e medida), use o EAN do catálogo dele, mesmo que o Gemini ou outra fonte diga outro. Assim não dá conflito com o ML. `pesquisar_dados_produto` já faz isso sozinho (fonte "catálogo Mercado Livre (mesmo produto)"; o EAN descartado vem em `ean_gemini_divergente`). Só não use o EAN do catálogo se o produto for outro modelo, cor ou medida.
-
-**Regra de insistência (vale para toda pesquisa de dados):** nenhuma fonte desiste na primeira. Se `pesquisar_dados_produto`, o WebSearch ou o Gemini não responderem ou responderem incompleto/"não sei", INSISTA: repita a pergunta (até 3 vezes por fonte), reenviando só o que faltou, e só então passe para a próxima fonte. Ordem: `pesquisar_dados_produto` (que já insiste sozinho com o Gemini, até 6 rodadas) → WebSearch → Gemini no Chrome → produto muito parecido (só peso/medidas). Não termine com campo vazio.
-   
-   **Mensagem padrão para o Gemini (cole inteira, preenchendo os colchetes; vários produtos: uma lista numerada na mesma mensagem):**
-   "Produto: [nome exato], marca [marca], código/modelo [código]. Pesquise na internet e responda, em lista, TODOS estes dados do produto EXATO: 1) EAN/código de barras (GTIN) e o site onde achou; 2) peso da embalagem em gramas; 3) comprimento x largura x altura da embalagem em cm; 4) NCM; 5) CEST; 6) material; 7) cor; 8) diâmetro/bitola. Para cada dado diga o site de onde veio. Se não achar o exato, diga qual produto mais parecido da mesma marca/linha usou e o que muda. Nunca invente EAN. Se algum dado faltar, pesquise de novo até achar e só então responda."
-   Se a resposta vier incompleta: mande "Faltou: [campos]. Pesquise de novo e responda só esses, com o site de cada um." (até 3 vezes).
+   - O resto: **Pesquisa de dados: `perguntar_gemini` primeiro (API paga, com Google, faturamento já ligado).** UMA pergunta por produto com nome exato, marca, código e TODOS os dados que faltam (EAN, peso embalado em g, medidas C x L x A em cm, NCM, CEST, material, cor, e o site de cada dado). Se a resposta vier incompleta, INSISTA: pergunte de novo só o que faltou, até 4 vezes. Só se ainda faltar: WebSearch pelo modelo exato e, por último, Gemini no Chrome. Por fim, valor de produto muito parecido (só peso/medidas/NCM/CEST, nunca EAN nem foto).
    - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. Número com unidade ("30 cm"). `value_id: "-1"` só quando a característica não existe no produto.
 3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = só as que você preencheu no passo 2. A ficha já põe título, descrição, EAN, marca, modelo, embalagem, SKU, fotos, garantia de fábrica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.
    - Kit/caixa fechada: título começa pela quantidade total ("Kit 10 Joelhos…", "1500 Pregos…"); custo da ficha já é do kit.
