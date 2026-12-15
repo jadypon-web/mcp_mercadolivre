@@ -32,6 +32,7 @@ import { calcularPreco } from "./pricing.js";
 import { perguntarGemini } from "./gemini.js";
 import { pesquisarDadosProduto } from "./pesquisa.js";
 import { avaliarProdutos } from "./candidatos.js";
+import { SKILLS } from "./skills-embutidas.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
 import {
   attributeInput,
@@ -62,7 +63,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.14",
+  version: "2.0.15",
 });
 
 const safety = resolveSafety();
@@ -90,6 +91,7 @@ const FULL_DESCRIPTION = new Set([
   "perguntar_gemini",
   "pesquisar_dados_produto",
   "avaliar_produtos_candidatos",
+  "ler_skill",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -2398,10 +2400,26 @@ registerTool(
 );
 
 registerTool(
+  "ler_skill",
+  {
+    description:
+      "Returns the full step-by-step instructions of a JadyponHidro skill, even when the chat does not have the skills plugin loaded (\"Unknown skill\"). Names: fluxo-produto-novo-ml (whole flow + new batch of products), cadastrar-produto-upseller-formulario (UpSeller form, research, Gemini message), anunciar-mercado-livre (publish the listing). Call it once per skill at the start of the work and follow the text. Pass nome='lista' to see the names.",
+    inputSchema: {
+      nome: z.string().describe("Skill name, or 'lista'"),
+    },
+  },
+  async ({ nome }) => {
+    const k = nome.replace(/^mercadolivre:/, "").trim();
+    if (k === "lista" || !(k in SKILLS)) return ok({ skills: Object.keys(SKILLS) });
+    return { content: [{ type: "text" as const, text: SKILLS[k] }] };
+  }
+);
+
+registerTool(
   "avaliar_produtos_candidatos",
   {
     description:
-      "FREE and zero-token check of up to 30 candidate products in ONE call: (1) do I already have a similar listing (reads all my active/paused listings, cached 10 min), (2) catalog price of the Mercado Livre buy-box winner and units sold (demand). Use it to choose a batch of new listings (search_products is blocked by Mercado Livre). Pass exact product names; returns one short row per product.",
+      "FREE and zero-token check of up to 30 candidate products in ONE call: (1) do I already have a similar listing (reads all my active/paused listings, cached 10 min), (2) catalog price of the buy-box winner and units sold when Mercado Livre allows it (often blank: do not require it). If the Mercado Livre API blocks my listing list, it falls back to the local product sheets and says so; then confirm duplicates once in the Mercado Livre panel by SKU/title. Use it to choose a batch of new listings (search_products is blocked by Mercado Livre). Pass exact product names; returns one short row per product.",
     inputSchema: {
       produtos: z.array(z.string().min(3)).min(1).max(30).describe("Product names to check"),
     },

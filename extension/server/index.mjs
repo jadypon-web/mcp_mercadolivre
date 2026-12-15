@@ -3271,8 +3271,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path8) {
-      let input = path8;
+    function removeDotSegments(path9) {
+      let input = path9;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3681,8 +3681,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path8 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path8 && path8 !== "/" ? path8 : void 0;
+        const path9 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path9 && path9 !== "/" ? path9 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7195,12 +7195,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs8, exportName) {
+    function addFormats(ajv, list, fs9, exportName) {
       var _a2;
       var _b;
       (_a2 = (_b = ajv.opts.code).formats) !== null && _a2 !== void 0 ? _a2 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs8[f2]);
+        ajv.addFormat(f2, fs9[f2]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -55724,8 +55724,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path8, errorMaps, issueData } = params;
-  const fullPath = [...path8, ...issueData.path || []];
+  const { data, path: path9, errorMaps, issueData } = params;
+  const fullPath = [...path9, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -55841,11 +55841,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path8, key) {
+  constructor(parent, value, path9, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path8;
+    this._path = path9;
     this._key = key;
   }
   get path() {
@@ -59482,10 +59482,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path8) {
-  if (!path8)
+function getElementAtPath(obj, path9) {
+  if (!path9)
     return obj;
-  return path8.reduce((acc, key) => acc?.[key], obj);
+  return path9.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -59805,11 +59805,11 @@ function aborted(x2, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path8, issues) {
+function prefixIssues(path9, issues) {
   return issues.map((iss) => {
     var _a2;
     (_a2 = iss).path ?? (_a2.path = []);
-    iss.path.unshift(path8);
+    iss.path.unshift(path9);
     return iss;
   });
 }
@@ -63220,11 +63220,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path8) {
-  if (path8.length === 0) {
+function getDotPath(path9) {
+  if (path9.length === 0) {
     return "object root";
   }
-  return path8.reduce((acc, seg, index) => {
+  return path9.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -69482,7 +69482,7 @@ var StdioServerTransport = class {
 
 // src/index.ts
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path7 from "node:path";
+import path8 from "node:path";
 
 // src/config.ts
 import fs from "node:fs";
@@ -69703,9 +69703,9 @@ var MeliApiError = class extends Error {
   details;
 };
 var sleep = (ms2) => new Promise((r2) => setTimeout(r2, ms2));
-async function request(method, path8, opts = {}, retried = false) {
+async function request(method, path9, opts = {}, retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path8);
+  const url = new URL(BASE_URL + path9);
   for (const [key, value] of Object.entries(opts.params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -69741,7 +69741,7 @@ async function request(method, path8, opts = {}, retried = false) {
   }
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return request(method, path8, opts, true);
+    return request(method, path9, opts, true);
   }
   if (!res.ok) {
     let message = res.statusText;
@@ -69757,14 +69757,14 @@ async function request(method, path8, opts = {}, retried = false) {
   if (res.status === 204) return void 0;
   return await res.json();
 }
-var meliGet = (path8, params) => request("GET", path8, { params });
-var meliPost = (path8, body, params) => request("POST", path8, { body, params });
-var meliPut = (path8, body, params) => request("PUT", path8, { body, params });
-var meliDelete = (path8, params) => request("DELETE", path8, { params });
-var meliPostForm = (path8, formData, params) => request("POST", path8, { formData, params });
-async function meliGetRaw(path8, params, accept = "application/octet-stream", retried = false) {
+var meliGet = (path9, params) => request("GET", path9, { params });
+var meliPost = (path9, body, params) => request("POST", path9, { body, params });
+var meliPut = (path9, body, params) => request("PUT", path9, { body, params });
+var meliDelete = (path9, params) => request("DELETE", path9, { params });
+var meliPostForm = (path9, formData, params) => request("POST", path9, { formData, params });
+async function meliGetRaw(path9, params, accept = "application/octet-stream", retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path8);
+  const url = new URL(BASE_URL + path9);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -69776,7 +69776,7 @@ async function meliGetRaw(path8, params, accept = "application/octet-stream", re
   });
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return meliGetRaw(path8, params, accept, true);
+    return meliGetRaw(path9, params, accept, true);
   }
   const contentType = res.headers.get("content-type") ?? "";
   if (!res.ok || contentType.includes("application/json")) {
@@ -69848,7 +69848,8 @@ var ALL_TOOLS = [
   "preparar_anuncio",
   "perguntar_gemini",
   "pesquisar_dados_produto",
-  "avaliar_produtos_candidatos"
+  "avaliar_produtos_candidatos",
+  "ler_skill"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -71113,6 +71114,9 @@ async function pesquisarDadosProduto(produto, catalogo) {
 }
 
 // src/candidatos.ts
+import fs7 from "node:fs";
+import os5 from "node:os";
+import path6 from "node:path";
 var cache = null;
 function semAcento2(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -71139,28 +71143,62 @@ async function paralelo(lista, n2, fn2) {
   );
   return out;
 }
-async function meusAnuncios(get, userId2, forcar = false) {
-  if (!forcar && cache && Date.now() - cache.em < 10 * 6e4) return cache.itens;
-  const ids = [];
+var tentativas = [];
+async function listarIds(get, userId2) {
+  const ids = /* @__PURE__ */ new Set();
   for (const status of ["active", "paused"]) {
-    for (let offset = 0; offset < 1e3; offset += 100) {
-      const r2 = await get(`/users/${userId2}/items/search`, { status, limit: 100, offset });
-      const l2 = r2.results ?? [];
-      ids.push(...l2);
-      if (l2.length < 100) break;
+    let ok2 = false;
+    try {
+      let scroll;
+      for (let n2 = 0; n2 < 30; n2++) {
+        const r2 = await get(`/users/${userId2}/items/search`, {
+          search_type: "scan",
+          status,
+          limit: 100,
+          scroll_id: scroll
+        });
+        const l2 = r2.results ?? [];
+        l2.forEach((x2) => ids.add(x2));
+        if (!l2.length || !r2.scroll_id) break;
+        scroll = r2.scroll_id;
+      }
+      ok2 = true;
+    } catch (e3) {
+      tentativas.push(`scan/${status}: ${e3.message.slice(0, 70)}`);
+    }
+    if (ok2) continue;
+    try {
+      for (let offset = 0; offset < 1e3; offset += 100) {
+        const r2 = await get(`/users/${userId2}/items/search`, { status, limit: 100, offset });
+        const l2 = r2.results ?? [];
+        l2.forEach((x2) => ids.add(x2));
+        if (l2.length < 100) break;
+      }
+    } catch (e3) {
+      tentativas.push(`busca/${status}: ${e3.message.slice(0, 70)}`);
     }
   }
+  return [...ids];
+}
+async function meusAnuncios(get, userId2, forcar = false) {
+  if (!forcar && cache && Date.now() - cache.em < 10 * 6e4) return cache.itens;
+  tentativas.length = 0;
+  const ids = await listarIds(get, userId2);
   const blocos = [];
   for (let i2 = 0; i2 < ids.length; i2 += 20) blocos.push(ids.slice(i2, i2 + 20));
   const partes = await paralelo(blocos, 4, async (b2) => {
-    const m2 = await get("/items", {
-      ids: b2.join(","),
-      attributes: "id,title,status,price"
-    });
-    return m2.filter((e3) => e3.code === 200 && e3.body).map((e3) => e3.body);
+    for (const attrs of ["id,title,status,price", void 0]) {
+      try {
+        const m2 = await get("/items", { ids: b2.join(","), attributes: attrs });
+        return m2.filter((e3) => e3.code === 200 && e3.body).map((e3) => e3.body);
+      } catch (e3) {
+        tentativas.push(`itens: ${e3.message.slice(0, 70)}`);
+      }
+    }
+    return [];
   });
   const itens = partes.flat();
-  cache = { em: Date.now(), itens };
+  if (itens.length) cache = { em: Date.now(), itens };
   return itens;
 }
 async function avaliarProdutos(get, userId2, produtos) {
@@ -71171,11 +71209,24 @@ async function avaliarProdutos(get, userId2, produtos) {
   } catch (e3) {
     erroMeus = e3.message.slice(0, 120);
   }
+  let fonte = "api";
+  if (!meus.length) {
+    try {
+      const dir2 = path6.join(os5.homedir(), ".mcp-mercadolivre", "fichas");
+      for (const f2 of fs7.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
+        const j2 = JSON.parse(fs7.readFileSync(path6.join(dir2, f2), "utf8"));
+        const t5 = j2.titulo || j2.nome_produto;
+        if (t5) meus.push({ id: `SKU ${j2.sku ?? f2.replace(/\.json$/, "")}`, title: t5, status: "ficha", price: 0 });
+      }
+      fonte = "fichas locais (a API do Mercado Livre bloqueou a lista dos an\xFAncios)";
+    } catch {
+      fonte = "nenhuma (API bloqueada e sem fichas): confira duplicados pelo painel do Mercado Livre";
+    }
+  }
   const linhas = await paralelo(produtos.slice(0, 30), 4, async (produto) => {
     const l2 = { produto };
     const parecidos = meus.filter((m2) => casou(produto, m2.title) >= 0.75).slice(0, 3);
     if (parecidos.length) l2.ja_tenho = parecidos.map((m2) => ({ id: m2.id, titulo: m2.title.slice(0, 60), status: m2.status }));
-    else if (erroMeus) l2.obs = `n\xE3o consegui ler meus an\xFAncios: ${erroMeus}`;
     try {
       const busca = await get("/products/search", {
         site_id: "MLB",
@@ -71204,21 +71255,28 @@ async function avaliarProdutos(get, userId2, produtos) {
     }
     return l2;
   });
-  return { meus_anuncios_lidos: meus.length, linhas };
+  return { meus_anuncios_lidos: meus.length, fonte_dos_meus_anuncios: fonte, ...tentativas.length ? { erros: [...new Set(tentativas)].slice(0, 4) } : {}, linhas };
 }
 
+// src/skills-embutidas.ts
+var SKILLS = {
+  "anunciar-mercado-livre": '# Anunciar no Mercado Livre (JadyponHidro)\n\nPelas ferramentas do servidor Mercado Livre (API). Chrome s\xF3 na confer\xEAncia final. Produto passado = publicar direto, sem pr\xE9via e sem "posso publicar?". Portugu\xEAs simples.\n\n## Antes\n- Precisa do SKU do UpSeller. Khalil mandou s\xF3 o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.\n- N\xE3o anunciar: marca Tigre, caixas d\'\xE1gua, tanques, itens muito grandes. Nunca ligar ao cat\xE1logo.\n- An\xFAncio J\xC1 EXISTENTE: autoriza\xE7\xE3o antes de mudar pre\xE7o, t\xEDtulo ou dados (completar o vazio pode direto).\n\n## Passo a passo (poucas chamadas)\n1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padr\xE3o: R$ 5 abaixo de R$ 60, 10% do pre\xE7o acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d\'\xE1gua/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).\n   - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.\n   - T\xEDtulo com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.\n   - `fotos` "NENHUMA": rode o Buscador de Fotos (`salvar_foto_produto`, m\xEDnimo 3) e siga.\n2. Preencha TODAS as `vazias`, nenhuma em branco:\n   - O que a ficha/descri\xE7\xE3o j\xE1 diz e o que \xE9 \xF3bvio do produto: direto.\n   - `sugestoes_ml` que estiverem certas: use.\n   - O resto: PRIMEIRO `pesquisar_dados_produto` (gr\xE1tis, feita pelo plugin, devolve poucas linhas; uma chamada por produto, todas em paralelo; campo `parecido:true` serve para peso/medidas, nunca para EAN). Ainda faltou: WebSearch pelo modelo exato (todas as buscas em paralelo). Ainda faltou: Gemini no Chrome (\xFAltima op\xE7\xE3o), aba nova em `https://gemini.google.com/app`, UMA mensagem com nome, marca, modelo e TODAS as que faltam (v\xE1rios an\xFAncios: uma mensagem com todos); leia s\xF3 a \xFAltima resposta, sem print, e feche a aba. Ainda faltou: valor de produto muito parecido (mesma marca/linha, arredonde medidas para cima). `perguntar_gemini` (API) NUNCA, s\xF3 se Khalil disser que ativou o faturamento.\n\n   **Regra de insist\xEAncia (vale para toda pesquisa de dados):** nenhuma fonte desiste na primeira. Se `pesquisar_dados_produto`, o WebSearch ou o Gemini n\xE3o responderem ou responderem incompleto/"n\xE3o sei", INSISTA: repita a pergunta (at\xE9 3 vezes por fonte), reenviando s\xF3 o que faltou, e s\xF3 ent\xE3o passe para a pr\xF3xima fonte. Ordem: `pesquisar_dados_produto` (que j\xE1 insiste sozinho em Tavily \u2192 Serper \u2192 Exa) \u2192 WebSearch \u2192 Gemini no Chrome \u2192 produto muito parecido (s\xF3 peso/medidas). N\xE3o termine com campo vazio.\n   \n   **Mensagem padr\xE3o para o Gemini (cole inteira, preenchendo os colchetes; v\xE1rios produtos: uma lista numerada na mesma mensagem):**\n   "Produto: [nome exato], marca [marca], c\xF3digo/modelo [c\xF3digo]. Pesquise na internet e responda, em lista, TODOS estes dados do produto EXATO: 1) EAN/c\xF3digo de barras (GTIN) e o site onde achou; 2) peso da embalagem em gramas; 3) comprimento x largura x altura da embalagem em cm; 4) NCM; 5) CEST; 6) material; 7) cor; 8) di\xE2metro/bitola. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto mais parecido da mesma marca/linha usou e o que muda. Nunca invente EAN. Se algum dado faltar, pesquise de novo at\xE9 achar e s\xF3 ent\xE3o responda."\n   Se a resposta vier incompleta: mande "Faltou: [campos]. Pesquise de novo e responda s\xF3 esses, com o site de cada um." (at\xE9 3 vezes).\n   - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. N\xFAmero com unidade ("30 cm"). `value_id: "-1"` s\xF3 quando a caracter\xEDstica n\xE3o existe no produto.\n3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = s\xF3 as que voc\xEA preencheu no passo 2. A ficha j\xE1 p\xF5e t\xEDtulo, descri\xE7\xE3o, EAN, marca, modelo, embalagem, SKU, fotos, garantia de f\xE1brica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.\n   - Kit/caixa fechada: t\xEDtulo come\xE7a pela quantidade total ("Kit 10 Joelhos\u2026", "1500 Pregos\u2026"); custo da ficha j\xE1 \xE9 do kit.\n   - Galvanizados: "[Pe\xE7a] [\xC2ngulo/Tipo] Galvanizado [Medida] Rosca BSP [F\xEAmea/Macho] - Segurimax", marca Segurimax.\n   - Varia\xE7\xF5es (v\xE1rias medidas): um an\xFAncio s\xF3, `variations` com estoque de cada uma.\n4. **Confer\xEAncia (obrigat\xF3ria, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Voc\xEA recebe" do an\xFAncio e `find` para "exclama\xE7\xE3o/alerta vermelho no pre\xE7o de atacado ou no an\xFAncio".\n   - "Voc\xEA recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50 (ou `frete_fonte` pedindo para conferir): custo de envio real = pre\xE7o \u2212 `tarifa_total` \u2212 "Voc\xEA recebe" da tela. Chame `calcular_preco` com `ficha`, `category_id`, o lucro pedido e `frete_vendedor` = esse valor; se o pre\xE7o mudar, `update_item` com o novo pre\xE7o e o `wholesale` novo, e confira a tela de novo.\n   - Exclama\xE7\xE3o vermelha no atacado com pre\xE7o sugerido pelo ML: coloque o pre\xE7o sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugest\xE3o: tire a faixa.\n   - S\xF3 se alguma caracter\xEDstica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, bot\xE3o "Sugerir caracter\xEDsticas" da se\xE7\xE3o vazia e "Confirmar".\n   - Feche a aba.\n\n## Resposta final (curta)\nAlerta vermelho primeiro (onde, motivo, o que fez). Depois: link, pre\xE7o, "Voc\xEA recebe", lucro, atacado, o que veio de estimativa/produto parecido. N\xE3o repita o an\xFAncio no chat.\n\nConta desconectada: `connect_account` (p\xE1gina local; nunca pe\xE7a App ID ou senha no chat).',
+  "cadastrar-produto-upseller-formulario": "# Cadastrar produto no UpSeller (formul\xE1rio no Chrome)\n\nSem planilha, sem perguntar. Recebe nome do produto (e c\xF3digo ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). V\xE1rios produtos: um por vez, na mesma aba. Nenhum campo em branco.\n\n## 1. Dados (pesquise o MODELO EXATO; uma boa fonte basta)\n- **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o c\xF3digo e leia s\xF3 o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf('C\xF3d.: '+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil j\xE1 mandou nome, custo e Emb., nem abra. Dois pre\xE7os (vermelho = promo\xE7\xE3o, azul = normal): SEMPRE o azul, o maior.\n- **Embalagem m\xEDnima:** \"Emb.\" PC0025 = pacote com 25. S\xF3 vende fechado: custo = unit\xE1rio \xD7 quantidade, t\xEDtulo \"Kit 25 \u2026\", peso e medidas do kit, descri\xE7\xE3o com \"Conte\xFAdo da embalagem: 25 unidades\".\n- **Pesquisa gr\xE1tis primeiro:** `pesquisar_dados_produto` (nome exato + marca + c\xF3digo; uma chamada por produto, em paralelo; devolve peso, medidas, NCM, CEST e EAN com o site de cada um, `parecido:true` = de produto parecido, vale para peso/medidas e nunca para EAN). S\xF3 o que vier em `nao_achei` segue para a pesquisa abaixo.\n- **Pesquisa (um turno s\xF3):** WebSearch/WebFetch todas em paralelo (EAN, peso embalado em g, embalagem C x L x A em cm, NCM, CEST, material, cor, medidas) e, junto, UMA `search_products` para as palavras que os an\xFAncios repetem no t\xEDtulo.\n- **Ainda faltou algo: Gemini no Chrome (\xFAltima op\xE7\xE3o)** (nunca desista na primeira busca). Aba nova em `https://gemini.google.com/app`, UMA mensagem com nome exato, marca, c\xF3digo e TODOS os dados que faltam (pedindo o site de cada dado e, se n\xE3o achar o exato, o produto mais parecido da mesma marca/linha). V\xE1rios produtos no mesmo pedido: UMA mensagem com todos. Leia s\xF3 a \xFAltima resposta (`find`/`javascript_tool`, sem print, sem ler a p\xE1gina toda) e feche a aba. Ainda faltou: segunda mensagem por outro \xE2ngulo (nome popular, c\xF3digo do fabricante). Ainda faltou: valor de produto muito semelhante (mesma marca e linha), arredondado para cima.\n- `perguntar_gemini` (API) est\xE1 DESLIGADO por escolha do Khalil: s\xF3 use se ele disser que ativou o faturamento do Gemini.\n**Regra de insist\xEAncia (vale para toda pesquisa de dados):** nenhuma fonte desiste na primeira. Se `pesquisar_dados_produto`, o WebSearch ou o Gemini n\xE3o responderem ou responderem incompleto/\"n\xE3o sei\", INSISTA: repita a pergunta (at\xE9 3 vezes por fonte), reenviando s\xF3 o que faltou, e s\xF3 ent\xE3o passe para a pr\xF3xima fonte. Ordem: `pesquisar_dados_produto` (que j\xE1 insiste sozinho em Tavily \u2192 Serper \u2192 Exa) \u2192 WebSearch \u2192 Gemini no Chrome \u2192 produto muito parecido (s\xF3 peso/medidas). N\xE3o termine com campo vazio.\n\n**Mensagem padr\xE3o para o Gemini (cole inteira, preenchendo os colchetes; v\xE1rios produtos: uma lista numerada na mesma mensagem):**\n\"Produto: [nome exato], marca [marca], c\xF3digo/modelo [c\xF3digo]. Pesquise na internet e responda, em lista, TODOS estes dados do produto EXATO: 1) EAN/c\xF3digo de barras (GTIN) e o site onde achou; 2) peso da embalagem em gramas; 3) comprimento x largura x altura da embalagem em cm; 4) NCM; 5) CEST; 6) material; 7) cor; 8) di\xE2metro/bitola. Para cada dado diga o site de onde veio. Se n\xE3o achar o exato, diga qual produto mais parecido da mesma marca/linha usou e o que muda. Nunca invente EAN. Se algum dado faltar, pesquise de novo at\xE9 achar e s\xF3 ent\xE3o responda.\"\nSe a resposta vier incompleta: mande \"Faltou: [campos]. Pesquise de novo e responda s\xF3 esses, com o site de cada um.\" (at\xE9 3 vezes).\n- **EAN: OBRIGAT\xD3RIO** e real, da mesma marca e modelo (sem ele o ML recusa). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + c\xF3digo. Nunca de produto parecido, nunca inventado. N\xE3o achou em lugar nenhum: N\xC3O salve e avise o que tentou.\n- **T\xEDtulo de venda** at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: \"Torques Armador 12 Corta Dobra Arma\xE7\xE3o De Ferro Vergalh\xE3o\". O ML puxa este t\xEDtulo.\n- **Descri\xE7\xE3o** at\xE9 1000 caracteres, texto puro: \"[Produto] \u2013 [medida/modelo] \u2013 [marca]\"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; ESPECIFICA\xC7\xD5ES T\xC9CNICAS em \"Campo: valor\". S\xF3 dados confirmados, sem prometer norma/certifica\xE7\xE3o.\n- **Peso e medidas:** do produto EMBALADO, gramas e cm, sempre arredondados para cima. Acqualimp: planilha Acqualimp, aba \"Tabela de Pesos e Medidas\".\n- **NCM/CEST:** NCM na ficha do fornecedor (\"Class. Fiscal\") ou pesquisa; CEST pelo NCM, sem pontos.\n- **SKU:** s\xF3 n\xFAmeros e que n\xE3o exista no UpSeller (pode ser o c\xF3digo Eletroleste se num\xE9rico). UpSeller acusou duplicado: some 1 e tente de novo.\n\n## 2. Formul\xE1rio\nAbra direto `https://app.upseller.com/pt/products/product-add?productType=single`. Preencha quase tudo numa \xDANICA chamada `javascript_tool`:\n```\nconst setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change','blur'].forEach(k=>el.dispatchEvent(new Event(k,{bubbles:true})));};\nconst fi=l=>[...document.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));\nconst campos={'SKU':['...'],'Nome do Produto':['...'],'Custo de Compra':['12,34'],'Descri\xE7\xE3o':['...'],'Marca':['...'],'Peso do Pacote':['350'],'Tamanho da Embalagem':['22','12','5'],'NCM':['82055900'],'CEST':['0801000']};\nconst falta=[];for(const [l,vs] of Object.entries(campos)){const f=fi(l);if(!f){falta.push(l);continue;}[...f.querySelectorAll('input:not([type=checkbox]),textarea')].forEach((e,i)=>{if(vs[i]!=null)setv(e,vs[i]);});}\nreturn 'sem campo: '+(falta.join(', ')||'nenhum');\n```\n**C\xF3digo de Barras** e **Categoria** n\xE3o aceitam JavaScript: `find` + `form_input`/clique por refer\xEAncia. Categoria: a mais pr\xF3xima das existentes (Ferramentas, Utilidades, \xC1gua Fria, Prego\u2026). N\xE3o preencher: fotos, pre\xE7o de varejo, estoque, fornecedores. Print s\xF3 se algo falhar. Salvar (canto superior direito); sucesso = aviso verde \"Com sucesso\". Feche a aba.\n\n## 3. Ficha (obrigat\xF3rio, \xE9 o que o an\xFAncio do ML puxa)\n`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do an\xFAncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Di\xE2metro, Voltagem\u2026) e `estimados` (campos que vieram de estimativa ou produto parecido).\n\n## Resposta final (curta)\nSKU, t\xEDtulo, EAN com a fonte, custo, peso/medidas, NCM/CEST, fotos achadas e o que veio de estimativa ou produto parecido.",
+  "fluxo-produto-novo-ml": '# Produto novo: fotos \u2192 UpSeller \u2192 Mercado Livre\n\nKhalil manda o produto (nome e, quase sempre, c\xF3digo da Eletroleste). Fa\xE7a os 3 passos em sequ\xEAncia, sem perguntar, respostas curtas em portugu\xEAs. Cada passo tamb\xE9m pode ser pedido sozinho; o que liga um ao outro \xE9 o **nome do produto** (fotos) e o **SKU** (ficha).\n\n1. **Fotos:** `salvar_foto_produto` (Buscador de Fotos) com `produto` = nome mandado, `codigo` = c\xF3digo Eletroleste (salva a foto de l\xE1 tamb\xE9m), `pasta` = subpasta de "Fotos d produtos" (padr\xE3o Utilit\xE1rios), `quantidade` 2. M\xEDnimo 3 fotos diferentes entre si; se vier repetida ou menos de 3, chame de novo pedindo mais. Guarde os nomes dos arquivos que ele devolver.\n2. **UpSeller:** skill `cadastrar-produto-upseller-formulario`. No fim ela grava a ficha (`salvar_ficha_produto`) com `nome_produto` igual ao do passo 1 e `fotos` = arquivos do passo 1.\n3. **Mercado Livre:** skill `anunciar-mercado-livre` com o SKU do passo 2.\n\nResposta final, curta: pasta das fotos, SKU, link do an\xFAncio, pre\xE7o, "Voc\xEA recebe", atacado e pend\xEAncias (alerta vermelho em primeiro).\n\n## Lote de produtos novos (quando Khalil pede "20 produtos" e voc\xEA escolhe)\n\nSe este chat disser "Unknown skill", chame `ler_skill` (nome da skill) e siga o texto: ela funciona em qualquer chat com o plugin.\n\n1. Levante candidatos na Eletroleste lendo S\xD3 nome, c\xF3digo e pre\xE7o (use `javascript_tool` devolvendo uma lista curta em JSON; nunca leia a p\xE1gina inteira, gasta token). Use o pre\xE7o AZUL (maior) como custo. Varra v\xE1rias categorias (bombas, torneiras, v\xE1lvulas de descarga, filtros, lou\xE7as, caixas d\'\xE1gua, chuveiros, conex\xF5es grandes, ferramentas).\n2. Pre\xE7o de venda: calcule com `calcular_preco` (custo \u2192 pre\xE7o). Fique com os de pre\xE7o de venda no patamar pedido (ex.: acima de R$200).\n3. Duplicados: chame UMA vez `avaliar_produtos_candidatos` com os nomes. Se ela disser que a API do Mercado Livre bloqueou a lista (fonte "fichas locais" ou "nenhuma"), confira UMA vez no painel do Mercado Livre pelo Chrome (busca por t\xEDtulo/SKU) s\xF3 os candidatos finais. `search_products` e `get_my_items` sem filtro est\xE3o bloqueados pelo Mercado Livre: n\xE3o use. Demanda/vendidos: a API quase nunca devolve; N\xC3O exija isso. Prefira produtos que existem no cat\xE1logo (`catalogo` preenchido).\n4. Fa\xE7a o fluxo de cada um. Se faltar EAN depois de `pesquisar_dados_produto`, WebSearch (3x) e Gemini no Chrome (3x), marque o produto como pendente e SIGA para o pr\xF3ximo. N\xE3o pare o lote nem espere resposta minha.'
+};
+
 // src/presets.ts
-import fs7 from "node:fs";
-import os5 from "node:os";
-import path6 from "node:path";
+import fs8 from "node:fs";
+import os6 from "node:os";
+import path7 from "node:path";
 function file() {
-  const dir2 = path6.join(os5.homedir(), ".mcp-mercadolivre");
-  fs7.mkdirSync(dir2, { recursive: true });
-  return path6.join(dir2, "presets.json");
+  const dir2 = path7.join(os6.homedir(), ".mcp-mercadolivre");
+  fs8.mkdirSync(dir2, { recursive: true });
+  return path7.join(dir2, "presets.json");
 }
 function readAll() {
   try {
-    return JSON.parse(fs7.readFileSync(file(), "utf8"));
+    return JSON.parse(fs8.readFileSync(file(), "utf8"));
   } catch {
     return {};
   }
@@ -71229,7 +71287,7 @@ function getPreset(key) {
 function savePreset(key, preset) {
   const all = readAll();
   all[key] = preset;
-  fs7.writeFileSync(file(), JSON.stringify(all, null, 1));
+  fs8.writeFileSync(file(), JSON.stringify(all, null, 1));
 }
 function listPresets() {
   return Object.entries(readAll()).map(([key, p]) => ({
@@ -71491,9 +71549,9 @@ async function checkListingQuality(itemId) {
   };
 }
 async function setFlex(siteId, itemId, enabled) {
-  const path8 = `/flex/sites/${siteId}/items/${itemId}/v2`;
-  if (enabled) await meliPost(path8);
-  else await meliDelete(path8);
+  const path9 = `/flex/sites/${siteId}/items/${itemId}/v2`;
+  if (enabled) await meliPost(path9);
+  else await meliDelete(path9);
   return { flex: enabled };
 }
 async function getFlex(siteId, itemId) {
@@ -71591,7 +71649,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.14"
+  version: "2.0.15"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
@@ -71607,6 +71665,7 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "perguntar_gemini",
   "pesquisar_dados_produto",
   "avaliar_produtos_candidatos",
+  "ler_skill",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -72623,7 +72682,7 @@ registerTool(
   },
   async ({ file_path }) => {
     try {
-      const ext = path7.extname(file_path).toLowerCase();
+      const ext = path8.extname(file_path).toLowerCase();
       if (!VIDEO_EXTENSIONS.has(ext)) {
         return fail(
           new Error(
@@ -72641,7 +72700,7 @@ registerTool(
       form.append(
         "file",
         new Blob([new Uint8Array(buffer)]),
-        path7.basename(file_path)
+        path8.basename(file_path)
       );
       const video = await meliPostForm(
         "/pictures",
@@ -72720,9 +72779,9 @@ registerTool(
         "application/pdf"
       );
       const ext = response_type === "zpl2" ? "zpl" : "pdf";
-      const labelsDir = path7.join(rootDir, "labels");
+      const labelsDir = path8.join(rootDir, "labels");
       await mkdir(labelsDir, { recursive: true });
-      const filePath = path7.join(labelsDir, `label_${shipment_id}.${ext}`);
+      const filePath = path8.join(labelsDir, `label_${shipment_id}.${ext}`);
       await writeFile(filePath, data);
       return ok({
         file_path: filePath,
@@ -73254,9 +73313,23 @@ registerTool(
   }
 );
 registerTool(
+  "ler_skill",
+  {
+    description: `Returns the full step-by-step instructions of a JadyponHidro skill, even when the chat does not have the skills plugin loaded ("Unknown skill"). Names: fluxo-produto-novo-ml (whole flow + new batch of products), cadastrar-produto-upseller-formulario (UpSeller form, research, Gemini message), anunciar-mercado-livre (publish the listing). Call it once per skill at the start of the work and follow the text. Pass nome='lista' to see the names.`,
+    inputSchema: {
+      nome: external_exports.string().describe("Skill name, or 'lista'")
+    }
+  },
+  async ({ nome }) => {
+    const k2 = nome.replace(/^mercadolivre:/, "").trim();
+    if (k2 === "lista" || !(k2 in SKILLS)) return ok({ skills: Object.keys(SKILLS) });
+    return { content: [{ type: "text", text: SKILLS[k2] }] };
+  }
+);
+registerTool(
   "avaliar_produtos_candidatos",
   {
-    description: "FREE and zero-token check of up to 30 candidate products in ONE call: (1) do I already have a similar listing (reads all my active/paused listings, cached 10 min), (2) catalog price of the Mercado Livre buy-box winner and units sold (demand). Use it to choose a batch of new listings (search_products is blocked by Mercado Livre). Pass exact product names; returns one short row per product.",
+    description: "FREE and zero-token check of up to 30 candidate products in ONE call: (1) do I already have a similar listing (reads all my active/paused listings, cached 10 min), (2) catalog price of the buy-box winner and units sold when Mercado Livre allows it (often blank: do not require it). If the Mercado Livre API blocks my listing list, it falls back to the local product sheets and says so; then confirm duplicates once in the Mercado Livre panel by SKU/title. Use it to choose a batch of new listings (search_products is blocked by Mercado Livre). Pass exact product names; returns one short row per product.",
     inputSchema: {
       produtos: external_exports.array(external_exports.string().min(3)).min(1).max(30).describe("Product names to check")
     }
@@ -73408,8 +73481,8 @@ registerTool(
   },
   async ({ category_id, limit }) => {
     try {
-      const path8 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
-      const data = await meliGet(path8);
+      const path9 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
+      const data = await meliGet(path9);
       const list = Array.isArray(data) ? data : data.results ?? [];
       const trends = list.slice(0, limit).map((t5) => ({ keyword: t5.keyword, url: t5.url }));
       return ok({ site: config2.siteId, category_id: category_id ?? null, trends });
