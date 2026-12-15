@@ -127,7 +127,12 @@ function mosaico(arquivos) {
 
 
 // ---------- Gemini: conferir se a foto é do MESMO produto da foto do fornecedor ----------
-const GKEY = () => { const v = (process.env.GEMINI_API_KEY || "").trim(); return v.startsWith("${") ? "" : v; };
+// chave: a do Buscador; se vazia, a do plugin do Mercado Livre (arquivo só do usuário)
+const GKEY = () => {
+  const v = (process.env.GEMINI_API_KEY || "").trim();
+  if (v && !v.startsWith("${")) return v;
+  try { return fs.readFileSync(path.join(os.homedir(), ".mcp-mercadolivre", "gemini.key"), "utf8").trim(); } catch { return ""; }
+};
 const GMODELOS = () => { const e = (process.env.GEMINI_MODELS || "").trim(); return e && !e.startsWith("${") ? e.split(",").map(x => x.trim()).filter(Boolean) : ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"]; };
 
 // reduz a imagem (lado maior 640) para gastar pouco token e enviar rápido
@@ -213,7 +218,7 @@ async function paginasComGemini(produto, marca, modelo, codigo) {
 }
 
 // Imagens de uma página (og:image, JSON-LD e <img> grandes), para páginas achadas pelo Gemini
-async function imagensDePagina(url) {
+async function imagensDePagina(url, soPrincipal = false) {
   const r = await get(url, {}, 12000);
   const html = await r.text();
   const base = new URL(r.url || url);
@@ -222,7 +227,8 @@ async function imagensDePagina(url) {
   for (const m of html.matchAll(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)[^"']*["'][^>]+content=["']([^"']+)["']/gi)) add(m[1]);
   for (const m of html.matchAll(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)/gi)) add(m[1]);
   for (const m of html.matchAll(/"image"\s*:\s*(\[[^\]]*\]|"[^"]+")/g)) for (const u of m[1].matchAll(/"(https?:[^"]+)"/g)) add(u[1]);
-  for (const m of html.matchAll(/<img[^>]+(?:data-zoom-image|data-large|data-src|src)=["']([^"']+\.(?:jpe?g|png)[^"']*)["']/gi)) add(m[1]);
+  // sem o Gemini para conferir, só a foto principal da página (og:image / dados do produto)
+  if (!soPrincipal) for (const m of html.matchAll(/<img[^>]+(?:data-zoom-image|data-large|data-src|src)=["']([^"']+\.(?:jpe?g|png)[^"']*)["']/gi)) add(m[1]);
   return achadas.filter(u => !/logo|icon|sprite|banner|avatar|placeholder|loading|badge|selo|google-?play|app-?store|apple|android|pagamento|payment|bandeira|cartao|cartoes|whatsapp|facebook|instagram|youtube|footer|rodape|qrcode|qr-code|frete|seguranca|certificado|reclame|ebit/i.test(u)).slice(0, 14);
 }
 
@@ -300,6 +306,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   if (!refBuf && existentes.length) { try { refBuf = fs.readFileSync(existentes[0]); } catch {} }
   const comGemini = Boolean(GKEY() && refBuf);
   if (!refBuf) avisos.push("sem foto do fornecedor para comparar: as fotos da internet NÃO foram conferidas contra a original");
+  else if (!GKEY()) avisos.push("SEM CHAVE DO GEMINI: as fotos da internet NÃO foram conferidas (abra o plugin do Mercado Livre uma vez ou preencha a chave nas configurações do Buscador)");
   // mínimo de 3 fotos diferentes no total (regra dos anúncios)
   quantidade = Math.max(quantidade, MINIMO_TOTAL - salvos.length - existentes.length);
   if (quantidade <= 0) return { salvos, avisos, fontes, existentes };
@@ -325,7 +332,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
     try { paginas = [...paginas, ...(await paginasComGemini(produto, marca, modelo, codigo))]; } catch (e) { avisos.push("Gemini não achou páginas (" + String(e.message).slice(0, 60) + "): usei só a busca de imagens"); }
   }
   const listas = await Promise.all(paginas.slice(0, 8).map(async pg => {
-    try { const host = new URL(pg).hostname; return (await imagensDePagina(pg)).map(u => ({ url: u, w: 0, h: 0, fonte: host, titulo: produto, pagina: true })); } catch { return []; }
+    try { const host = new URL(pg).hostname; return (await imagensDePagina(pg, !comGemini)).map(u => ({ url: u, w: 0, h: 0, fonte: host, titulo: produto, pagina: true })); } catch { return []; }
   }));
   for (const l of listas) cands.push(...l);
   const bloq = c => !c.url || BLOQUEADOS.some(b => (c.url + c.fonte).toLowerCase().includes(b));
@@ -409,7 +416,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   return { salvos, avisos, fontes, existentes };
 }
 
-const server = new McpServer({ name: "buscador-fotos-ml", version: "1.10.0" });
+const server = new McpServer({ name: "buscador-fotos-ml", version: "1.11.0" });
 server.tool(
   "salvar_foto_produto",
   "Salva a foto do fornecedor (Eletroleste pelo código; Casa Mimosa: as fotos já salvas pelo preparar_lote/dados_fornecedor com o mesmo nome_arquivo) como REFERÊNCIA e busca outras fotos (de paginas_fotos e da internet). Com a chave do Gemini, só salva foto que o Gemini confirma ser EXATAMENTE o mesmo produto da foto do fornecedor; sem a foto do fornecedor ou sem chave, avisa que não conferiu. Nunca completa com outra imagem. Devolve a lista e UMA imagem com todas as fotos: olhe e descarte (descartar_fotos) qualquer uma que não seja exatamente o produto.",

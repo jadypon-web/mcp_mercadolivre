@@ -54,6 +54,28 @@ async function emParalelo<T, R>(itens: T[], n: number, fn: (x: T, i: number) => 
 // mesmo nome que o Buscador de Fotos usa (nomeSeguro), para ele achar as fotos do fornecedor como referência
 export const nomeArquivo = (s: string) => s.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "foto";
 
+// Regra do Khalil: produto IGUAL no catálogo do ML → vale o EAN do catálogo.
+// Igual = mesma marca e o modelo/código (ou quase todas as palavras do nome) no catálogo.
+const nrmz = (t: unknown) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+async function eanDoCatalogo(nome: string, marca?: string, modelo?: string) {
+  const q = [marca, modelo, nome].filter(Boolean).join(" ").replace(/\b\d{6,}\b/g, " ");
+  const r = await meliGet<{ results?: Array<Record<string, any>> }>("/products/search", { site_id: config.siteId, q, limit: 10 });
+  const palavras = nrmz(nome).split(" ").filter((w) => w.length > 2);
+  const modeloN = nrmz(modelo).replace(/ /g, "");
+  for (const x of r.results ?? []) {
+    const at = (id: string) => (x.attributes ?? []).find((a: any) => a.id === id)?.value_name;
+    const gtin = String(at("GTIN") ?? "").split(",")[0].trim();
+    if (!/^\d{8,14}$/.test(gtin)) continue;
+    if (marca && !nrmz(at("BRAND")).includes(nrmz(marca))) continue;
+    const texto = nrmz(`${x.name} ${at("MODEL") ?? ""} ${at("LINE") ?? ""} ${at("COLOR") ?? ""}`);
+    const okModelo = modeloN && texto.replace(/ /g, "").includes(modeloN);
+    const iguais = palavras.filter((w) => texto.includes(w)).length;
+    if (okModelo || iguais >= Math.ceil(palavras.length * 0.75))
+      return { ean: gtin, fonte: `catálogo Mercado Livre ${x.id} (mesmo produto: ${String(x.name).slice(0, 50)})` };
+  }
+  return null;
+}
+
 async function escrever(dados: Record<string, unknown>, attrs: Array<Record<string, unknown>>) {
   const lista = attrs
     .filter((a) => isFillable(a) && !["BRAND", "MODEL", "GTIN", "SELLER_SKU", "EMPTY_GTIN_REASON"].includes(String(a.id)))
@@ -125,6 +147,10 @@ async function umProduto(p: ItemLote, pasta: string) {
   const ach = (pesq?.achou ?? {}) as Record<string, { valor: string | number; site: string; parecido?: boolean }>;
   const num = (k: string) => (ach[k] ? Math.ceil(Number(ach[k].valor)) : undefined);
   if (!ean && ach["EAN"]) { ean = String(ach["EAN"].valor); eanFonte = ach["EAN"].site; }
+  if (!ean) {
+    const c = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
+    if (c) { ean = c.ean; eanFonte = c.fonte; }
+  }
   const estimados = Object.entries(ach).filter(([, v]) => v.parecido).map(([k]) => k);
 
   // categoria e texto do anúncio
@@ -157,6 +183,7 @@ async function umProduto(p: ItemLote, pasta: string) {
     quantidade_kit: p.quantidade_kit ?? 1,
     fornecedor: forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : undefined,
     codigo_fornecedor: p.referencia,
+    link_fornecedor: link,
     ncm: ach["NCM"] ? String(ach["NCM"].valor) : undefined,
     cest: ach["CEST"] ? String(ach["CEST"].valor) : undefined,
     fotos: fotos.length ? fotos : undefined,
@@ -200,7 +227,7 @@ type Linha = Record<string, unknown>;
 const lotes = new Map<string, { total: number; linhas: Linha[]; pronto: boolean; inicio: number }>();
 
 const PROXIMO =
-  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), até 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha já junta as fotos da pasta pelo nome, a do fornecedor primeiro.";
+  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), até 3+. Depois script_upseller (3 SKUs por script, uma aba do UpSeller), preparar_anuncio e create_item (price = preco.preco); FALTA_FOTO: script_fotos_ia no editor de cada anúncio, no fim. A ficha já junta as fotos da pasta pelo nome, a do fornecedor primeiro.";
 
 async function esperar(id: string, ms: number) {
   const fim = Date.now() + ms;

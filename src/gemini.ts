@@ -6,10 +6,27 @@
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+// A mesma chave serve ao Buscador de Fotos: ela fica num arquivo só do
+// usuário (como os tokens do ML), para o Buscador não ficar sem conferir as
+// fotos quando a chave dele não foi preenchida (teste de 15/12).
+const ARQ_CHAVE = path.join(os.homedir(), ".mcp-mercadolivre", "gemini.key");
 function apiKey(): string {
   const v = (process.env.GEMINI_API_KEY ?? "").trim();
-  return v.startsWith("${") ? "" : v;
+  if (v && !v.startsWith("${")) return v;
+  try { return fs.readFileSync(ARQ_CHAVE, "utf8").trim(); } catch { return ""; }
 }
+(() => {
+  const v = (process.env.GEMINI_API_KEY ?? "").trim();
+  if (!v || v.startsWith("${")) return;
+  try {
+    fs.mkdirSync(path.dirname(ARQ_CHAVE), { recursive: true });
+    if (!fs.existsSync(ARQ_CHAVE) || fs.readFileSync(ARQ_CHAVE, "utf8").trim() !== v) fs.writeFileSync(ARQ_CHAVE, v, { mode: 0o600 });
+  } catch { /* sem arquivo: o Buscador usa a chave dele */ }
+})();
 
 // Modelos tentados em ordem; o primeiro que aceitar a pesquisa no Google no
 // plano da chave responde. GEMINI_MODELS troca a lista (separada por vírgula).

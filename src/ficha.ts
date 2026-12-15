@@ -25,6 +25,7 @@ export const fichaInput = {
   quantidade_kit: z.number().int().min(1).optional().describe("Unidades no kit/caixa (1 = avulso)"),
   fornecedor: z.string().optional(),
   codigo_fornecedor: z.string().optional(),
+  link_fornecedor: z.string().optional(),
   ncm: z.string().optional(),
   cest: z.string().optional(),
   fotos: z.array(z.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),

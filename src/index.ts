@@ -2,6 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { z, type ZodRawShape, type ZodTypeAny } from "zod";
@@ -27,7 +28,7 @@ import {
 import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
 import { resolvePictureRefs, findPhotosDir, findImagesByName, fotosDescartadas } from "./photos.js";
-import { scriptUpseller } from "./upseller.js";
+import { scriptUpseller, scriptFotosIA } from "./upseller.js";
 import { prepararLote, statusLote, nomeArquivo } from "./lote.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
@@ -67,7 +68,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.3.1" },
+  { name: "mcp-mercadolivre", version: "2.4.0" },
   { instructions: INSTRUCOES }
 );
 
@@ -101,6 +102,7 @@ const FULL_DESCRIPTION = new Set([
   "script_upseller",
   "preparar_lote",
   "status_lote",
+  "script_fotos_ia",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -146,7 +148,16 @@ console.error(
 // Fotos do anúncio: as da ficha primeiro (a do fornecedor é a base) e depois as
 // outras da pasta com o mesmo nome (as que o Buscador de Fotos completou).
 function fotosDaFicha(f: Ficha): string[] {
-  const lista = [...(f.fotos ?? [])];
+  // foto descartada depois de salva na ficha não pode derrubar o anúncio
+  const root = findPhotosDir();
+  const existe = (x: string) => {
+    if (/^https?:|^\d+-MLB/.test(x)) return true;
+    if (fs.existsSync(x)) return true;
+    if (!root) return true;
+    const nome = x.split(/[\\/]/).pop()!;
+    return fs.existsSync(path.join(root, f.pasta_fotos ?? "", nome)) || findImagesByName(f.nome_produto ?? f.titulo ?? "").some((y) => y.endsWith(nome));
+  };
+  const lista = (f.fotos ?? []).filter(existe);
   const nomes = new Set(lista.map((x) => x.split(/[\\/]/).pop()!.toLowerCase()));
   // ordem: fornecedor, depois a 1ª do Buscador ("nome.jpg"), depois "nome 2", "nome 3"...
   const chave = (x: string) => {
@@ -2571,25 +2582,38 @@ registerTool(
   "script_upseller",
   {
     description:
-      "Returns ONE ready JavaScript (javascript_tool) that fills the WHOLE UpSeller product form from the saved product sheet (SKU, title, cost, description, supplier link, brand, weight, package, barcode, category, NCM, CEST) and clicks Salvar: open https://app.upseller.com/pt/products/product-add?productType=single, run it once, read the one-line result. No screenshots, no reading the page. Save the sheet first (salvar_ficha_produto). If the result says 'SKU duplicado', call again with sku_upseller = SKU + 1.",
+      "Returns ONE ready JavaScript that registers up to 3 products in UpSeller in one go (fills every field from the saved sheets, saves, next). Open ONE Chrome tab on https://app.upseller.com/pt/products/product-list?productType=single and run it with javascript_tool; read the one-line result per SKU. More than 3 SKUs: call again with the next 3 (Chrome stops scripts after ~45 s). No screenshots, no page reading.",
     inputSchema: {
-      sku: z.string().regex(/^\d+$/).describe("SKU da ficha"),
-      categoria: z.string().optional().describe("Categoria do UpSeller (padrão Utilidades), ex.: Água Fria, Ferramentas, Prego"),
-      link_fornecedor: z.string().optional(),
-      salvar: z.boolean().optional().describe("Clicar em Salvar no fim (padrão true)"),
+      skus: z.array(z.string().regex(/^\d+$/)).min(1).max(3).describe("SKUs das fichas (até 3)"),
+      categoria: z.string().optional().describe("Categoria do UpSeller para todos (padrão Utilidades), ex.: Água Fria, Ferramentas"),
+      categorias: z.record(z.string()).optional().describe("Categoria por SKU, se forem diferentes"),
     },
   },
-  async ({ sku, categoria, link_fornecedor, salvar }) => {
+  async ({ skus, categoria, categorias }) => {
     try {
-      const f = loadFicha(sku);
-      if (!f) return fail(new Error(`Ficha ${sku} não existe: chame salvar_ficha_produto antes.`));
-      const faltam = (["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"] as const).filter((k) => !f[k]);
-      if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Pesquise e salve antes (nenhum campo vazio no UpSeller).`));
-      return { content: [{ type: "text" as const, text: scriptUpseller(f, categoria ?? "Utilidades", link_fornecedor, salvar !== false) }] };
+      const itens = [];
+      for (const sku of skus) {
+        const f = loadFicha(sku);
+        if (!f) return fail(new Error(`Ficha ${sku} não existe.`));
+        const faltam = (["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"] as const).filter((k) => !f[k]);
+        if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Complete (perguntar_gemini + salvar_ficha_produto) antes; nenhum campo vazio no UpSeller.`));
+        itens.push({ f, categoria: categorias?.[sku] ?? categoria ?? "Utilidades", link: (f as { link_fornecedor?: string }).link_fornecedor });
+      }
+      return { content: [{ type: "text" as const, text: scriptUpseller(itens) }] };
     } catch (err) {
       return fail(err);
     }
   }
+);
+
+registerTool(
+  "script_fotos_ia",
+  {
+    description:
+      "JavaScript for the Mercado Livre listing editor (https://www.mercadolivre.com.br/anuncios/<ID>/modificar): opens Fotos, clicks 'Gerar fotos' (ML AI) and adds AI photos until the listing has 3. Run with javascript_tool, then zoom on the thumbnails: the supplier photo must be first (drag it if not) and click Confirmar.",
+    inputSchema: { minimo: z.number().int().min(1).max(10).optional() },
+  },
+  async ({ minimo }) => ({ content: [{ type: "text" as const, text: scriptFotosIA(minimo ?? 3) }] })
 );
 
 registerTool(

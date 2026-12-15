@@ -3277,8 +3277,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path10) {
-      let input = path10;
+    function removeDotSegments(path11) {
+      let input = path11;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3687,8 +3687,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path10 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path10 && path10 !== "/" ? path10 : void 0;
+        const path11 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path11 && path11 !== "/" ? path11 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7201,12 +7201,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs10, exportName) {
+    function addFormats(ajv, list, fs12, exportName) {
       var _a2;
       var _b;
       (_a2 = (_b = ajv.opts.code).formats) !== null && _a2 !== void 0 ? _a2 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs10[f2]);
+        ajv.addFormat(f2, fs12[f2]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8797,9 +8797,9 @@ var require_decoder = __commonJS({
         return a2 < 0 ? 0 : a2 > 255 ? 255 : a2;
       }
       constructor.prototype = {
-        load: function load(path10) {
+        load: function load(path11) {
           var xhr = new XMLHttpRequest();
-          xhr.open("GET", path10, true);
+          xhr.open("GET", path11, true);
           xhr.responseType = "arraybuffer";
           xhr.onload = (function() {
             var data = new Uint8Array(xhr.response || xhr.mozResponseArrayBuffer);
@@ -15906,7 +15906,7 @@ function getDocument(t5 = {}) {
     });
   }).catch(n2._capability.reject).finally(n2._setupCapability.resolve), n2;
 }
-var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os3, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs6, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
+var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os4, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs7, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -40251,7 +40251,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       }
     };
     as = { COLORED: 1, UNCOLORED: 2 };
-    os3 = class TilingPattern {
+    os4 = class TilingPattern {
       static MAX_PATTERN_SIZE = 3e3;
       constructor(e3, t5, n2, r2) {
         this.color = e3[1], this.operatorList = e3[2], this.matrix = e3[3], this.bbox = e3[4], this.xstep = e3[5], this.ystep = e3[6], this.paintType = e3[7], this.tilingType = e3[8], this.needsIsolation = e3[9] ?? true, this.ctx = t5, this.canvasGraphicsFactory = n2, this.baseTransform = r2, this.patternBaseMatrix = this.matrix ? Util.transform(r2, this.matrix) : r2;
@@ -40425,7 +40425,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
     ls = [`miter`, `round`, `bevel`];
     us = {};
     ds = {};
-    fs6 = class CanvasGraphics {
+    fs7 = class CanvasGraphics {
       static #e = null;
       static #t = /* @__PURE__ */ new WeakMap();
       #n = 0;
@@ -40793,7 +40793,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         i2 || (i2 = makePathFromDrawOPS(n2[0]), this._pathCache.set(e3, i2)), Util.axialAlignedBoundingBox(r2, getCurrentTransform(this.ctx), this.current.minMax);
         let a2 = this.current.tilingPatternDims;
-        if (a2 && t5 !== D.stroke && t5 !== D.closeStroke && this.current.fillColor instanceof os3) {
+        if (a2 && t5 !== D.stroke && t5 !== D.closeStroke && this.current.fillColor instanceof os4) {
           let e4 = Util.intersect(this.current.clipBox, this.current.minMax);
           e4 ? this.current.fillColor.updatePatternDims(e4, a2) : this.current.tilingPatternDims = null;
         }
@@ -41060,7 +41060,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         let n2;
         if (t5[0] === `TilingPattern`) {
           let e4 = this.baseTransform || getCurrentTransform(this.ctx);
-          n2 = new os3(t5, this.ctx, { createCanvasGraphics: (e5, t6) => new CanvasGraphics(e5, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: this.optionalContentConfig, markedContentStack: this.markedContentStack, pixelRatio: this.pixelRatio }, void 0, void 0, this.dependencyTracker ? new ts(this.dependencyTracker, t6, true) : null) }, e4);
+          n2 = new os4(t5, this.ctx, { createCanvasGraphics: (e5, t6) => new CanvasGraphics(e5, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: this.optionalContentConfig, markedContentStack: this.markedContentStack, pixelRatio: this.pixelRatio }, void 0, void 0, this.dependencyTracker ? new ts(this.dependencyTracker, t6, true) : null) }, e4);
         } else n2 = this._getPattern(e3, t5[1], t5[2]);
         return n2;
       }
@@ -41070,7 +41070,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       setFillColorN(e3, ...t5) {
         this.dependencyTracker?.recordSimpleData(`fillColor`, e3);
         let n2 = this.current.fillColor = this.getColorN_Pattern(e3, t5);
-        this.current.patternFill = true, this.current.tilingPatternDims = n2 instanceof os3 ? [0, 0, 0, 0] : null;
+        this.current.patternFill = true, this.current.tilingPatternDims = n2 instanceof os4 ? [0, 0, 0, 0] : null;
       }
       #x(e3) {
         return this.current.transferMapsFallback?.applyToColor(e3) ?? e3;
@@ -41406,7 +41406,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         return true;
       }
     };
-    for (let e3 in D) fs6.prototype[e3] !== void 0 && (fs6.prototype[D[e3]] = fs6.prototype[e3]);
+    for (let e3 in D) fs7.prototype[e3] !== void 0 && (fs7.prototype[D[e3]] = fs7.prototype[e3]);
     DOMCanvasFactory = class extends BaseCanvasFactory {
       constructor({ ownerDocument: e3 = globalThis.document, enableHWA: t5 = false }) {
         super({ enableHWA: t5 }), this._document = e3;
@@ -43809,7 +43809,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
           }
           if (!this.#r) {
             let { viewport: n2, transform: r2, background: i2, recordOperations: a2, recordImages: o2, recordForDebugger: s2 } = this.params, c2 = this._canvasContext || this.canvasFactory.getNoAlphaContext(this._canvas), { dependencyTracker: l2, imagesTracker: u2 } = createCanvasTrackers(this._canvas, this.operatorList.fnArray.length, { recordOperations: a2, recordImages: o2, recordDebugMetadata: s2 });
-            this.#e = l2, this.#t = u2, this.gfx = new fs6(c2, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: t5 }, this.annotationCanvasMap, this.pageColors, l2, u2), this.gfx.beginDrawing({ transform: r2, viewport: n2, transparency: e3, background: i2 });
+            this.#e = l2, this.#t = u2, this.gfx = new fs7(c2, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: t5 }, this.annotationCanvasMap, this.pageColors, l2, u2), this.gfx.beginDrawing({ transform: r2, viewport: n2, transparency: e3, background: i2 });
           }
           this.operatorListIdx = 0, this.graphicsReady = true, this.graphicsReadyCallback?.();
         }
@@ -59969,8 +59969,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path10, errorMaps, issueData } = params;
-  const fullPath = [...path10, ...issueData.path || []];
+  const { data, path: path11, errorMaps, issueData } = params;
+  const fullPath = [...path11, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -60086,11 +60086,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path10, key) {
+  constructor(parent, value, path11, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path10;
+    this._path = path11;
     this._key = key;
   }
   get path() {
@@ -63727,10 +63727,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path10) {
-  if (!path10)
+function getElementAtPath(obj, path11) {
+  if (!path11)
     return obj;
-  return path10.reduce((acc, key) => acc?.[key], obj);
+  return path11.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -64050,11 +64050,11 @@ function aborted(x2, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path10, issues) {
+function prefixIssues(path11, issues) {
   return issues.map((iss) => {
     var _a2;
     (_a2 = iss).path ?? (_a2.path = []);
-    iss.path.unshift(path10);
+    iss.path.unshift(path11);
     return iss;
   });
 }
@@ -67465,11 +67465,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path10) {
-  if (path10.length === 0) {
+function getDotPath(path11) {
+  if (path11.length === 0) {
     return "object root";
   }
-  return path10.reduce((acc, seg, index) => {
+  return path11.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -73727,7 +73727,8 @@ var StdioServerTransport = class {
 
 // src/index.ts
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path9 from "node:path";
+import fs11 from "node:fs";
+import path10 from "node:path";
 
 // src/config.ts
 import fs from "node:fs";
@@ -73948,9 +73949,9 @@ var MeliApiError = class extends Error {
   details;
 };
 var sleep = (ms2) => new Promise((r2) => setTimeout(r2, ms2));
-async function request(method, path10, opts = {}, retried = false) {
+async function request(method, path11, opts = {}, retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path10);
+  const url = new URL(BASE_URL + path11);
   for (const [key, value] of Object.entries(opts.params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -73986,7 +73987,7 @@ async function request(method, path10, opts = {}, retried = false) {
   }
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return request(method, path10, opts, true);
+    return request(method, path11, opts, true);
   }
   if (!res.ok) {
     let message = res.statusText;
@@ -74002,14 +74003,14 @@ async function request(method, path10, opts = {}, retried = false) {
   if (res.status === 204) return void 0;
   return await res.json();
 }
-var meliGet = (path10, params) => request("GET", path10, { params });
-var meliPost = (path10, body, params) => request("POST", path10, { body, params });
-var meliPut = (path10, body, params) => request("PUT", path10, { body, params });
-var meliDelete = (path10, params) => request("DELETE", path10, { params });
-var meliPostForm = (path10, formData, params) => request("POST", path10, { formData, params });
-async function meliGetRaw(path10, params, accept = "application/octet-stream", retried = false) {
+var meliGet = (path11, params) => request("GET", path11, { params });
+var meliPost = (path11, body, params) => request("POST", path11, { body, params });
+var meliPut = (path11, body, params) => request("PUT", path11, { body, params });
+var meliDelete = (path11, params) => request("DELETE", path11, { params });
+var meliPostForm = (path11, formData, params) => request("POST", path11, { formData, params });
+async function meliGetRaw(path11, params, accept = "application/octet-stream", retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path10);
+  const url = new URL(BASE_URL + path11);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -74021,7 +74022,7 @@ async function meliGetRaw(path10, params, accept = "application/octet-stream", r
   });
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return meliGetRaw(path10, params, accept, true);
+    return meliGetRaw(path11, params, accept, true);
   }
   const contentType = res.headers.get("content-type") ?? "";
   if (!res.ok || contentType.includes("application/json")) {
@@ -74098,7 +74099,8 @@ var ALL_TOOLS = [
   "dados_fornecedor",
   "script_upseller",
   "preparar_lote",
-  "status_lote"
+  "status_lote",
+  "script_fotos_ia"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -74648,8 +74650,8 @@ function findImagesByName(query, max = 10) {
 
 // src/upseller.ts
 var fmt = (n2) => String(Math.ceil(n2));
-function scriptUpseller(f2, categoria, link, salvar) {
-  const dados = {
+function dados(f2, categoria, link) {
+  return {
     texto: {
       SKU: [f2.sku],
       "Nome do Produto": [f2.titulo ?? ""],
@@ -74663,25 +74665,45 @@ function scriptUpseller(f2, categoria, link, salvar) {
     gtin: f2.gtin ?? "",
     categoria,
     ncm: f2.ncm ?? "",
-    cest: f2.cest ?? "",
-    salvar
+    cest: f2.cest ?? ""
   };
-  return `Rode isto UMA vez com javascript_tool na aba do formul\xE1rio do UpSeller (product-add) e leia s\xF3 a linha de resultado:
-
-const D=${JSON.stringify(dados)};
+}
+function scriptUpseller(itens) {
+  const lista = itens.map((i2) => dados(i2.f, i2.categoria, i2.link));
+  return `const LISTA=${JSON.stringify(lista)};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-for(let t=0;t<20&&!document.querySelector('.ant-form-item');t++)await sleep(500);
-const fi=l=>[...document.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));
-const setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change'].forEach(k=>el.dispatchEvent(new Event(k,{bubbles:true})));};
-const enter=el=>['keydown','keypress','keyup'].forEach(t=>el.dispatchEvent(new KeyboardEvent(t,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})));
-const R=[],AV=[];
-for(const [l,vs] of Object.entries(D.texto)){const f=fi(l);if(!f){R.push('sem campo '+l);continue;}[...f.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')].forEach((e,i)=>{if(vs[i])setv(e,vs[i]);});}
-{const b=fi('C\xF3digo de Barras')?.querySelector('input');if(b){b.focus();setv(b,D.gtin);await sleep(300);enter(b);await sleep(400);}if(!(fi('C\xF3digo de Barras')?.innerText||'').includes(D.gtin))R.push('c\xF3digo de barras N\xC3O entrou');}
-{const box=fi('Categorias')?.querySelector('.inp_box');if(box){box.click();await sleep(800);const si=[...document.querySelectorAll('input')].find(i=>i.offsetParent&&/Procurar/i.test(i.placeholder||''));if(si){setv(si,D.categoria);await sleep(1000);const pop=si.closest('[class*=pop],[class*=dropdown]')||document.body;const o=[...pop.querySelectorAll('*')].filter(e=>e.offsetParent&&(e.innerText||'').trim()===D.categoria).pop();if(o){o.click();await sleep(600);}}document.body.click();}if(!(fi('Categorias')?.innerText||'').includes(D.categoria))R.push('categoria '+D.categoria+' N\xC3O existe no UpSeller: escolha outra (\xC1gua Fria, Ferramentas, Utilidades...)');}
-for(const [l,v] of [['NCM',D.ncm],['CEST',D.cest]]){const i=fi(l)?.querySelector('input');if(!i){R.push('sem campo '+l);continue;}i.focus();setv(i,v);await sleep(1200);const o=[...document.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')].find(x=>x.innerText.replace(/\\D/g,'').startsWith(v));if(o)o.click();else AV.push(l+' digitado sem escolher da lista');await sleep(300);i.blur();}
-let fim='preenchido (n\xE3o salvo)';
-if(D.salvar&&!R.length){const btn=[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Salvar');btn.click();fim='sem resposta do UpSeller';for(let t=0;t<16;t++){await sleep(500);const m=[...document.querySelectorAll('.ant-message-notice,.ant-message,.ant-notification-notice,.ant-form-item-explain-error')].map(x=>x.innerText.trim()).filter(Boolean).join(' / ');if(/sucesso/i.test(m)||/product-list/.test(location.href)){fim='SALVO com sucesso';break;}if(m){fim='ERRO: '+m.slice(0,160)+(/sku/i.test(m)?' (SKU duplicado: some 1 e rode de novo)':'');break;}}}
-(R.length?'PROBLEMAS: '+R.join('; ')+' | ':'')+(AV.length?'aviso: '+AV.join('; ')+' | ':'')+fim`;
+document.querySelectorAll('iframe.jh-up').forEach(x=>x.remove());
+const ifr=document.createElement('iframe');ifr.className='jh-up';ifr.style.cssText='position:fixed;left:0;top:0;width:1400px;height:900px;z-index:99999;background:#fff';document.body.appendChild(ifr);
+async function um(D){
+ ifr.src='/pt/products/product-add?productType=single&t='+Date.now();
+ let doc=null;for(let t=0;t<30;t++){await sleep(400);try{doc=ifr.contentDocument;if(doc&&doc.querySelectorAll('.ant-form-item').length>10&&/product-add/.test(ifr.contentWindow.location.href))break;}catch(e){}doc=null;}
+ if(!doc)return D.texto.SKU[0]+': formul\xE1rio n\xE3o abriu';
+ const W=ifr.contentWindow;await sleep(600);
+ const fi=l=>[...doc.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));
+ const setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?W.HTMLTextAreaElement.prototype:W.HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change'].forEach(k=>el.dispatchEvent(new W.Event(k,{bubbles:true})));};
+ const enter=el=>['keydown','keypress','keyup'].forEach(t=>el.dispatchEvent(new W.KeyboardEvent(t,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})));
+ const R=[];
+ for(const [l,vs] of Object.entries(D.texto)){const f=fi(l);if(!f){R.push('sem '+l);continue;}[...f.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')].forEach((e,i)=>{if(vs[i])setv(e,vs[i]);});}
+ {const b=fi('C\xF3digo de Barras')?.querySelector('input');if(b){b.focus();setv(b,D.gtin);await sleep(300);enter(b);await sleep(300);}if(!(fi('C\xF3digo de Barras')?.innerText||'').includes(D.gtin))R.push('c\xF3digo de barras n\xE3o entrou');}
+ {const box=fi('Categorias')?.querySelector('.inp_box');if(box){box.click();await sleep(700);const si=[...doc.querySelectorAll('input')].find(i=>i.offsetParent&&/Procurar/i.test(i.placeholder||''));if(si){setv(si,D.categoria);await sleep(800);const pop=si.closest('[class*=pop],[class*=dropdown]')||doc.body;const o=[...pop.querySelectorAll('*')].filter(e=>e.offsetParent&&(e.innerText||'').trim()===D.categoria).pop();if(o){o.click();await sleep(500);}}doc.body.click();}if(!(fi('Categorias')?.innerText||'').includes(D.categoria))R.push('categoria '+D.categoria+' n\xE3o existe no UpSeller (use \xC1gua Fria, Ferramentas, Utilidades...)');}
+ for(const [l,v] of [['NCM',D.ncm],['CEST',D.cest]]){const i=fi(l)?.querySelector('input');if(!i){R.push('sem '+l);continue;}i.focus();setv(i,v);await sleep(1000);const o=[...doc.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')].find(x=>x.innerText.replace(/\\D/g,'').startsWith(v));if(o)o.click();await sleep(200);i.blur();}
+ if(R.length)return D.texto.SKU[0]+': N\xC3O salvo: '+R.join('; ');
+ [...doc.querySelectorAll('button')].find(b=>b.innerText.trim()==='Salvar').click();
+ for(let t=0;t<16;t++){await sleep(500);let href='';try{href=ifr.contentWindow.location.href}catch(e){}const m=[...ifr.contentDocument.querySelectorAll('.ant-message-notice,.ant-notification-notice,.ant-form-item-explain-error')].map(x=>x.innerText.trim()).filter(Boolean).join(' / ');if(/sucesso/i.test(m)||/product-list/.test(href))return D.texto.SKU[0]+': SALVO';if(m)return D.texto.SKU[0]+': ERRO '+m.slice(0,140)+(/sku/i.test(m)?' (SKU duplicado: salve a ficha com SKU+1 e rode de novo)':'');}
+ return D.texto.SKU[0]+': sem resposta (confira na lista)';
+}
+const out=[];for(const D of LISTA)out.push(await um(D));ifr.remove();out.join(' | ')`;
+}
+function scriptFotosIA(quero = 3) {
+  return `const sleep=ms=>new Promise(r=>setTimeout(r,ms));const QUERO=${quero};
+for(let t=0;t<30&&!/fotos? para este an\xFAncio/.test(document.body.innerText);t++)await sleep(500);
+const n=()=>Number((document.body.innerText.match(/Voc\xEA tem (\\d+) fotos? para este an\xFAncio/)||[0,0])[1]);const antes=n();
+let g=[...document.querySelectorAll('button')].find(b=>/Gerar fotos/.test(b.innerText)&&b.offsetParent);
+if(!g){const sub=[...document.querySelectorAll('*')].filter(e=>e.childElementCount===0&&/fotos? para este an\xFAncio/.test(e.textContent||'')).pop();const head=sub&&(sub.closest('[class*=accordion-container__header]')||sub.closest('[class*=header-content]'));if(head){head.scrollIntoView({block:'center'});(head.closest('button')||head.querySelector('button')||head.parentElement.querySelector('button')||head).click();await sleep(1500);}g=[...document.querySelectorAll('button')].find(b=>/Gerar fotos/.test(b.innerText)&&b.offsetParent);}
+let add=0;
+if(antes<QUERO&&g){g.click();for(let k=0;k<QUERO-antes;k++){let b=null;for(let t=0;t<14;t++){b=[...document.querySelectorAll('[role=dialog] button')].find(x=>x.innerText.trim()==='Adicionar'&&!x.disabled);if(b)break;await sleep(1000);}if(!b)break;b.click();add++;await sleep(2000);}
+const d=document.querySelector('[role=dialog]');const c=d&&[...d.querySelectorAll('button')].find(b=>!b.innerText.trim());c&&c.click();await sleep(800);}
+'antes '+antes+' | IA adicionadas '+add+(antes+add<QUERO?' | FALTA: rode de novo este script (a IA ainda estava gerando)':' | agora confira as miniaturas (a do fornecedor tem que ser a 1\xAA) e clique Confirmar')`;
 }
 
 // src/fornecedor.ts
@@ -74826,11 +74848,29 @@ function ampliar(arq) {
 }
 
 // src/gemini.ts
+import fs6 from "node:fs";
+import os3 from "node:os";
+import path6 from "node:path";
 var API = "https://generativelanguage.googleapis.com/v1beta/models";
+var ARQ_CHAVE = path6.join(os3.homedir(), ".mcp-mercadolivre", "gemini.key");
 function apiKey() {
   const v2 = (process.env.GEMINI_API_KEY ?? "").trim();
-  return v2.startsWith("${") ? "" : v2;
+  if (v2 && !v2.startsWith("${")) return v2;
+  try {
+    return fs6.readFileSync(ARQ_CHAVE, "utf8").trim();
+  } catch {
+    return "";
+  }
 }
+(() => {
+  const v2 = (process.env.GEMINI_API_KEY ?? "").trim();
+  if (!v2 || v2.startsWith("${")) return;
+  try {
+    fs6.mkdirSync(path6.dirname(ARQ_CHAVE), { recursive: true });
+    if (!fs6.existsSync(ARQ_CHAVE) || fs6.readFileSync(ARQ_CHAVE, "utf8").trim() !== v2) fs6.writeFileSync(ARQ_CHAVE, v2, { mode: 384 });
+  } catch {
+  }
+})();
 function models() {
   const env = (process.env.GEMINI_MODELS ?? "").trim();
   if (env && !env.startsWith("${")) return env.split(",").map((m2) => m2.trim()).filter(Boolean);
@@ -75496,9 +75536,9 @@ async function pesquisarComGemini(produto, dicas = "", catalogo = [], maxRodadas
 }
 
 // src/ficha.ts
-import fs7 from "node:fs";
-import os4 from "node:os";
-import path6 from "node:path";
+import fs8 from "node:fs";
+import os5 from "node:os";
+import path7 from "node:path";
 var fichaInput = {
   sku: external_exports.string().regex(/^\d+$/, "SKU s\xF3 com n\xFAmeros").describe("SKU do UpSeller (s\xF3 n\xFAmeros)"),
   titulo: external_exports.string().max(120).optional().describe("T\xEDtulo de venda (o mesmo do UpSeller)"),
@@ -75516,6 +75556,7 @@ var fichaInput = {
   quantidade_kit: external_exports.number().int().min(1).optional().describe("Unidades no kit/caixa (1 = avulso)"),
   fornecedor: external_exports.string().optional(),
   codigo_fornecedor: external_exports.string().optional(),
+  link_fornecedor: external_exports.string().optional(),
   ncm: external_exports.string().optional(),
   cest: external_exports.string().optional(),
   fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
@@ -75525,13 +75566,13 @@ var fichaInput = {
 };
 var fichaSchema = external_exports.object(fichaInput);
 function dir() {
-  const d2 = path6.join(os4.homedir(), ".mcp-mercadolivre", "fichas");
-  fs7.mkdirSync(d2, { recursive: true });
+  const d2 = path7.join(os5.homedir(), ".mcp-mercadolivre", "fichas");
+  fs8.mkdirSync(d2, { recursive: true });
   return d2;
 }
 function loadFicha(sku) {
   try {
-    return JSON.parse(fs7.readFileSync(path6.join(dir(), `${sku.trim()}.json`), "utf8"));
+    return JSON.parse(fs8.readFileSync(path7.join(dir(), `${sku.trim()}.json`), "utf8"));
   } catch {
     return null;
   }
@@ -75545,14 +75586,14 @@ function saveFicha(data) {
     caracteristicas: { ...current.caracteristicas ?? {}, ...data.caracteristicas ?? {} },
     atualizado: (/* @__PURE__ */ new Date()).toISOString()
   };
-  fs7.writeFileSync(path6.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
+  fs8.writeFileSync(path7.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
   return merged;
 }
 function listFichas(limit = 10) {
-  return fs7.readdirSync(dir()).filter((f2) => f2.endsWith(".json")).map((f2) => {
-    const full = path6.join(dir(), f2);
+  return fs8.readdirSync(dir()).filter((f2) => f2.endsWith(".json")).map((f2) => {
+    const full = path7.join(dir(), f2);
     try {
-      const j2 = JSON.parse(fs7.readFileSync(full, "utf8"));
+      const j2 = JSON.parse(fs8.readFileSync(full, "utf8"));
       return { sku: j2.sku, titulo: j2.titulo, atualizado: j2.atualizado };
     } catch {
       return { sku: f2.replace(/\.json$/, "") };
@@ -75831,9 +75872,9 @@ async function checkListingQuality(itemId) {
   };
 }
 async function setFlex(siteId, itemId, enabled) {
-  const path10 = `/flex/sites/${siteId}/items/${itemId}/v2`;
-  if (enabled) await meliPost(path10);
-  else await meliDelete(path10);
+  const path11 = `/flex/sites/${siteId}/items/${itemId}/v2`;
+  if (enabled) await meliPost(path11);
+  else await meliDelete(path11);
   return { flex: enabled };
 }
 async function getFlex(siteId, itemId) {
@@ -76136,12 +76177,31 @@ async function emParalelo(itens, n2, fn2) {
   return out;
 }
 var nomeArquivo = (s2) => s2.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "foto";
-async function escrever(dados, attrs) {
+var nrmz = (t5) => String(t5 ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+async function eanDoCatalogo(nome, marca, modelo) {
+  const q2 = [marca, modelo, nome].filter(Boolean).join(" ").replace(/\b\d{6,}\b/g, " ");
+  const r2 = await meliGet("/products/search", { site_id: config2.siteId, q: q2, limit: 10 });
+  const palavras = nrmz(nome).split(" ").filter((w2) => w2.length > 2);
+  const modeloN = nrmz(modelo).replace(/ /g, "");
+  for (const x2 of r2.results ?? []) {
+    const at2 = (id) => (x2.attributes ?? []).find((a2) => a2.id === id)?.value_name;
+    const gtin = String(at2("GTIN") ?? "").split(",")[0].trim();
+    if (!/^\d{8,14}$/.test(gtin)) continue;
+    if (marca && !nrmz(at2("BRAND")).includes(nrmz(marca))) continue;
+    const texto = nrmz(`${x2.name} ${at2("MODEL") ?? ""} ${at2("LINE") ?? ""} ${at2("COLOR") ?? ""}`);
+    const okModelo = modeloN && texto.replace(/ /g, "").includes(modeloN);
+    const iguais = palavras.filter((w2) => texto.includes(w2)).length;
+    if (okModelo || iguais >= Math.ceil(palavras.length * 0.75))
+      return { ean: gtin, fonte: `cat\xE1logo Mercado Livre ${x2.id} (mesmo produto: ${String(x2.name).slice(0, 50)})` };
+  }
+  return null;
+}
+async function escrever(dados2, attrs) {
   const lista = attrs.filter((a2) => isFillable(a2) && !["BRAND", "MODEL", "GTIN", "SELLER_SKU", "EMPTY_GTIN_REASON"].includes(String(a2.id))).slice(0, 40).map((a2) => {
     const vals = Array.isArray(a2.values) ? a2.values.slice(0, 12).map((v2) => v2.name) : [];
     return `${a2.id} (${a2.name})${isRequired2(a2) ? " *" : ""}${vals.length ? ": " + vals.join(" | ") : ""}`;
   }).join("\n");
-  const prompt = 'Voc\xEA escreve an\xFAncios do Mercado Livre da loja JadyponHidro (material hidr\xE1ulico/constru\xE7\xE3o). Use S\xD3 os dados abaixo; n\xE3o invente norma, certifica\xE7\xE3o, garantia nem medida.\n1) titulo: at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji, com as palavras que o cliente busca: [produto] + [medida/modelo] + [uso] + [marca se couber]. Kit: come\xE7a pela quantidade total ("Kit 10 ...").\n2) descricao: texto puro, at\xE9 1000 caracteres: linha "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; depois "ESPECIFICA\xC7\xD5ES T\xC9CNICAS" com linhas "Campo: valor". Sem emoji, sem CAIXA ALTA fora desse t\xEDtulo.\n3) atributos: para cada caracter\xEDstica da lista que os dados permitem responder, o valor (nas listas fechadas, use exatamente um dos valores; n\xFAmeros com unidade, ex.: "25 mm"). N\xE3o responda o que n\xE3o souber.\nResponda S\xD3 JSON: {"titulo":"","descricao":"","atributos":{"ID":"valor"}}\n\nDADOS:\n' + JSON.stringify(dados) + "\n\nCARACTER\xCDSTICAS DA CATEGORIA:\n" + lista;
+  const prompt = 'Voc\xEA escreve an\xFAncios do Mercado Livre da loja JadyponHidro (material hidr\xE1ulico/constru\xE7\xE3o). Use S\xD3 os dados abaixo; n\xE3o invente norma, certifica\xE7\xE3o, garantia nem medida.\n1) titulo: at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji, com as palavras que o cliente busca: [produto] + [medida/modelo] + [uso] + [marca se couber]. Kit: come\xE7a pela quantidade total ("Kit 10 ...").\n2) descricao: texto puro, at\xE9 1000 caracteres: linha "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; depois "ESPECIFICA\xC7\xD5ES T\xC9CNICAS" com linhas "Campo: valor". Sem emoji, sem CAIXA ALTA fora desse t\xEDtulo.\n3) atributos: para cada caracter\xEDstica da lista que os dados permitem responder, o valor (nas listas fechadas, use exatamente um dos valores; n\xFAmeros com unidade, ex.: "25 mm"). N\xE3o responda o que n\xE3o souber.\nResponda S\xD3 JSON: {"titulo":"","descricao":"","atributos":{"ID":"valor"}}\n\nDADOS:\n' + JSON.stringify(dados2) + "\n\nCARACTER\xCDSTICAS DA CATEGORIA:\n" + lista;
   const txt = await gerarSemPesquisa(prompt);
   const m2 = txt.match(/\{[\s\S]*\}/);
   return m2 ? JSON.parse(m2[0]) : {};
@@ -76199,11 +76259,18 @@ async function umProduto(p, pasta) {
     ean = String(ach["EAN"].valor);
     eanFonte = ach["EAN"].site;
   }
+  if (!ean) {
+    const c2 = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
+    if (c2) {
+      ean = c2.ean;
+      eanFonte = c2.fonte;
+    }
+  }
   const estimados = Object.entries(ach).filter(([, v2]) => v2.parecido).map(([k2]) => k2);
   const disc = await meliGet(`/sites/${config2.siteId}/domain_discovery/search`, { q: nome, limit: 1 }).catch(() => []);
   const categoria = Array.isArray(disc) ? disc[0] : void 0;
   const attrs = categoria?.category_id ? await getCategoryAttributes(categoria.category_id).catch(() => []) : [];
-  const dados = {
+  const dados2 = {
     nome,
     marca,
     modelo: p.modelo,
@@ -76217,7 +76284,7 @@ async function umProduto(p, pasta) {
   };
   let texto = {};
   try {
-    texto = await escrever(dados, attrs);
+    texto = await escrever(dados2, attrs);
   } catch (e3) {
     faltas.push("texto: " + e3.message.slice(0, 60));
   }
@@ -76239,6 +76306,7 @@ async function umProduto(p, pasta) {
     quantidade_kit: p.quantidade_kit ?? 1,
     fornecedor: forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : void 0,
     codigo_fornecedor: p.referencia,
+    link_fornecedor: link,
     ncm: ach["NCM"] ? String(ach["NCM"].valor) : void 0,
     cest: ach["CEST"] ? String(ach["CEST"].valor) : void 0,
     fotos: fotos.length ? fotos : void 0,
@@ -76272,7 +76340,7 @@ async function umProduto(p, pasta) {
   };
 }
 var lotes = /* @__PURE__ */ new Map();
-var PROXIMO = "Para cada SKU: FALTA vazio = seguir; sen\xE3o complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), at\xE9 3+. Depois script_upseller, preparar_anuncio e create_item (price = preco.preco). A ficha j\xE1 junta as fotos da pasta pelo nome, a do fornecedor primeiro.";
+var PROXIMO = "Para cada SKU: FALTA vazio = seguir; sen\xE3o complete com perguntar_gemini (texto livre) e salvar_ficha_produto. Fotos: salvar_foto_produto com nome_arquivo = nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo), at\xE9 3+. Depois script_upseller (3 SKUs por script, uma aba do UpSeller), preparar_anuncio e create_item (price = preco.preco); FALTA_FOTO: script_fotos_ia no editor de cada an\xFAncio, no fim. A ficha j\xE1 junta as fotos da pasta pelo nome, a do fornecedor primeiro.";
 async function esperar(id, ms2) {
   const fim = Date.now() + ms2;
   while (Date.now() < fim && !lotes.get(id)?.pronto) await new Promise((r2) => setTimeout(r2, 1e3));
@@ -76297,9 +76365,9 @@ function statusLote(id) {
 }
 
 // src/candidatos.ts
-import fs8 from "node:fs";
-import os5 from "node:os";
-import path7 from "node:path";
+import fs9 from "node:fs";
+import os6 from "node:os";
+import path8 from "node:path";
 var cache = null;
 function semAcento2(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -76395,9 +76463,9 @@ async function avaliarProdutos(get, userId2, produtos) {
   let fonte = "api";
   if (!meus.length) {
     try {
-      const dir2 = path7.join(os5.homedir(), ".mcp-mercadolivre", "fichas");
-      for (const f2 of fs8.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
-        const j2 = JSON.parse(fs8.readFileSync(path7.join(dir2, f2), "utf8"));
+      const dir2 = path8.join(os6.homedir(), ".mcp-mercadolivre", "fichas");
+      for (const f2 of fs9.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
+        const j2 = JSON.parse(fs9.readFileSync(path8.join(dir2, f2), "utf8"));
         const t5 = j2.titulo || j2.nome_produto;
         if (t5) meus.push({ id: `SKU ${j2.sku ?? f2.replace(/\.json$/, "")}`, title: t5, status: "ficha", price: 0 });
       }
@@ -76445,7 +76513,7 @@ async function avaliarProdutos(get, userId2, produtos) {
 var SKILLS = {
   "anunciar-mercado-livre": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Anunciar no Mercado Livre (JadyponHidro)\n\nPelas ferramentas do servidor Mercado Livre (API). Chrome s\xF3 na confer\xEAncia final. Produto passado = publicar direto, sem pr\xE9via e sem "posso publicar?". Portugu\xEAs simples.\n\n## Antes\n- Precisa do SKU do UpSeller. Khalil mandou s\xF3 o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.\n- N\xE3o anunciar: marca Tigre, caixas d\'\xE1gua, tanques, itens muito grandes. Nunca ligar ao cat\xE1logo.\n- An\xFAncio J\xC1 EXISTENTE: autoriza\xE7\xE3o antes de mudar pre\xE7o, t\xEDtulo ou dados (completar o vazio pode direto).\n\n## Passo a passo (poucas chamadas)\n1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padr\xE3o: R$ 5 abaixo de R$ 60, 10% do pre\xE7o acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d\'\xE1gua/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).\n   - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.\n   - T\xEDtulo com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.\n   - `fotos` "NENHUMA" ou menos de 3: rode o Buscador de Fotos (`salvar_foto_produto` com `urls_imagem` = fotos do fornecedor e `paginas_fotos` = `fotos_paginas` da pesquisa), descarte repetidas e siga; ainda menos de 3 depois de publicar: "Gerar fotos com IA" no editor do an\xFAncio.\n2. Preencha TODAS as `vazias`, nenhuma em branco:\n   - O que a ficha/descri\xE7\xE3o j\xE1 diz e o que \xE9 \xF3bvio do produto: direto.\n   - `sugestoes_ml` que estiverem certas: use.\n   - O resto: **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n   - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. N\xFAmero com unidade ("30 cm"). `value_id: "-1"` s\xF3 quando a caracter\xEDstica n\xE3o existe no produto.\n3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = s\xF3 as que voc\xEA preencheu no passo 2. A ficha j\xE1 p\xF5e t\xEDtulo, descri\xE7\xE3o, EAN, marca, modelo, embalagem, SKU, fotos, garantia de f\xE1brica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.\n   - Kit/caixa fechada: t\xEDtulo come\xE7a pela quantidade total ("Kit 10 Joelhos\u2026", "1500 Pregos\u2026"); custo da ficha j\xE1 \xE9 do kit.\n   - Galvanizados: "[Pe\xE7a] [\xC2ngulo/Tipo] Galvanizado [Medida] Rosca BSP [F\xEAmea/Macho] - Segurimax", marca Segurimax.\n   - Varia\xE7\xF5es (v\xE1rias medidas): um an\xFAncio s\xF3, `variations` com estoque de cada uma.\n4. **Confer\xEAncia (obrigat\xF3ria, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Voc\xEA recebe" do an\xFAncio e `find` para "exclama\xE7\xE3o/alerta vermelho no pre\xE7o de atacado ou no an\xFAncio".\n   - "Voc\xEA recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50 (ou `frete_fonte` pedindo para conferir): custo de envio real = pre\xE7o \u2212 `tarifa_total` \u2212 "Voc\xEA recebe" da tela. Chame `calcular_preco` com `ficha`, `category_id`, o lucro pedido e `frete_vendedor` = esse valor; se o pre\xE7o mudar, `update_item` com o novo pre\xE7o e o `wholesale` novo, e confira a tela de novo.\n   - Exclama\xE7\xE3o vermelha no atacado com pre\xE7o sugerido pelo ML: coloque o pre\xE7o sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugest\xE3o: tire a faixa.\n   - S\xF3 se alguma caracter\xEDstica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, bot\xE3o "Sugerir caracter\xEDsticas" da se\xE7\xE3o vazia e "Confirmar".\n   - Feche a aba.\n\n## Resposta final (curta)\nAlerta vermelho primeiro (onde, motivo, o que fez). Depois: link, pre\xE7o, "Voc\xEA recebe", lucro, atacado, o que veio de estimativa/produto parecido. N\xE3o repita o an\xFAncio no chat.\n\nConta desconectada: `connect_account` (p\xE1gina local; nunca pe\xE7a App ID ou senha no chat).',
   "cadastrar-produto-upseller-formulario": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Cadastrar produto no UpSeller (formul\xE1rio no Chrome)\n\nSem planilha, sem perguntar. Recebe nome do produto (e c\xF3digo ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). V\xE1rios produtos: um por vez, na mesma aba. Nenhum campo em branco.\n\n## 1. Dados (pesquise o MODELO EXATO)\n- **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o c\xF3digo e leia s\xF3 o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf(\'C\xF3d.: \'+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil j\xE1 mandou nome, custo e Emb., nem abra. Dois pre\xE7os (vermelho = promo\xE7\xE3o, azul = normal): SEMPRE o azul, o maior.\n- **Embalagem m\xEDnima:** "Emb." PC0025 = pacote com 25. S\xF3 vende fechado: custo = unit\xE1rio \xD7 quantidade, t\xEDtulo "Kit 25 \u2026", peso e medidas do kit, descri\xE7\xE3o com "Conte\xFAdo da embalagem: 25 unidades".\n- **Palavras do t\xEDtulo:** UMA `search_products` para ver as palavras que os an\xFAncios repetem no t\xEDtulo.\n- **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n- **EAN: OBRIGAT\xD3RIO** e real, da mesma marca e modelo (sem ele o ML recusa). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + c\xF3digo. Nunca de produto parecido, nunca inventado. N\xE3o achou: rode de novo a ordem de fontes com outros termos e o cat\xE1logo do ML (`search_catalog`) at\xE9 achar; nunca salve sem EAN e nunca entregue com EAN faltando.\n- **T\xEDtulo de venda** at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: "Torques Armador 12 Corta Dobra Arma\xE7\xE3o De Ferro Vergalh\xE3o". O ML puxa este t\xEDtulo.\n- **Descri\xE7\xE3o** at\xE9 1000 caracteres, texto puro: "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; ESPECIFICA\xC7\xD5ES T\xC9CNICAS em "Campo: valor". S\xF3 dados confirmados, sem prometer norma/certifica\xE7\xE3o.\n- **Peso e medidas:** do produto EMBALADO, gramas e cm, sempre arredondados para cima. Acqualimp: planilha Acqualimp, aba "Tabela de Pesos e Medidas".\n- **NCM/CEST:** NCM na ficha do fornecedor ("Class. Fiscal") ou pesquisa; CEST pelo NCM, sem pontos.\n- **SKU:** s\xF3 n\xFAmeros e que n\xE3o exista no UpSeller (pode ser o c\xF3digo Eletroleste se num\xE9rico). UpSeller acusou duplicado: some 1 e tente de novo.\n\n## 2. Ficha e formul\xE1rio (nesta ordem)\n1. `salvar_ficha_produto` com todos os dados (lista na se\xE7\xE3o 3) ANTES do formul\xE1rio.\n2. `script_upseller` com `sku` e `categoria` (a mais pr\xF3xima das existentes: \xC1gua Fria, Ferramentas, Utilidades, Prego\u2026) e `link_fornecedor`.\n3. Aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` e `javascript_tool` UMA vez com o script devolvido. Ele preenche tudo (inclusive c\xF3digo de barras, categoria, NCM e CEST) e clica em Salvar. Leia s\xF3 a linha de resultado: "SALVO com sucesso" = pronto; "SKU duplicado" = SKU + 1, salve a ficha de novo e rode outra vez; "PROBLEMAS" = corrija o dado e rode de novo. Sem print, sem ler a p\xE1gina. Feche a aba.\n\n## 3. Dados da ficha (obrigat\xF3rio, \xE9 o que o UpSeller e o an\xFAncio do ML puxam)\n`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do an\xFAncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Di\xE2metro, Voltagem\u2026) e `estimados` (campos que vieram de estimativa ou produto parecido).\n\n## Resposta final (curta)\nSKU, t\xEDtulo, EAN com a fonte, custo, peso/medidas, NCM/CEST, fotos achadas e o que veio de estimativa ou produto parecido.',
-  "fluxo-produto-novo-ml": '# Produto novo: fornecedor \u2192 dados \u2192 fotos \u2192 UpSeller \u2192 Mercado Livre\n\n## Regras que valem acima de tudo (sem exce\xE7\xE3o)\n\n1. **O pedido j\xE1 \xE9 a autoriza\xE7\xE3o.** N\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo j\xE1 est\xE1 liberado.\n2. **Nunca desista e nunca escreva "n\xE3o achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. N\xE3o existe limite de tentativas: o Gemini \xE9 pago e ilimitado.\n3. **Ordem fixa de fontes** (passe para a pr\xF3xima s\xF3 quando a anterior n\xE3o trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 `pesquisar_dados_produto` de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML (`search_catalog`).\n4. **Produto parecido** vale s\xF3 para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**\n5. **EAN em conflito:** cat\xE1logo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.\n6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado n\xE3o trava o lote: siga e volte nele no fim com outras fontes.\n7. **Economia de token:** nada de print ou p\xE1gina inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.\n8. **Entrega:** s\xF3 no final, depois de revisar um por um. Uma tabela: SKU | t\xEDtulo | link | pre\xE7o | Voc\xEA recebe | fotos | ok.\n\n## Caminho r\xE1pido (lote de 1 a 20): use sempre\n1. `preparar_lote` com TODOS os produtos numa chamada s\xF3. Casa Mimosa: `referencia`. Eletroleste: `referencia` = c\xF3digo, `custo` = pre\xE7o azul (o maior) e `quantidade_kit` = Emb. (leia v\xE1rios de uma vez no site com UM `javascript_tool`). Ele faz dentro do plugin: dados e fotos oficiais do fornecedor, Gemini com Google, categoria, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas, SKU, ficha e pre\xE7o. Volta uma linha por produto.\n2. Linhas com `FALTA`: `perguntar_gemini` em texto livre (todos os campos que faltam do produto numa pergunta, com o site de cada dado) e `salvar_ficha_produto`. Revise r\xE1pido os t\xEDtulos da tabela.\n3. Fotos: `salvar_foto_produto` com `nome_arquivo` da linha e `paginas_fotos` = `fotos_paginas` (Eletroleste: `codigo`), v\xE1rios em paralelo. Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.\n4. UpSeller: `script_upseller` + uma aba no formul\xE1rio + `javascript_tool` uma vez por produto.\n5. ML: `preparar_anuncio` \u2192 `create_item`. Painel s\xF3 se `frete_fonte` n\xE3o for "API do ML". `FALTA_FOTO`: deixe para o fim e fa\xE7a todos numa aba s\xF3.\n6. Revis\xE3o um por um e a tabela final.\n\n## Passo a passo por produto\n\n### 1. Fornecedor (d\xE1 a FOTO BASE: a 1\xAA foto do an\xFAncio vem de onde o produto foi achado)\n- **Casa Mimosa:** `dados_fornecedor` com a refer\xEAncia exata + `pasta` (+ `nome_arquivo`). Traz EAN, custo (j\xE1 o maior pre\xE7o), especifica\xE7\xF5es e link, e j\xE1 salva as fotos oficiais na pasta. Elas s\xE3o a base.\n- **Eletroleste:** custo no site (logado no Chrome) lendo s\xF3 o item com `javascript_tool`; dois pre\xE7os = o azul, o maior. "Emb." PC0025 = kit de 25 (custo \xD7 25, t\xEDtulo "Kit 25 \u2026"). A foto base vem pelo Buscador com `codigo` = c\xF3digo Eletroleste.\n\n### 2. Dados\n- `pesquisar_dados_produto` com nome exato + marca + c\xF3digo do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.\n- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca pe\xE7a "s\xF3 JSON": a\xED o Gemini n\xE3o pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita at\xE9 completar.\n- T\xEDtulo de venda at\xE9 60 caracteres no padr\xE3o ML com as palavras que o cliente busca (kit: come\xE7a pela quantidade total). Descri\xE7\xE3o em texto puro, sem promessas de norma.\n\n### 3. Fotos (m\xEDnimo 3 diferentes; 1\xAA = foto base do fornecedor)\n- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).\n- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Dispon\xEDvel no Google Play"), desenho t\xE9cnico, ambiente, pessoa, outro modelo.\n- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.\n- Menos de 3: chame de novo com outro termo/p\xE1gina. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).\n\n### 4. UpSeller (uma chamada de JavaScript)\n- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU s\xF3 n\xFAmeros e in\xE9dito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.\n- `script_upseller` (sku, categoria do UpSeller: \xC1gua Fria, Ferramentas, Utilidades\u2026) \u2192 aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` \u2192 `javascript_tool` UMA vez com o script \u2192 leia s\xF3 a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a p\xE1gina, sem clicar campo por campo.\n\n### 5. Mercado Livre\n- `preparar_anuncio` (ficha = SKU) \u2192 preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) \u2192 `create_item` uma vez (ficha, pre\xE7o, estoque 25 para produto novo, atacado).\n- Confer\xEAncia no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Voc\xEA recebe" bate com o c\xE1lculo; exclama\xE7\xE3o vermelha no atacado = coloque o pre\xE7o sugerido pelo ML.\n- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` \u2192 se\xE7\xE3o Fotos \u2192 "Gerar fotos" \u2192 "Adicionar" nas que mostram o produto certo at\xE9 ter 3 ou mais \u2192 a IA p\xF5e a foto dela como capa: arraste a foto base (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 "Confirmar". Caracter\xEDstica vazia: "Sugerir caracter\xEDsticas".\n\n### 6. Revis\xE3o final (obrigat\xF3ria)\nPara cada an\xFAncio: t\xEDtulo, EAN, todas as caracter\xEDsticas, descri\xE7\xE3o, 3+ fotos sem repeti\xE7\xE3o e principal primeiro, pre\xE7o e atacado sem alerta. Corrija o que achar e s\xF3 ent\xE3o entregue a tabela.\n\n## Escolher o lote (quando Khalil pede "20 produtos")\n- Voc\xEA escolhe. Linhas/marcas que ele ainda n\xE3o anuncia (j\xE1 tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d\'\xE1gua, tanques ou itens grandes.\n- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, c\xF3digo, pre\xE7o).\n- `calcular_preco` para o pre\xE7o de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele j\xE1 anuncia.\n\nAn\xFAncio J\xC1 publicado: n\xE3o mude pre\xE7o, t\xEDtulo ou dados sem "sim" do Khalil (completar campo vazio pode).'
+  "fluxo-produto-novo-ml": '# Produto novo: fornecedor \u2192 dados \u2192 fotos \u2192 UpSeller \u2192 Mercado Livre\n\n## Regras que valem acima de tudo (sem exce\xE7\xE3o)\n\n1. **O pedido j\xE1 \xE9 a autoriza\xE7\xE3o.** N\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo j\xE1 est\xE1 liberado.\n2. **Nunca desista e nunca escreva "n\xE3o achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. N\xE3o existe limite de tentativas: o Gemini \xE9 pago e ilimitado.\n3. **Ordem fixa de fontes** (passe para a pr\xF3xima s\xF3 quando a anterior n\xE3o trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 `pesquisar_dados_produto` de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML (`search_catalog`).\n4. **Produto parecido** vale s\xF3 para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**\n5. **EAN em conflito:** cat\xE1logo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.\n6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado n\xE3o trava o lote: siga e volte nele no fim com outras fontes.\n7. **Economia de token:** nada de print ou p\xE1gina inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.\n8. **Entrega:** s\xF3 no final, depois de revisar um por um. Uma tabela: SKU | t\xEDtulo | link | pre\xE7o | Voc\xEA recebe | fotos | ok.\n\n## Caminho r\xE1pido (lote de 1 a 20): use sempre\n1. `preparar_lote` com TODOS os produtos numa chamada s\xF3. Casa Mimosa: `referencia`. Eletroleste: `referencia` = c\xF3digo, `custo` = pre\xE7o azul (o maior) e `quantidade_kit` = Emb. (leia v\xE1rios de uma vez no site com UM `javascript_tool`). Ele faz dentro do plugin: dados e fotos oficiais do fornecedor, Gemini com Google, categoria, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas, SKU, ficha e pre\xE7o. Volta uma linha por produto.\n2. Linhas com `FALTA`: `perguntar_gemini` em texto livre (todos os campos que faltam do produto numa pergunta, com o site de cada dado) e `salvar_ficha_produto`. Revise r\xE1pido os t\xEDtulos da tabela.\n3. Fotos: `salvar_foto_produto` com `nome_arquivo` da linha e `paginas_fotos` = `fotos_paginas` (Eletroleste: `codigo`), v\xE1rios em paralelo. Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.\n4. UpSeller: uma aba na lista de produtos do UpSeller; `script_upseller` com 3 SKUs \u2192 `javascript_tool` (cadastra e salva os 3); repita de 3 em 3 (o Chrome corta script com mais de ~45 s).\n5. ML: `preparar_anuncio` \u2192 `create_item`. Painel s\xF3 se `frete_fonte` n\xE3o for "API do ML". `FALTA_FOTO`: no fim, numa aba s\xF3: editor do an\xFAncio \u2192 `script_fotos_ia` com `javascript_tool` \u2192 zoom nas miniaturas (a do fornecedor em 1\xBA; arraste se n\xE3o) \u2192 Confirmar.\n6. Revis\xE3o um por um e a tabela final.\n\n## Passo a passo por produto\n\n### 1. Fornecedor (d\xE1 a FOTO BASE: a 1\xAA foto do an\xFAncio vem de onde o produto foi achado)\n- **Casa Mimosa:** `dados_fornecedor` com a refer\xEAncia exata + `pasta` (+ `nome_arquivo`). Traz EAN, custo (j\xE1 o maior pre\xE7o), especifica\xE7\xF5es e link, e j\xE1 salva as fotos oficiais na pasta. Elas s\xE3o a base.\n- **Eletroleste:** custo no site (logado no Chrome) lendo s\xF3 o item com `javascript_tool`; dois pre\xE7os = o azul, o maior. "Emb." PC0025 = kit de 25 (custo \xD7 25, t\xEDtulo "Kit 25 \u2026"). A foto base vem pelo Buscador com `codigo` = c\xF3digo Eletroleste.\n\n### 2. Dados\n- `pesquisar_dados_produto` com nome exato + marca + c\xF3digo do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.\n- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca pe\xE7a "s\xF3 JSON": a\xED o Gemini n\xE3o pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita at\xE9 completar.\n- T\xEDtulo de venda at\xE9 60 caracteres no padr\xE3o ML com as palavras que o cliente busca (kit: come\xE7a pela quantidade total). Descri\xE7\xE3o em texto puro, sem promessas de norma.\n\n### 3. Fotos (m\xEDnimo 3 diferentes; 1\xAA = foto base do fornecedor)\n- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).\n- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Dispon\xEDvel no Google Play"), desenho t\xE9cnico, ambiente, pessoa, outro modelo.\n- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.\n- Menos de 3: chame de novo com outro termo/p\xE1gina. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).\n\n### 4. UpSeller (uma chamada de JavaScript)\n- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU s\xF3 n\xFAmeros e in\xE9dito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.\n- `script_upseller` (sku, categoria do UpSeller: \xC1gua Fria, Ferramentas, Utilidades\u2026) \u2192 aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` \u2192 `javascript_tool` UMA vez com o script \u2192 leia s\xF3 a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a p\xE1gina, sem clicar campo por campo.\n\n### 5. Mercado Livre\n- `preparar_anuncio` (ficha = SKU) \u2192 preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) \u2192 `create_item` uma vez (ficha, pre\xE7o, estoque 25 para produto novo, atacado).\n- Confer\xEAncia no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Voc\xEA recebe" bate com o c\xE1lculo; exclama\xE7\xE3o vermelha no atacado = coloque o pre\xE7o sugerido pelo ML.\n- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` \u2192 se\xE7\xE3o Fotos \u2192 "Gerar fotos" \u2192 "Adicionar" nas que mostram o produto certo at\xE9 ter 3 ou mais \u2192 a IA p\xF5e a foto dela como capa: arraste a foto base (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 "Confirmar". Caracter\xEDstica vazia: "Sugerir caracter\xEDsticas".\n\n### 6. Revis\xE3o final (obrigat\xF3ria)\nPara cada an\xFAncio: t\xEDtulo, EAN, todas as caracter\xEDsticas, descri\xE7\xE3o, 3+ fotos sem repeti\xE7\xE3o e principal primeiro, pre\xE7o e atacado sem alerta. Corrija o que achar e s\xF3 ent\xE3o entregue a tabela.\n\n## Escolher o lote (quando Khalil pede "20 produtos")\n- Voc\xEA escolhe. Linhas/marcas que ele ainda n\xE3o anuncia (j\xE1 tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d\'\xE1gua, tanques ou itens grandes.\n- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, c\xF3digo, pre\xE7o).\n- `calcular_preco` para o pre\xE7o de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele j\xE1 anuncia.\n\nAn\xFAncio J\xC1 publicado: n\xE3o mude pre\xE7o, t\xEDtulo ou dados sem "sim" do Khalil (completar campo vazio pode).'
 };
 
 // src/instrucoes.ts
@@ -76453,25 +76521,25 @@ var INSTRUCOES = `JadyponHidro (Khalil). Produto novo / lote de an\xFAncios = tr
 
 Produto novo ou lote (1 a 20) = este fluxo; texto completo: ler_skill("fluxo-produto-novo-ml") s\xF3 se precisar.
 1. preparar_lote com TODOS os produtos numa chamada (Mimosa: refer\xEAncia; Eletroleste: c\xF3digo, custo = pre\xE7o azul/maior e Emb.). Ele faz no plugin, sem gastar seus tokens: dados e fotos oficiais do fornecedor, Gemini com Google (EAN, peso, medidas, NCM, CEST), categoria, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas, SKU novo, ficha e pre\xE7o. Devolve uma linha por produto.
-2. S\xF3 o que vier em FALTA: perguntar_gemini em TEXTO LIVRE com tudo que falta (nunca "s\xF3 JSON") e salvar_ficha_produto. Sem limite de tentativas. EAN e fotos nunca de produto parecido.
+2. S\xF3 o que vier em FALTA: perguntar_gemini em TEXTO LIVRE com tudo que falta (nunca "s\xF3 JSON") e salvar_ficha_produto. Sem limite de tentativas. EAN e fotos nunca de produto parecido; EAN do cat\xE1logo do ML vale se for o MESMO produto (search_catalog). S\xF3 se nenhuma fonte tiver o EAN do modelo exato: o produto fica fora do lote e aparece no relat\xF3rio com o que foi tentado (nunca inventar EAN).
 3. FOTOS (m\xEDnimo 3, 1\xAA = foto do fornecedor onde o produto foi achado): salvar_foto_produto com nome_arquivo da linha, paginas_fotos = fotos_paginas (Eletroleste: codigo). Ele confere com a foto do fornecedor pelo Gemini; s\xF3 quando ele mandar a imagem, olhe e descarte as erradas.
-4. UPSELLER: script_upseller(sku, categoria) \u2192 aba no Chrome no formul\xE1rio \u2192 javascript_tool UMA vez por produto. Sem print.
-5. ML: preparar_anuncio(ficha) \u2192 s\xF3 as vazias que faltarem \u2192 create_item (price = preco.preco, estoque 25, atacado). Painel do ML s\xF3 se frete_fonte n\xE3o for "API do ML" ou houver aviso. An\xFAncios com FALTA_FOTO: no fim do lote, numa aba s\xF3, "Gerar fotos" no editor de cada um, foto do fornecedor de volta para a 1\xAA posi\xE7\xE3o.
+4. UPSELLER: uma aba no Chrome na lista de produtos do UpSeller; script_upseller com 3 SKUs por vez \u2192 javascript_tool (cadastra os 3 e salva). Sem print.
+5. ML: preparar_anuncio(ficha) \u2192 s\xF3 as vazias que faltarem \u2192 create_item (price = preco.preco, estoque 25, atacado). Painel do ML s\xF3 se frete_fonte n\xE3o for "API do ML" ou houver aviso. FALTA_FOTO: no fim do lote, numa aba s\xF3, editor de cada an\xFAncio + script_fotos_ia (javascript_tool), zoom nas miniaturas (fornecedor em 1\xBA) e Confirmar.
 6. Revise um por um e entregue UMA tabela: SKU, link, pre\xE7o, fotos, ok.
 An\xFAncio J\xC1 publicado: n\xE3o altere pre\xE7o/t\xEDtulo/dados sem "sim" do Khalil. N\xE3o anunciar Tigre, caixas d'\xE1gua, tanques.`;
 
 // src/presets.ts
-import fs9 from "node:fs";
-import os6 from "node:os";
-import path8 from "node:path";
+import fs10 from "node:fs";
+import os7 from "node:os";
+import path9 from "node:path";
 function file() {
-  const dir2 = path8.join(os6.homedir(), ".mcp-mercadolivre");
-  fs9.mkdirSync(dir2, { recursive: true });
-  return path8.join(dir2, "presets.json");
+  const dir2 = path9.join(os7.homedir(), ".mcp-mercadolivre");
+  fs10.mkdirSync(dir2, { recursive: true });
+  return path9.join(dir2, "presets.json");
 }
 function readAll() {
   try {
-    return JSON.parse(fs9.readFileSync(file(), "utf8"));
+    return JSON.parse(fs10.readFileSync(file(), "utf8"));
   } catch {
     return {};
   }
@@ -76482,7 +76550,7 @@ function getPreset(key) {
 function savePreset(key, preset) {
   const all = readAll();
   all[key] = preset;
-  fs9.writeFileSync(file(), JSON.stringify(all, null, 1));
+  fs10.writeFileSync(file(), JSON.stringify(all, null, 1));
 }
 function listPresets() {
   return Object.entries(readAll()).map(([key, p]) => ({
@@ -76494,7 +76562,7 @@ function listPresets() {
 
 // src/index.ts
 var server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.3.1" },
+  { name: "mcp-mercadolivre", version: "2.4.0" },
   { instructions: INSTRUCOES }
 );
 var safety = resolveSafety();
@@ -76516,6 +76584,7 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "script_upseller",
   "preparar_lote",
   "status_lote",
+  "script_fotos_ia",
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
@@ -76550,7 +76619,15 @@ console.error(
   `Safety: profile=${safety.profile}, read_only=${safety.readOnly}, tools=${registeredCount}/${ALL_TOOLS.length}`
 );
 function fotosDaFicha(f2) {
-  const lista = [...f2.fotos ?? []];
+  const root = findPhotosDir();
+  const existe = (x2) => {
+    if (/^https?:|^\d+-MLB/.test(x2)) return true;
+    if (fs11.existsSync(x2)) return true;
+    if (!root) return true;
+    const nome = x2.split(/[\\/]/).pop();
+    return fs11.existsSync(path10.join(root, f2.pasta_fotos ?? "", nome)) || findImagesByName(f2.nome_produto ?? f2.titulo ?? "").some((y2) => y2.endsWith(nome));
+  };
+  const lista = (f2.fotos ?? []).filter(existe);
   const nomes = new Set(lista.map((x2) => x2.split(/[\\/]/).pop().toLowerCase()));
   const chave = (x2) => {
     const n2 = x2.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
@@ -77555,7 +77632,7 @@ registerTool(
   },
   async ({ file_path }) => {
     try {
-      const ext = path9.extname(file_path).toLowerCase();
+      const ext = path10.extname(file_path).toLowerCase();
       if (!VIDEO_EXTENSIONS.has(ext)) {
         return fail(
           new Error(
@@ -77573,7 +77650,7 @@ registerTool(
       form.append(
         "file",
         new Blob([new Uint8Array(buffer)]),
-        path9.basename(file_path)
+        path10.basename(file_path)
       );
       const video = await meliPostForm(
         "/pictures",
@@ -77652,9 +77729,9 @@ registerTool(
         "application/pdf"
       );
       const ext = response_type === "zpl2" ? "zpl" : "pdf";
-      const labelsDir = path9.join(rootDir, "labels");
+      const labelsDir = path10.join(rootDir, "labels");
       await mkdir(labelsDir, { recursive: true });
-      const filePath = path9.join(labelsDir, `label_${shipment_id}.${ext}`);
+      const filePath = path10.join(labelsDir, `label_${shipment_id}.${ext}`);
       await writeFile(filePath, data);
       return ok({
         file_path: filePath,
@@ -78306,25 +78383,36 @@ registerTool(
 registerTool(
   "script_upseller",
   {
-    description: "Returns ONE ready JavaScript (javascript_tool) that fills the WHOLE UpSeller product form from the saved product sheet (SKU, title, cost, description, supplier link, brand, weight, package, barcode, category, NCM, CEST) and clicks Salvar: open https://app.upseller.com/pt/products/product-add?productType=single, run it once, read the one-line result. No screenshots, no reading the page. Save the sheet first (salvar_ficha_produto). If the result says 'SKU duplicado', call again with sku_upseller = SKU + 1.",
+    description: "Returns ONE ready JavaScript that registers up to 3 products in UpSeller in one go (fills every field from the saved sheets, saves, next). Open ONE Chrome tab on https://app.upseller.com/pt/products/product-list?productType=single and run it with javascript_tool; read the one-line result per SKU. More than 3 SKUs: call again with the next 3 (Chrome stops scripts after ~45 s). No screenshots, no page reading.",
     inputSchema: {
-      sku: external_exports.string().regex(/^\d+$/).describe("SKU da ficha"),
-      categoria: external_exports.string().optional().describe("Categoria do UpSeller (padr\xE3o Utilidades), ex.: \xC1gua Fria, Ferramentas, Prego"),
-      link_fornecedor: external_exports.string().optional(),
-      salvar: external_exports.boolean().optional().describe("Clicar em Salvar no fim (padr\xE3o true)")
+      skus: external_exports.array(external_exports.string().regex(/^\d+$/)).min(1).max(3).describe("SKUs das fichas (at\xE9 3)"),
+      categoria: external_exports.string().optional().describe("Categoria do UpSeller para todos (padr\xE3o Utilidades), ex.: \xC1gua Fria, Ferramentas"),
+      categorias: external_exports.record(external_exports.string()).optional().describe("Categoria por SKU, se forem diferentes")
     }
   },
-  async ({ sku, categoria, link_fornecedor, salvar }) => {
+  async ({ skus, categoria, categorias }) => {
     try {
-      const f2 = loadFicha(sku);
-      if (!f2) return fail(new Error(`Ficha ${sku} n\xE3o existe: chame salvar_ficha_produto antes.`));
-      const faltam = ["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"].filter((k2) => !f2[k2]);
-      if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Pesquise e salve antes (nenhum campo vazio no UpSeller).`));
-      return { content: [{ type: "text", text: scriptUpseller(f2, categoria ?? "Utilidades", link_fornecedor, salvar !== false) }] };
+      const itens = [];
+      for (const sku of skus) {
+        const f2 = loadFicha(sku);
+        if (!f2) return fail(new Error(`Ficha ${sku} n\xE3o existe.`));
+        const faltam = ["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"].filter((k2) => !f2[k2]);
+        if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Complete (perguntar_gemini + salvar_ficha_produto) antes; nenhum campo vazio no UpSeller.`));
+        itens.push({ f: f2, categoria: categorias?.[sku] ?? categoria ?? "Utilidades", link: f2.link_fornecedor });
+      }
+      return { content: [{ type: "text", text: scriptUpseller(itens) }] };
     } catch (err) {
       return fail(err);
     }
   }
+);
+registerTool(
+  "script_fotos_ia",
+  {
+    description: "JavaScript for the Mercado Livre listing editor (https://www.mercadolivre.com.br/anuncios/<ID>/modificar): opens Fotos, clicks 'Gerar fotos' (ML AI) and adds AI photos until the listing has 3. Run with javascript_tool, then zoom on the thumbnails: the supplier photo must be first (drag it if not) and click Confirmar.",
+    inputSchema: { minimo: external_exports.number().int().min(1).max(10).optional() }
+  },
+  async ({ minimo }) => ({ content: [{ type: "text", text: scriptFotosIA(minimo ?? 3) }] })
 );
 registerTool(
   "dados_fornecedor",
@@ -78456,8 +78544,8 @@ registerTool(
   },
   async ({ category_id, limit }) => {
     try {
-      const path10 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
-      const data = await meliGet(path10);
+      const path11 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
+      const data = await meliGet(path11);
       const list = Array.isArray(data) ? data : data.results ?? [];
       const trends = list.slice(0, limit).map((t5) => ({ keyword: t5.keyword, url: t5.url }));
       return ok({ site: config2.siteId, category_id: category_id ?? null, trends });
