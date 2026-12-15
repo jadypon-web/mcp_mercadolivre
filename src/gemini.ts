@@ -16,7 +16,7 @@ function apiKey(): string {
 function models(): string[] {
   const env = (process.env.GEMINI_MODELS ?? "").trim();
   if (env && !env.startsWith("${")) return env.split(",").map((m) => m.trim()).filter(Boolean);
-  return ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-lite-latest", "gemini-flash-latest"];
+  return ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"];
 }
 
 // Mensagem padrão: o caminho grátis é o site do Gemini no Chrome (sem chave, sem custo).
@@ -31,12 +31,14 @@ export interface GeminiAnswer {
   pesquisou_no_google: boolean;
 }
 
-async function call(model: string, prompt: string, search: boolean): Promise<GeminiAnswer> {
+export type Turno = { role: "user" | "model"; parts: Array<{ text: string }> };
+
+async function call(model: string, prompt: string | Turno[], search: boolean): Promise<GeminiAnswer> {
   const body: Record<string, unknown> = {
-    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    contents: typeof prompt === "string" ? [{ role: "user", parts: [{ text: prompt }] }] : prompt,
     generationConfig: {
       temperature: 0.2,
-      maxOutputTokens: 4000,
+      maxOutputTokens: 6000,
       // 2.5: pensamento curto, senão ele gasta a resposta pensando
       ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : {}),
     },
@@ -106,4 +108,36 @@ export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
     }
   }
   throw new Error(`${SEM_API} (${errors.join(" | ").slice(0, 300)})`);
+}
+
+export function temChaveGemini(): boolean {
+  return Boolean(apiKey());
+}
+
+// Conversa com histórico (para insistir: "faltou X, pesquise de novo"). Sempre com pesquisa no Google.
+export async function conversarGemini(turnos: Turno[], modeloPreferido?: string): Promise<GeminiAnswer> {
+  if (!apiKey()) throw new Error(SEM_API);
+  const lista = modeloPreferido ? [modeloPreferido, ...models().filter((m) => m !== modeloPreferido)] : models();
+  const erros: string[] = [];
+  for (const m of lista) {
+    for (let t = 0; t < 2; t++) {
+      try {
+        const r = await call(m, turnos, true);
+        if (!r.resposta) throw new Error("resposta vazia");
+        if (!r.pesquisou_no_google) {
+          erros.push(`${m}: respondeu sem pesquisar`);
+          break;
+        }
+        return r;
+      } catch (err) {
+        const e = err as Error & { status?: number };
+        erros.push(`${m}: ${e.message.slice(0, 90)}`);
+        if (e.status === 400 && /api key/i.test(e.message)) throw new Error(`Chave do Gemini inválida. ${e.message}`);
+        if (e.status === 401 || e.status === 403) throw new Error(`Chave do Gemini recusada ou sem faturamento. ${e.message}`);
+        if (e.status === 404) break; // modelo não existe: próximo
+        if (e.status === 429 || (e.status ?? 0) >= 500) await new Promise((r) => setTimeout(r, 1500 * (t + 1)));
+      }
+    }
+  }
+  throw new Error(`Gemini não respondeu (${erros.join(" | ").slice(0, 300)})`);
 }

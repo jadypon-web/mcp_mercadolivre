@@ -113,99 +113,9 @@ function semAcento(t: string): string {
   return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-async function tavily(q: string, notas: string[]): Promise<Res[]> {
-  const key = (process.env.TAVILY_API_KEY ?? "").trim();
-  if (!key || key.startsWith("${")) return [];
-  try {
-    const res = await fetch("https://api.tavily.com/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ query: q, search_depth: "basic", max_results: 8, include_answer: false, country: "brazil" }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { results?: Array<{ url?: string; title?: string }>; detail?: unknown };
-    if (!res.ok) {
-      notas.push(`tavily: HTTP ${res.status}`);
-      return [];
-    }
-    return (data.results ?? []).filter((r) => r.url).map((r) => ({ url: r.url as string, titulo: r.title ?? "" }));
-  } catch (e) {
-    notas.push(`tavily: ${(e as Error).message}`);
-    return [];
-  }
-}
-
-function chave(nome: string): string {
-  const k = (process.env[nome] ?? "").trim();
-  return !k || k.startsWith("${") ? "" : k;
-}
-
-async function serper(q: string, notas: string[]): Promise<Res[]> {
-  const key = chave("SERPER_API_KEY");
-  if (!key) return [];
-  try {
-    const res = await fetch("https://google.serper.dev/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-KEY": key },
-      body: JSON.stringify({ q, gl: "br", hl: "pt-br", num: 10 }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { organic?: Array<{ link?: string; title?: string }> };
-    if (!res.ok) {
-      notas.push(`serper: HTTP ${res.status}`);
-      return [];
-    }
-    return (data.organic ?? []).filter((r) => r.link).map((r) => ({ url: r.link as string, titulo: r.title ?? "" }));
-  } catch (e) {
-    notas.push(`serper: ${(e as Error).message}`);
-    return [];
-  }
-}
-
-async function exa(q: string, notas: string[]): Promise<Res[]> {
-  const key = chave("EXA_API_KEY");
-  if (!key) return [];
-  try {
-    const res = await fetch("https://api.exa.ai/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": key },
-      body: JSON.stringify({ query: q, numResults: 8, type: "auto" }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { results?: Array<{ url?: string; title?: string }> };
-    if (!res.ok) {
-      notas.push(`exa: HTTP ${res.status}`);
-      return [];
-    }
-    return (data.results ?? []).filter((r) => r.url).map((r) => ({ url: r.url as string, titulo: r.title ?? "" }));
-  } catch (e) {
-    notas.push(`exa: ${(e as Error).message}`);
-    return [];
-  }
-}
-
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// Insiste: cada fonte é tentada até 3 vezes (com pausa) antes de passar para a próxima.
-async function insistir(nome: string, fn: () => Promise<Res[]>, notas: string[]): Promise<Res[]> {
-  for (let i = 0; i < 3; i++) {
-    const r = await fn();
-    if (r.length) return r;
-    if (i < 2) await espera(700 * (i + 1));
-  }
-  notas.push(`${nome}: sem resposta após 3 tentativas`);
-  return [];
-}
-
 async function links(q: string, notas: string[]): Promise<Res[]> {
-  // fontes com chave (grátis), na ordem; se uma não responder, tenta a próxima
-  const fontes: Array<[string, () => Promise<Res[]>]> = [
-    ["tavily", () => tavily(q, notas)],
-    ["serper", () => serper(q, notas)],
-    ["exa", () => exa(q, notas)],
-  ];
-  for (const [nome, fn] of fontes) {
-    if (!chave(nome.toUpperCase() + "_API_KEY")) continue;
-    const r = await insistir(nome, fn, notas);
-    if (r.length) return r;
-  }
   const qq = semAcento(q);
   try {
     const html = await buscar("https://html.duckduckgo.com/html/", {

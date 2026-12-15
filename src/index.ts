@@ -29,7 +29,8 @@ import { runAuthFlow } from "./auth-flow.js";
 import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
-import { perguntarGemini } from "./gemini.js";
+import { perguntarGemini, temChaveGemini } from "./gemini.js";
+import { pesquisarComGemini } from "./pesquisa-gemini.js";
 import { pesquisarDadosProduto } from "./pesquisa.js";
 import { avaliarProdutos } from "./candidatos.js";
 import { SKILLS } from "./skills-embutidas.js";
@@ -63,7 +64,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.15",
+  version: "2.0.16",
 });
 
 const safety = resolveSafety();
@@ -2438,12 +2439,25 @@ registerTool(
   "pesquisar_dados_produto",
   {
     description:
-      "FREE product-data search done inside the plugin (no browser, almost no tokens). Checks the Mercado Livre catalog (EAN/GTIN), manufacturer PDF datasheets and store pages, and returns only: weight, height/width/length/diameter, NCM, CEST and EAN, each with the site it came from. Use it FIRST for missing data (weight, size, NCM, CEST, EAN). Give exact name + brand + model/code. EAN comes only from the manufacturer datasheet row of the exact item or from pages of the exact product (key \"EAN\" = unit barcode, use this one; \"EAN da embalagem\" = box barcode, do not use). Reads PDF datasheets too. Fields marked parecido:true come from a similar product (fine for weight/size, never for EAN). Searches through up to 3 free providers (Tavily, Serper, Exa), retrying each 3 times before moving on. Fields in nao_achei still missing: insist with WebSearch, then Gemini in Chrome (last option).",
+      "Product-data research by Gemini with Google Search (paid key, billing on). Use it FIRST for missing data. One call does everything: it asks Gemini, checks the answer and keeps insisting (up to 6 rounds, with the conversation history) only on what is still missing, until EAN, weight, height, width, length, NCM and CEST are filled, and also returns pages with professional photos of the exact model (fotos_paginas). Give exact name + brand + model/code. Result: achou {field:{valor,site,parecido?}}, nao_achei, fotos_paginas. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). EAN is already checked (valid check digit, exact model only). If a key is not set, it falls back to a free site scan. Fields still in nao_achei after the rounds: try WebSearch, then Gemini in Chrome.",
     inputSchema: {
       produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
     },
   },
   async ({ produto }) => {
+    if (temChaveGemini()) {
+      try {
+        const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 3 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
+        const dicas = (cat.results ?? [])
+          .slice(0, 3)
+          .map((p) => "Catálogo Mercado Livre (pode estar errado, confira): " + String(p.name ?? ""))
+          .join("\n");
+        return ok(await pesquisarComGemini(produto, dicas));
+      } catch (e) {
+        // sem saldo/chave recusada: cai na pesquisa grátis abaixo e avisa
+        console.error("pesquisar_dados_produto: Gemini falhou:", (e as Error).message);
+      }
+    }
     try {
       return ok(
         await pesquisarDadosProduto(produto, async (q) => {
@@ -2474,7 +2488,7 @@ registerTool(
   "perguntar_gemini",
   {
     description:
-      "DISABLED on the free plan (the Gemini API does not search Google without billing; it only answers \"não sei\"). Do NOT use it unless Khalil says billing is on. To get missing product data (weight, size, NCM, CEST, material, characteristics, EAN) use Gemini in Chrome (https://gemini.google.com/app, one message, all fields) or WebSearch/WebFetch. If called anyway it returns these instructions as an error. With billing on: asks Gemini with Google Search and returns answer text and source sites.",
+      "Free-text question to Gemini with Google Search (billing is on). For product data prefer pesquisar_dados_produto, which already insists until all fields are found. Returns the answer text and source sites.",
     inputSchema: {
       pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
     },
