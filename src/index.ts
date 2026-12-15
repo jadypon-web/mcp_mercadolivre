@@ -61,7 +61,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.10",
+  version: "2.0.11",
 });
 
 const safety = resolveSafety();

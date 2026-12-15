@@ -18,6 +18,7 @@ export interface Resultado {
   achou: Record<string, Achado>;
   nao_achei: string[];
   paginas_lidas: number;
+  ean_catalogo_nao_confirmado?: string;
   aviso?: string;
 }
 
@@ -112,7 +113,30 @@ function semAcento(t: string): string {
   return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
+async function tavily(q: string, notas: string[]): Promise<Res[]> {
+  const key = (process.env.TAVILY_API_KEY ?? "").trim();
+  if (!key || key.startsWith("${")) return [];
+  try {
+    const res = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ query: q, search_depth: "basic", max_results: 8, include_answer: false, country: "brazil" }),
+    });
+    const data = (await res.json().catch(() => ({}))) as { results?: Array<{ url?: string; title?: string }>; detail?: unknown };
+    if (!res.ok) {
+      notas.push(`tavily: HTTP ${res.status}`);
+      return [];
+    }
+    return (data.results ?? []).filter((r) => r.url).map((r) => ({ url: r.url as string, titulo: r.title ?? "" }));
+  } catch (e) {
+    notas.push(`tavily: ${(e as Error).message}`);
+    return [];
+  }
+}
+
 async function links(q: string, notas: string[]): Promise<Res[]> {
+  const t = await tavily(q, notas);
+  if (t.length) return t;
   const qq = semAcento(q);
   try {
     const html = await buscar("https://html.duckduckgo.com/html/", {
@@ -160,6 +184,7 @@ export function numero(s: string): number {
 
 export function eanValido(c: string): boolean {
   if (!/^\d{8}$|^\d{12,14}$/.test(c)) return false;
+  if (c.length === 12 && /^(789|790)/.test(c)) return false; // EAN brasileiro cortado
   const d = c.split("").map(Number);
   const dv = d.pop()!;
   let soma = 0;
@@ -424,7 +449,7 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
   // 0º: catálogo do Mercado Livre
   if (cat) {
     for (const k of Object.keys(cat.campos) as Array<keyof Campos>) {
-      if (k === "ean" && !cat.exato) continue;
+      if (k === "ean") continue; // EAN do catálogo do ML erra muito: só vale se outra fonte confirmar (abaixo)
       const v = cat.campos[k];
       poe(k, typeof v === "number" ? Math.round(v * 100) / 100 : String(v), "catálogo Mercado Livre", !cat.exato);
     }
@@ -447,6 +472,14 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
       poe(k, campos[k] as string | number, host(p.u), !exato);
     }
   }
+  // EAN do catálogo só vale se aparece em ficha técnica/página lida
+  const eanCat = cat?.campos.ean;
+  let eanNaoConf: string | undefined;
+  if (eanCat) {
+    const fonte = lidas.find((p) => p.texto.replace(/\D/g, " ").includes(eanCat) || p.texto.includes(eanCat));
+    if (fonte && !("EAN" in achou)) poe("ean", eanCat, `catálogo Mercado Livre + ${host(fonte.u)}`, false);
+    else if (!("EAN" in achou)) eanNaoConf = eanCat;
+  }
   const todos = [...(Object.values(ROTULO) as string[])];
   const nao_achei = todos.filter((r) => !(r in achou));
   const diag = Object.keys(achou).length
@@ -457,6 +490,7 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
     achou,
     nao_achei,
     paginas_lidas: lidas.length,
-    ...(lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
+    ...(eanNaoConf ? { ean_catalogo_nao_confirmado: eanNaoConf, aviso: "EAN do catálogo do Mercado Livre NÃO está confirmado em outra fonte (o catálogo traz EAN errado com frequência): não use sem confirmar." } : {}),
+    ...(!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
   };
 }

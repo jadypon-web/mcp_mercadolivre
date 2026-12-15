@@ -70734,7 +70734,29 @@ function linksBing(html) {
 function semAcento(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
+async function tavily(q2, notas) {
+  const key = (process.env.TAVILY_API_KEY ?? "").trim();
+  if (!key || key.startsWith("${")) return [];
+  try {
+    const res = await fetch("https://api.tavily.com/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+      body: JSON.stringify({ query: q2, search_depth: "basic", max_results: 8, include_answer: false, country: "brazil" })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      notas.push(`tavily: HTTP ${res.status}`);
+      return [];
+    }
+    return (data.results ?? []).filter((r2) => r2.url).map((r2) => ({ url: r2.url, titulo: r2.title ?? "" }));
+  } catch (e3) {
+    notas.push(`tavily: ${e3.message}`);
+    return [];
+  }
+}
 async function links(q2, notas) {
+  const t5 = await tavily(q2, notas);
+  if (t5.length) return t5;
   const qq = semAcento(q2);
   try {
     const html = await buscar("https://html.duckduckgo.com/html/", {
@@ -70769,6 +70791,7 @@ function numero(s2) {
 }
 function eanValido(c2) {
   if (!/^\d{8}$|^\d{12,14}$/.test(c2)) return false;
+  if (c2.length === 12 && /^(789|790)/.test(c2)) return false;
   const d2 = c2.split("").map(Number);
   const dv = d2.pop();
   let soma = 0;
@@ -70971,7 +70994,7 @@ async function pesquisarDadosProduto(produto, catalogo) {
   };
   if (cat) {
     for (const k2 of Object.keys(cat.campos)) {
-      if (k2 === "ean" && !cat.exato) continue;
+      if (k2 === "ean") continue;
       const v2 = cat.campos[k2];
       poe(k2, typeof v2 === "number" ? Math.round(v2 * 100) / 100 : String(v2), "cat\xE1logo Mercado Livre", !cat.exato);
     }
@@ -70992,6 +71015,13 @@ async function pesquisarDadosProduto(produto, catalogo) {
       poe(k2, campos[k2], host(p.u), !exato);
     }
   }
+  const eanCat = cat?.campos.ean;
+  let eanNaoConf;
+  if (eanCat) {
+    const fonte = lidas.find((p) => p.texto.replace(/\D/g, " ").includes(eanCat) || p.texto.includes(eanCat));
+    if (fonte && !("EAN" in achou)) poe("ean", eanCat, `cat\xE1logo Mercado Livre + ${host(fonte.u)}`, false);
+    else if (!("EAN" in achou)) eanNaoConf = eanCat;
+  }
   const todos = [...Object.values(ROTULO)];
   const nao_achei = todos.filter((r2) => !(r2 in achou));
   const diag = Object.keys(achou).length ? void 0 : lidas.map((p) => `${host(p.u)}${p.pdf ? " (pdf)" : ""} rel=${p.rel.toFixed(2)} ${Math.round(p.texto.length / 1e3)}kb`).slice(0, 8);
@@ -71000,7 +71030,8 @@ async function pesquisarDadosProduto(produto, catalogo) {
     achou,
     nao_achei,
     paginas_lidas: lidas.length,
-    ...lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {}
+    ...eanNaoConf ? { ean_catalogo_nao_confirmado: eanNaoConf, aviso: "EAN do cat\xE1logo do Mercado Livre N\xC3O est\xE1 confirmado em outra fonte (o cat\xE1logo traz EAN errado com frequ\xEAncia): n\xE3o use sem confirmar." } : {},
+    ...!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {}
   };
 }
 
@@ -71388,7 +71419,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 // src/index.ts
 var server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.10"
+  version: "2.0.11"
 });
 var safety = resolveSafety();
 enforceTokenPermissions();
