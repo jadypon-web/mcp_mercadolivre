@@ -26,6 +26,8 @@ export const fichaInput = {
   fornecedor: z.string().optional(),
   codigo_fornecedor: z.string().optional(),
   link_fornecedor: z.string().optional(),
+  categoria_ml: z.string().optional(),
+  anuncio_id: z.string().optional(),
   ncm: z.string().optional(),
   cest: z.string().optional(),
   fotos: z.array(z.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),

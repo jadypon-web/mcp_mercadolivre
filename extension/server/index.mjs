@@ -74100,7 +74100,8 @@ var ALL_TOOLS = [
   "script_upseller",
   "preparar_lote",
   "status_lote",
-  "script_fotos_ia"
+  "script_fotos_ia",
+  "publicar_lote"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -74699,9 +74700,9 @@ function scriptFotosIA(quero = 3) {
 for(let t=0;t<30&&!/fotos? para este an\xFAncio/.test(document.body.innerText);t++)await sleep(500);
 const n=()=>Number((document.body.innerText.match(/Voc\xEA tem (\\d+) fotos? para este an\xFAncio/)||[0,0])[1]);const antes=n();
 let g=[...document.querySelectorAll('button')].find(b=>/Gerar fotos/.test(b.innerText)&&b.offsetParent);
-if(!g){const sub=[...document.querySelectorAll('*')].filter(e=>e.childElementCount===0&&/fotos? para este an\xFAncio/.test(e.textContent||'')).pop();const head=sub&&(sub.closest('[class*=accordion-container__header]')||sub.closest('[class*=header-content]'));if(head){head.scrollIntoView({block:'center'});(head.closest('button')||head.querySelector('button')||head.parentElement.querySelector('button')||head).click();await sleep(1500);}g=[...document.querySelectorAll('button')].find(b=>/Gerar fotos/.test(b.innerText)&&b.offsetParent);}
+if(!g){const sub=[...document.querySelectorAll('*')].filter(e=>e.childElementCount===0&&/fotos? para este an\xFAncio/.test(e.textContent||'')).pop();const head=sub&&(sub.closest('[class*=accordion-container__header]')||sub.closest('[class*=header-content]'));if(head){head.scrollIntoView({block:'center'});await sleep(300);const rc=head.getBoundingClientRect();const o={bubbles:true,cancelable:true,view:window,clientX:rc.left+20,clientY:rc.top+10,pointerId:1,isPrimary:true};head.dispatchEvent(new PointerEvent('pointerdown',o));head.dispatchEvent(new MouseEvent('mousedown',o));head.dispatchEvent(new PointerEvent('pointerup',o));head.dispatchEvent(new MouseEvent('mouseup',o));head.dispatchEvent(new MouseEvent('click',o));for(let t=0;t<6&&!g;t++){await sleep(500);g=[...document.querySelectorAll('button')].find(b=>/Gerar fotos/.test(b.innerText)&&b.offsetParent);}}}
 let add=0;
-if(antes<QUERO&&g){g.click();for(let k=0;k<QUERO-antes;k++){let b=null;for(let t=0;t<14;t++){b=[...document.querySelectorAll('[role=dialog] button')].find(x=>x.innerText.trim()==='Adicionar'&&!x.disabled);if(b)break;await sleep(1000);}if(!b)break;b.click();add++;await sleep(2000);}
+if(antes<QUERO&&g){g.click();for(let k=0;k<QUERO-antes;k++){let b=null;for(let t=0;t<16;t++){const err=[...document.querySelectorAll('[role=dialog] button')].find(x=>/Tentar novamente|Gerar novamente/i.test(x.innerText));if(err){err.click();await sleep(1500);}b=[...document.querySelectorAll('[role=dialog] button')].find(x=>x.innerText.trim()==='Adicionar'&&!x.disabled);if(b)break;await sleep(1000);}if(!b)break;b.click();add++;await sleep(2000);}
 const d=document.querySelector('[role=dialog]');const c=d&&[...d.querySelectorAll('button')].find(b=>!b.innerText.trim());c&&c.click();await sleep(800);}
 let salvo='';if(add){const cf=[...document.querySelectorAll('button')].find(x=>x.innerText.trim()==='Confirmar'&&x.offsetParent&&!x.disabled);if(cf){cf.click();await sleep(3000);salvo=' | confirmado: '+((document.body.innerText.match(/Voc\xEA tem \\d+ fotos? para este an\xFAncio/)||['?'])[0]);}}
 'antes '+antes+' | IA adicionadas '+add+salvo+(antes+add<QUERO?' | FALTA: rode de novo este script (a IA ainda estava gerando)':' | confira a capa com get_item (pictures[0] = foto do fornecedor)')`;
@@ -74787,13 +74788,13 @@ async function salvarFotosFornecedor(urls, pasta, nome) {
       let res = null;
       for (let t5 = 0; t5 < 3 && !res; t5++) {
         try {
-          res = await fetch(url, { signal: AbortSignal.timeout(2e4) });
+          res = await fetch(url, { signal: AbortSignal.timeout(2e4), headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", Referer: new URL(url).origin + "/", Accept: "image/*" } });
         } catch {
           await new Promise((r2) => setTimeout(r2, 1500));
         }
       }
-      if (!res || !res.ok) {
-        problemas.push(`foto ${i2}: n\xE3o baixou`);
+      if (!res || !res.ok || !/^image\//.test(res.headers.get("content-type") ?? "image/")) {
+        problemas.push(`foto ${i2}: n\xE3o baixou (${res?.status ?? "sem resposta"})`);
         continue;
       }
       const ext = /png/i.test(res.headers.get("content-type") ?? "") ? ".png" : ".jpg";
@@ -74821,25 +74822,46 @@ function ampliar(arq) {
     const buf = fs5.readFileSync(arq);
     const png = buf[0] === 137;
     const img = png ? import_pngjs2.PNG.sync.read(buf) : import_jpeg_js2.default.decode(buf, { useTArray: true, maxMemoryUsageInMB: 512 });
-    const u2 = areaUtil(arq) ?? { w: img.width, h: img.height };
-    const k2 = Math.max(520 / Math.max(u2.w, u2.h, 1), 260 / Math.max(Math.min(u2.w, u2.h), 1));
-    if (k2 <= 1 || k2 > 3) return false;
-    const W2 = Math.ceil(img.width * k2), H2 = Math.ceil(img.height * k2);
+    const { width: sw, height: sh, data: src } = img;
+    let x0 = sw, x1 = -1, y0 = sh, y1 = -1;
+    for (let y2 = 0; y2 < sh; y2++) for (let x2 = 0; x2 < sw; x2++) {
+      const i2 = (y2 * sw + x2) * 4;
+      if ((src[i2 + 3] ?? 255) < 20 || src[i2] > 240 && src[i2 + 1] > 240 && src[i2 + 2] > 240) continue;
+      if (x2 < x0) x0 = x2;
+      if (x2 > x1) x1 = x2;
+      if (y2 < y0) y0 = y2;
+      if (y2 > y1) y1 = y2;
+    }
+    if (x1 < 0) return false;
+    const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.06);
+    x0 = Math.max(0, x0 - pad);
+    y0 = Math.max(0, y0 - pad);
+    x1 = Math.min(sw - 1, x1 + pad);
+    y1 = Math.min(sh - 1, y1 + pad);
+    const cw = x1 - x0 + 1, ch2 = y1 - y0 + 1;
+    const k2 = Math.min(6, 800 / Math.max(cw, ch2));
+    if (k2 <= 1 && cw === sw && ch2 === sh) return false;
+    const W2 = Math.max(1, Math.round(cw * Math.max(k2, 1))), H2 = Math.max(1, Math.round(ch2 * Math.max(k2, 1)));
+    const kk = W2 / cw;
     const out = Buffer.alloc(W2 * H2 * 4, 255);
-    const src = img.data, sw = img.width, sh = img.height;
     for (let y2 = 0; y2 < H2; y2++) {
-      const fy = Math.min(sh - 1, (y2 + 0.5) / k2 - 0.5), y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(sh - 1, y0 + 1), dy = Math.max(0, fy - y0);
+      const fy = Math.min(ch2 - 1, Math.max(0, (y2 + 0.5) / kk - 0.5)), ya2 = Math.floor(fy), yb = Math.min(ch2 - 1, ya2 + 1), dy = fy - ya2;
       for (let x2 = 0; x2 < W2; x2++) {
-        const fx = Math.min(sw - 1, (x2 + 0.5) / k2 - 0.5), x0 = Math.max(0, Math.floor(fx)), x1 = Math.min(sw - 1, x0 + 1), dx = Math.max(0, fx - x0);
+        const fx = Math.min(cw - 1, Math.max(0, (x2 + 0.5) / kk - 0.5)), xa2 = Math.floor(fx), xb = Math.min(cw - 1, xa2 + 1), dx = fx - xa2;
         const o2 = (y2 * W2 + x2) * 4;
-        for (let c2 = 0; c2 < 3; c2++) {
-          const a2 = src[(y0 * sw + x0) * 4 + c2], b2 = src[(y0 * sw + x1) * 4 + c2], cc = src[(y1 * sw + x0) * 4 + c2], d2 = src[(y1 * sw + x1) * 4 + c2];
-          out[o2 + c2] = Math.round(a2 * (1 - dx) * (1 - dy) + b2 * dx * (1 - dy) + cc * (1 - dx) * dy + d2 * dx * dy);
-        }
+        const at2 = (xx, yy, c2) => {
+          const i2 = ((y0 + yy) * sw + (x0 + xx)) * 4;
+          return (src[i2 + 3] ?? 255) < 20 ? 255 : src[i2 + c2];
+        };
+        for (let c2 = 0; c2 < 3; c2++)
+          out[o2 + c2] = Math.round(at2(xa2, ya2, c2) * (1 - dx) * (1 - dy) + at2(xb, ya2, c2) * dx * (1 - dy) + at2(xa2, yb, c2) * (1 - dx) * dy + at2(xb, yb, c2) * dx * dy);
         out[o2 + 3] = 255;
       }
     }
-    const novo = import_jpeg_js2.default.encode({ data: out, width: W2, height: H2 }, 92).data;
+    const L2 = Math.max(W2, H2), q2 = Buffer.alloc(L2 * L2 * 4, 255);
+    const ox = Math.floor((L2 - W2) / 2), oy = Math.floor((L2 - H2) / 2);
+    for (let y2 = 0; y2 < H2; y2++) out.copy(q2, ((y2 + oy) * L2 + ox) * 4, y2 * W2 * 4, (y2 + 1) * W2 * 4);
+    const novo = import_jpeg_js2.default.encode({ data: q2, width: L2, height: L2 }, 92).data;
     fs5.writeFileSync(png ? arq.replace(/\.png$/i, ".jpg") : arq, novo);
     if (png) fs5.unlinkSync(arq);
     return true;
@@ -75579,6 +75601,8 @@ var fichaInput = {
   fornecedor: external_exports.string().optional(),
   codigo_fornecedor: external_exports.string().optional(),
   link_fornecedor: external_exports.string().optional(),
+  categoria_ml: external_exports.string().optional(),
+  anuncio_id: external_exports.string().optional(),
   ncm: external_exports.string().optional(),
   cest: external_exports.string().optional(),
   fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
@@ -76264,7 +76288,7 @@ async function umProduto(p, pasta) {
   }
   if (forn === "eletroleste" && p.referencia) {
     const url = `https://www.eletroleste.com.br/images/produtos/${encodeURIComponent(p.referencia.trim())}_3.jpg`;
-    const s2 = await salvarFotosFornecedor([url], pasta, base).catch(() => null);
+    const s2 = await salvarFotosFornecedor([url, ...p.fotos_url ?? []], pasta, base).catch(() => null);
     if (s2?.salvas.length) fotos.push(...s2.salvas);
     else faltas.push("foto da Eletroleste: " + (s2?.problemas?.join("; ") ?? "n\xE3o baixou") + " (use o Buscador com codigo)");
   }
@@ -76287,12 +76311,12 @@ async function umProduto(p, pasta) {
     const conhecidos = {};
     if (ean) conhecidos.ean = { valor: ean, fonte: eanFonte ?? "fornecedor", exato: true };
     if (especificacoes?.["Cor"]) conhecidos.cor = { valor: especificacoes["Cor"], fonte: "fornecedor", exato: true };
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 15e4, conhecidos, false);
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 2, 12e4, conhecidos, false);
   } catch (e3) {
     faltas.push("Gemini: " + e3.message.slice(0, 80));
   }
   const ach = pesq?.achou ?? {};
-  const num = (k2) => ach[k2] ? Math.ceil(Number(ach[k2].valor)) : void 0;
+  const num = (k2) => ach[k2] ? Math.ceil(Number(ach[k2].valor) * (ach[k2].parecido ? 1.1 : 1)) : void 0;
   if (!ean && ach["EAN"]) {
     ean = String(ach["EAN"].valor);
     eanFonte = ach["EAN"].site;
@@ -76338,6 +76362,7 @@ async function umProduto(p, pasta) {
     fornecedor: forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : void 0,
     codigo_fornecedor: p.referencia,
     link_fornecedor: link,
+    categoria_ml: categoria?.category_id,
     ncm: ach["NCM"] ? String(ach["NCM"].valor) : void 0,
     cest: ach["CEST"] ? String(ach["CEST"].valor) : void 0,
     fotos: fotos.length ? fotos : void 0,
@@ -76366,33 +76391,120 @@ async function umProduto(p, pasta) {
     nome_arquivo: base,
     codigo_eletroleste: forn === "eletroleste" ? p.referencia : void 0,
     link_fornecedor: link,
+    categoria_ml: categoria?.category_id,
     estimados: f2.estimados,
     FALTA: faltas.length ? faltas : void 0
   };
 }
 var lotes = /* @__PURE__ */ new Map();
-var PROXIMO = "Para cada SKU: FALTA vazio = seguir; sen\xE3o complete com perguntar_gemini (texto livre, s\xF3 o que falta) e salvar_ficha_produto. Fotos (trabalho do Claude, sem Gemini): salvar_foto_produto de 5 em 5 ao mesmo tempo com nome_arquivo da linha (Eletroleste: codigo); olhe a imagem e descarte as erradas. UpSeller: script_upseller de 3 em 3. ML: preparar_anuncio e create_item (price = preco.preco). FALTA_FOTO: script_fotos_ia no editor (IA do ML completa a partir da foto do fornecedor) e depois confira a capa com get_item (pictures[0] tem que ser a do fornecedor; se n\xE3o, update_item com pictures na ordem certa).";
+var PROXIMO = "Pr\xF3ximo: 1) FALTA de dado: perguntar_gemini (texto livre, s\xF3 o que falta) + salvar_ficha_produto. 2) Fotos: todas as do fornecedor j\xE1 est\xE3o na ficha; N\xC3O busque na internet (s\xF3 se fotos_fornecedor = 0: salvar_foto_produto). 3) UpSeller: script_upseller de 3 em 3. 4) publicar_lote com os SKUs (preenche caracter\xEDsticas e publica). 5) FALTA_FOTO: script_fotos_ia no editor de cada um, no fim.";
+var entregues = /* @__PURE__ */ new Map();
 async function esperar(id, ms2) {
   const fim = Date.now() + ms2;
   while (Date.now() < fim && !lotes.get(id)?.pronto) await new Promise((r2) => setTimeout(r2, 1e3));
   const l2 = lotes.get(id);
   if (!l2) throw new Error("Lote n\xE3o encontrado (o Claude foi reiniciado?). As fichas prontas est\xE3o em salvar_ficha_produto.");
-  return l2.pronto ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l2.inicio) / 6e3) / 10, produtos: l2.linhas, proximo: PROXIMO } : { lote: id, pronto: false, prontos: `${l2.linhas.filter(Boolean).length}/${l2.total}`, faca: `chame status_lote("${id}") (espera at\xE9 100 s). Enquanto isso, j\xE1 pode fazer UpSeller/fotos dos que est\xE3o prontos.`, produtos_prontos: l2.linhas.filter(Boolean) };
+  const ja2 = entregues.get(id) ?? /* @__PURE__ */ new Set();
+  entregues.set(id, ja2);
+  const novos = l2.linhas.map((x2, i2) => [x2, i2]).filter(([x2, i2]) => x2 && !ja2.has(i2));
+  novos.forEach(([, i2]) => ja2.add(i2));
+  const prontos = l2.linhas.filter(Boolean).length;
+  return l2.pronto ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l2.inicio) / 6e3) / 10, novos: novos.map(([x2]) => x2), proximo: l2.proximo ?? PROXIMO } : { lote: id, pronto: false, prontos: `${prontos}/${l2.total}`, faca: `chame status_lote("${id}") de novo; j\xE1 pode cuidar dos prontos`, novos: novos.map(([x2]) => x2) };
 }
-async function prepararLote(itens, pasta) {
-  ultimoSku = 0;
+function iniciarJob(itens, n2, fn2, proximo) {
   const id = "L" + Date.now().toString(36);
-  const estado = { total: itens.length, linhas: new Array(itens.length), pronto: false, inicio: Date.now() };
+  const estado = { total: itens.length, linhas: new Array(itens.length), pronto: false, inicio: Date.now(), proximo };
   lotes.set(id, estado);
-  void emParalelo(itens, 4, async (p, i2) => {
-    estado.linhas[i2] = await umProduto(p, pasta).catch((e3) => ({ nome: p.nome, FALTA: ["erro: " + e3.message.slice(0, 120)] }));
+  void emParalelo(itens, n2, async (x2, i2) => {
+    estado.linhas[i2] = await fn2(x2);
   }).finally(() => {
     estado.pronto = true;
   });
   return esperar(id, 1e5);
 }
+async function prepararLote(itens, pasta) {
+  ultimoSku = 0;
+  return iniciarJob(itens, 8, (p) => umProduto(p, pasta).catch((e3) => ({ nome: p.nome, FALTA: ["erro: " + e3.message.slice(0, 120)] })), PROXIMO);
+}
 function statusLote(id) {
   return esperar(id, 1e5);
+}
+
+// src/handlers.ts
+var HANDLERS = /* @__PURE__ */ new Map();
+async function chamarFerramenta(nome, args) {
+  const h2 = HANDLERS.get(nome);
+  if (!h2) throw new Error(`ferramenta ${nome} indispon\xEDvel`);
+  const r2 = await h2.handler(h2.schema.parse(args));
+  const txt = r2?.content?.find((c2) => c2.type === "text")?.text ?? "";
+  if (r2?.isError) throw new Error(txt.slice(0, 600));
+  try {
+    return JSON.parse(txt);
+  } catch {
+    return txt;
+  }
+}
+
+// src/publicar.ts
+async function preencher(sku, f2, vazias) {
+  const dados2 = {
+    titulo: f2.titulo,
+    marca: f2.marca,
+    modelo: f2.modelo,
+    gtin: f2.gtin,
+    descricao: String(f2.descricao ?? "").slice(0, 900),
+    caracteristicas: f2.caracteristicas,
+    peso_g: f2.peso_g,
+    embalagem_cm: [f2.comprimento_cm, f2.largura_cm, f2.altura_cm]
+  };
+  const pergunta = `Produto (Brasil): ${f2.titulo} \u2014 marca ${f2.marca ?? "?"}${f2.modelo ? `, modelo ${f2.modelo}` : ""}${f2.gtin ? `, EAN ${f2.gtin}` : ""}.
+Dados que j\xE1 tenho: ${JSON.stringify(dados2)}
+Pesquise o modelo exato e d\xEA o valor de CADA caracter\xEDstica abaixo para o an\xFAncio do Mercado Livre. Nas listas fechadas use exatamente um dos valores listados. N\xFAmeros com unidade (ex.: 25 cm). Se o modelo exato n\xE3o publicar uma medida, use a de produto muito parecido e arredonde um pouco para cima. S\xF3 responda -1 quando a caracter\xEDstica realmente n\xE3o se aplica a este produto.
+` + vazias.join("\n") + "\nResponda em lista: ID: valor.";
+  const r2 = await perguntarGemini(pergunta);
+  const j2 = await formatarJson(r2.resposta, 'Responda S\xD3 JSON: {"ID":"valor"} usando os IDs (em mai\xFAsculas) e os valores da lista.');
+  const m2 = j2.match(/\{[\s\S]*\}/);
+  const obj = m2 ? JSON.parse(m2[0]) : {};
+  const ids = new Set(vazias.map((v2) => v2.split(" ")[0]));
+  return Object.entries(obj).filter(([id, v2]) => ids.has(id) && v2 !== null && String(v2).trim() !== "").map(([id, v2]) => String(v2).trim() === "-1" ? { id, value_id: "-1" } : { id, value_name: String(v2).trim() });
+}
+async function publicarUm(sku, estoque) {
+  const f2 = loadFicha(sku);
+  if (!f2) return { sku, erro: "sem ficha" };
+  if (f2.anuncio_id) return { sku, id: f2.anuncio_id, ok: "j\xE1 estava publicado" };
+  const prep = await chamarFerramenta("preparar_anuncio", { ficha: sku, ...f2.categoria_ml ? { category_id: f2.categoria_ml } : {} });
+  const category_id = String(prep.categoria ?? "").split(" ")[0];
+  const vazias = prep.vazias ?? [];
+  const attributes = vazias.length ? await preencher(sku, f2, vazias).catch(() => []) : [];
+  const preco = prep.preco ?? {};
+  const wholesale = (preco.atacado ?? []).map((a2) => ({ min_quantity: a2.min_quantity, discount_percent: a2.discount_percent }));
+  const args = { ficha: sku, category_id, price: preco.preco, available_quantity: estoque, ...wholesale.length ? { wholesale } : {}, attributes };
+  let r2;
+  try {
+    r2 = await chamarFerramenta("create_item", args);
+  } catch (e3) {
+    return { sku, erro: e3.message.slice(0, 300), categoria: prep.categoria };
+  }
+  saveFicha({ sku, anuncio_id: r2.id });
+  return {
+    sku,
+    id: r2.id,
+    link: r2.link,
+    preco: preco.preco,
+    voce_recebe: preco.voce_recebe,
+    lucro: preco.lucro,
+    fotos: r2.fotos,
+    ...r2.FALTA_FOTO ? { FALTA_FOTO: true } : {},
+    ...r2.fotos_pequenas_tiradas ? { fotos_tiradas: r2.fotos_pequenas_tiradas } : {}
+  };
+}
+function publicarLote(skus, estoque) {
+  return iniciarJob(
+    [...new Set(skus)],
+    3,
+    (sku) => publicarUm(sku, estoque).catch((e3) => ({ sku, erro: e3.message.slice(0, 300) })),
+    "An\xFAncios com erro: corrija (caracter\xEDsticas pedidas no erro) e chame create_item s\xF3 para eles. FALTA_FOTO: no fim, numa aba, editor de cada an\xFAncio (https://www.mercadolivre.com.br/anuncios/<ID>/modificar) + script_fotos_ia; depois revis\xE3o."
+  );
 }
 
 // src/candidatos.ts
@@ -76544,19 +76656,21 @@ async function avaliarProdutos(get, userId2, produtos) {
 var SKILLS = {
   "anunciar-mercado-livre": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Anunciar no Mercado Livre (JadyponHidro)\n\nPelas ferramentas do servidor Mercado Livre (API). Chrome s\xF3 na confer\xEAncia final. Produto passado = publicar direto, sem pr\xE9via e sem "posso publicar?". Portugu\xEAs simples.\n\n## Antes\n- Precisa do SKU do UpSeller. Khalil mandou s\xF3 o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.\n- N\xE3o anunciar: marca Tigre, caixas d\'\xE1gua, tanques, itens muito grandes. Nunca ligar ao cat\xE1logo.\n- An\xFAncio J\xC1 EXISTENTE: autoriza\xE7\xE3o antes de mudar pre\xE7o, t\xEDtulo ou dados (completar o vazio pode direto).\n\n## Passo a passo (poucas chamadas)\n1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padr\xE3o: R$ 5 abaixo de R$ 60, 10% do pre\xE7o acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d\'\xE1gua/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).\n   - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.\n   - T\xEDtulo com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.\n   - `fotos` "NENHUMA" ou menos de 3: rode o Buscador de Fotos (`salvar_foto_produto` com `urls_imagem` = fotos do fornecedor e `paginas_fotos` = `fotos_paginas` da pesquisa), descarte repetidas e siga; ainda menos de 3 depois de publicar: "Gerar fotos com IA" no editor do an\xFAncio.\n2. Preencha TODAS as `vazias`, nenhuma em branco:\n   - O que a ficha/descri\xE7\xE3o j\xE1 diz e o que \xE9 \xF3bvio do produto: direto.\n   - `sugestoes_ml` que estiverem certas: use.\n   - O resto: **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n   - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. N\xFAmero com unidade ("30 cm"). `value_id: "-1"` s\xF3 quando a caracter\xEDstica n\xE3o existe no produto.\n3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = s\xF3 as que voc\xEA preencheu no passo 2. A ficha j\xE1 p\xF5e t\xEDtulo, descri\xE7\xE3o, EAN, marca, modelo, embalagem, SKU, fotos, garantia de f\xE1brica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.\n   - Kit/caixa fechada: t\xEDtulo come\xE7a pela quantidade total ("Kit 10 Joelhos\u2026", "1500 Pregos\u2026"); custo da ficha j\xE1 \xE9 do kit.\n   - Galvanizados: "[Pe\xE7a] [\xC2ngulo/Tipo] Galvanizado [Medida] Rosca BSP [F\xEAmea/Macho] - Segurimax", marca Segurimax.\n   - Varia\xE7\xF5es (v\xE1rias medidas): um an\xFAncio s\xF3, `variations` com estoque de cada uma.\n4. **Confer\xEAncia (obrigat\xF3ria, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Voc\xEA recebe" do an\xFAncio e `find` para "exclama\xE7\xE3o/alerta vermelho no pre\xE7o de atacado ou no an\xFAncio".\n   - "Voc\xEA recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50 (ou `frete_fonte` pedindo para conferir): custo de envio real = pre\xE7o \u2212 `tarifa_total` \u2212 "Voc\xEA recebe" da tela. Chame `calcular_preco` com `ficha`, `category_id`, o lucro pedido e `frete_vendedor` = esse valor; se o pre\xE7o mudar, `update_item` com o novo pre\xE7o e o `wholesale` novo, e confira a tela de novo.\n   - Exclama\xE7\xE3o vermelha no atacado com pre\xE7o sugerido pelo ML: coloque o pre\xE7o sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugest\xE3o: tire a faixa.\n   - S\xF3 se alguma caracter\xEDstica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, bot\xE3o "Sugerir caracter\xEDsticas" da se\xE7\xE3o vazia e "Confirmar".\n   - Feche a aba.\n\n## Resposta final (curta)\nAlerta vermelho primeiro (onde, motivo, o que fez). Depois: link, pre\xE7o, "Voc\xEA recebe", lucro, atacado, o que veio de estimativa/produto parecido. N\xE3o repita o an\xFAncio no chat.\n\nConta desconectada: `connect_account` (p\xE1gina local; nunca pe\xE7a App ID ou senha no chat).',
   "cadastrar-produto-upseller-formulario": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Cadastrar produto no UpSeller (formul\xE1rio no Chrome)\n\nSem planilha, sem perguntar. Recebe nome do produto (e c\xF3digo ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). V\xE1rios produtos: um por vez, na mesma aba. Nenhum campo em branco.\n\n## 1. Dados (pesquise o MODELO EXATO)\n- **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o c\xF3digo e leia s\xF3 o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf(\'C\xF3d.: \'+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil j\xE1 mandou nome, custo e Emb., nem abra. Dois pre\xE7os (vermelho = promo\xE7\xE3o, azul = normal): SEMPRE o azul, o maior.\n- **Embalagem m\xEDnima:** "Emb." PC0025 = pacote com 25. S\xF3 vende fechado: custo = unit\xE1rio \xD7 quantidade, t\xEDtulo "Kit 25 \u2026", peso e medidas do kit, descri\xE7\xE3o com "Conte\xFAdo da embalagem: 25 unidades".\n- **Palavras do t\xEDtulo:** UMA `search_products` para ver as palavras que os an\xFAncios repetem no t\xEDtulo.\n- **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n- **EAN: OBRIGAT\xD3RIO** e real, da mesma marca e modelo (sem ele o ML recusa). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + c\xF3digo. Nunca de produto parecido, nunca inventado. N\xE3o achou: rode de novo a ordem de fontes com outros termos e o cat\xE1logo do ML (`search_catalog`) at\xE9 achar; nunca salve sem EAN e nunca entregue com EAN faltando.\n- **T\xEDtulo de venda** at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: "Torques Armador 12 Corta Dobra Arma\xE7\xE3o De Ferro Vergalh\xE3o". O ML puxa este t\xEDtulo.\n- **Descri\xE7\xE3o** at\xE9 1000 caracteres, texto puro: "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; ESPECIFICA\xC7\xD5ES T\xC9CNICAS em "Campo: valor". S\xF3 dados confirmados, sem prometer norma/certifica\xE7\xE3o.\n- **Peso e medidas:** do produto EMBALADO, gramas e cm, sempre arredondados para cima. Acqualimp: planilha Acqualimp, aba "Tabela de Pesos e Medidas".\n- **NCM/CEST:** NCM na ficha do fornecedor ("Class. Fiscal") ou pesquisa; CEST pelo NCM, sem pontos.\n- **SKU:** s\xF3 n\xFAmeros e que n\xE3o exista no UpSeller (pode ser o c\xF3digo Eletroleste se num\xE9rico). UpSeller acusou duplicado: some 1 e tente de novo.\n\n## 2. Ficha e formul\xE1rio (nesta ordem)\n1. `salvar_ficha_produto` com todos os dados (lista na se\xE7\xE3o 3) ANTES do formul\xE1rio.\n2. `script_upseller` com `sku` e `categoria` (a mais pr\xF3xima das existentes: \xC1gua Fria, Ferramentas, Utilidades, Prego\u2026) e `link_fornecedor`.\n3. Aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` e `javascript_tool` UMA vez com o script devolvido. Ele preenche tudo (inclusive c\xF3digo de barras, categoria, NCM e CEST) e clica em Salvar. Leia s\xF3 a linha de resultado: "SALVO com sucesso" = pronto; "SKU duplicado" = SKU + 1, salve a ficha de novo e rode outra vez; "PROBLEMAS" = corrija o dado e rode de novo. Sem print, sem ler a p\xE1gina. Feche a aba.\n\n## 3. Dados da ficha (obrigat\xF3rio, \xE9 o que o UpSeller e o an\xFAncio do ML puxam)\n`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do an\xFAncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Di\xE2metro, Voltagem\u2026) e `estimados` (campos que vieram de estimativa ou produto parecido).\n\n## Resposta final (curta)\nSKU, t\xEDtulo, EAN com a fonte, custo, peso/medidas, NCM/CEST, fotos achadas e o que veio de estimativa ou produto parecido.',
-  "fluxo-produto-novo-ml": '# Produto novo: fornecedor \u2192 dados \u2192 fotos \u2192 UpSeller \u2192 Mercado Livre\n\n## Regras que valem acima de tudo (sem exce\xE7\xE3o)\n\n1. **O pedido j\xE1 \xE9 a autoriza\xE7\xE3o.** N\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo j\xE1 est\xE1 liberado.\n2. **Nunca desista e nunca escreva "n\xE3o achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. N\xE3o existe limite de tentativas: o Gemini \xE9 pago e ilimitado.\n3. **Ordem fixa de fontes** (passe para a pr\xF3xima s\xF3 quando a anterior n\xE3o trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 `pesquisar_dados_produto` de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML (`search_catalog`).\n4. **Produto parecido** vale s\xF3 para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**\n5. **EAN em conflito:** cat\xE1logo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.\n6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado n\xE3o trava o lote: siga e volte nele no fim com outras fontes.\n7. **Economia de token:** nada de print ou p\xE1gina inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.\n8. **Entrega:** s\xF3 no final, depois de revisar um por um. Uma tabela: SKU | t\xEDtulo | link | pre\xE7o | Voc\xEA recebe | fotos | ok.\n\n## Caminho r\xE1pido (lote de 1 a 20): use sempre\n1. `preparar_lote` com TODOS os produtos numa chamada s\xF3. Casa Mimosa: `referencia`. Eletroleste: `referencia` = c\xF3digo, `custo` = pre\xE7o azul (o maior) e `quantidade_kit` = Emb. (leia v\xE1rios de uma vez no site com UM `javascript_tool`). Ele faz dentro do plugin: dados e fotos oficiais do fornecedor, Gemini com Google, categoria, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas, SKU, ficha e pre\xE7o. Volta uma linha por produto.\n2. Linhas com `FALTA`: `perguntar_gemini` em texto livre (todos os campos que faltam do produto numa pergunta, com o site de cada dado) e `salvar_ficha_produto`. Revise r\xE1pido os t\xEDtulos da tabela.\n3. Fotos (trabalho do Claude; o Gemini n\xE3o mexe em foto): a ficha j\xE1 vem com a foto do fornecedor. `salvar_foto_produto` (r\xE1pido, sem Gemini) de 5 produtos ao mesmo tempo, com `nome_arquivo` da linha (Eletroleste: `codigo`); olhe a imagem e descarte as erradas; o que faltar para 3, IA de fotos do ML no passo 5. Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.\n4. UpSeller: uma aba na lista de produtos do UpSeller; `script_upseller` com 3 SKUs \u2192 `javascript_tool` (cadastra e salva os 3); repita de 3 em 3 (o Chrome corta script com mais de ~45 s).\n5. ML: `preparar_anuncio` \u2192 `create_item`. Painel s\xF3 se `frete_fonte` n\xE3o for "API do ML". `FALTA_FOTO`: no fim, numa aba s\xF3: editor do an\xFAncio \u2192 `script_fotos_ia` com `javascript_tool` \u2192 Confirmar \u2192 `get_item`: se `pictures[0]` n\xE3o for a foto do fornecedor, `update_item` com `pictures` na ordem certa.\n6. Revis\xE3o um por um e a tabela final.\n\n## Passo a passo por produto\n\n### 1. Fornecedor (d\xE1 a FOTO BASE: a 1\xAA foto do an\xFAncio vem de onde o produto foi achado)\n- **Casa Mimosa:** `dados_fornecedor` com a refer\xEAncia exata + `pasta` (+ `nome_arquivo`). Traz EAN, custo (j\xE1 o maior pre\xE7o), especifica\xE7\xF5es e link, e j\xE1 salva as fotos oficiais na pasta. Elas s\xE3o a base.\n- **Eletroleste:** custo no site (logado no Chrome) lendo s\xF3 o item com `javascript_tool`; dois pre\xE7os = o azul, o maior. "Emb." PC0025 = kit de 25 (custo \xD7 25, t\xEDtulo "Kit 25 \u2026"). A foto base vem pelo Buscador com `codigo` = c\xF3digo Eletroleste.\n\n### 2. Dados\n- `pesquisar_dados_produto` com nome exato + marca + c\xF3digo do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.\n- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca pe\xE7a "s\xF3 JSON": a\xED o Gemini n\xE3o pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita at\xE9 completar.\n- T\xEDtulo de venda at\xE9 60 caracteres no padr\xE3o ML com as palavras que o cliente busca (kit: come\xE7a pela quantidade total). Descri\xE7\xE3o em texto puro, sem promessas de norma.\n\n### 3. Fotos (m\xEDnimo 3 diferentes; 1\xAA = foto base do fornecedor)\n- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).\n- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Dispon\xEDvel no Google Play"), desenho t\xE9cnico, ambiente, pessoa, outro modelo.\n- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.\n- Menos de 3: chame de novo com outro termo/p\xE1gina. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).\n\n### 4. UpSeller (uma chamada de JavaScript)\n- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU s\xF3 n\xFAmeros e in\xE9dito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.\n- `script_upseller` (sku, categoria do UpSeller: \xC1gua Fria, Ferramentas, Utilidades\u2026) \u2192 aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` \u2192 `javascript_tool` UMA vez com o script \u2192 leia s\xF3 a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a p\xE1gina, sem clicar campo por campo.\n\n### 5. Mercado Livre\n- `preparar_anuncio` (ficha = SKU) \u2192 preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) \u2192 `create_item` uma vez (ficha, pre\xE7o, estoque 25 para produto novo, atacado).\n- Confer\xEAncia no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Voc\xEA recebe" bate com o c\xE1lculo; exclama\xE7\xE3o vermelha no atacado = coloque o pre\xE7o sugerido pelo ML.\n- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` \u2192 se\xE7\xE3o Fotos \u2192 "Gerar fotos" \u2192 "Adicionar" nas que mostram o produto certo at\xE9 ter 3 ou mais \u2192 a IA p\xF5e a foto dela como capa: arraste a foto base (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 "Confirmar". Caracter\xEDstica vazia: "Sugerir caracter\xEDsticas".\n\n### 6. Revis\xE3o final (obrigat\xF3ria)\nPara cada an\xFAncio: t\xEDtulo, EAN, todas as caracter\xEDsticas, descri\xE7\xE3o, 3+ fotos sem repeti\xE7\xE3o e principal primeiro, pre\xE7o e atacado sem alerta. Corrija o que achar e s\xF3 ent\xE3o entregue a tabela.\n\n## Escolher o lote (quando Khalil pede "20 produtos")\n- Voc\xEA escolhe. Linhas/marcas que ele ainda n\xE3o anuncia (j\xE1 tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d\'\xE1gua, tanques ou itens grandes.\n- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, c\xF3digo, pre\xE7o).\n- `calcular_preco` para o pre\xE7o de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele j\xE1 anuncia.\n\nAn\xFAncio J\xC1 publicado: n\xE3o mude pre\xE7o, t\xEDtulo ou dados sem "sim" do Khalil (completar campo vazio pode).'
+  "fluxo-produto-novo-ml": '# Produto novo: fornecedor \u2192 dados \u2192 fotos \u2192 UpSeller \u2192 Mercado Livre\n\n## Regras que valem acima de tudo (sem exce\xE7\xE3o)\n\n1. **O pedido j\xE1 \xE9 a autoriza\xE7\xE3o.** N\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo j\xE1 est\xE1 liberado.\n2. **Nunca desista e nunca escreva "n\xE3o achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. N\xE3o existe limite de tentativas: o Gemini \xE9 pago e ilimitado.\n3. **Ordem fixa de fontes** (passe para a pr\xF3xima s\xF3 quando a anterior n\xE3o trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 `pesquisar_dados_produto` de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML (`search_catalog`).\n4. **Produto parecido** vale s\xF3 para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**\n5. **EAN em conflito:** cat\xE1logo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.\n6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado n\xE3o trava o lote: siga e volte nele no fim com outras fontes.\n7. **Economia de token:** nada de print ou p\xE1gina inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.\n8. **Entrega:** s\xF3 no final, depois de revisar um por um. Uma tabela: SKU | t\xEDtulo | link | pre\xE7o | Voc\xEA recebe | fotos | ok.\n\n## Caminho r\xE1pido (lote de 1 a 20, meta 15-20 min): use sempre\n1. Escolha voc\xEA os produtos. Casa Mimosa: `dados_fornecedor` por termo (gr\xE1tis). Eletroleste: UM `javascript_tool` na busca do site logado l\xEA c\xF3digo, pre\xE7o azul (o maior) e Emb. de v\xE1rios itens.\n2. `preparar_lote` com todos numa chamada \u2192 `status_lote` at\xE9 pronto. Ele baixa TODAS as fotos do fornecedor (recorta a margem e amplia), e o Gemini pesquisa s\xF3 dados (EAN, NCM, CEST, peso, medidas, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas).\n3. `FALTA` de dado: `perguntar_gemini` em texto livre + `salvar_ficha_produto`. Medida estimada: produto parecido, um pouco para cima.\n4. Fotos: j\xE1 est\xE3o na ficha. N\xE3o busque na internet; s\xF3 se `fotos_fornecedor` = 0, `salvar_foto_produto`.\n5. UpSeller: `script_upseller` de 3 em 3 numa aba da lista de produtos do UpSeller.\n6. ML: `publicar_lote` com todos os SKUs \u2192 `status_lote` at\xE9 pronto.\n7. `FALTA_FOTO`: no fim, editor de cada an\xFAncio + `script_fotos_ia`.\n8. Tabela final.\n\n## Passo a passo por produto\n\n### 1. Fornecedor (d\xE1 a FOTO BASE: a 1\xAA foto do an\xFAncio vem de onde o produto foi achado)\n- **Casa Mimosa:** `dados_fornecedor` com a refer\xEAncia exata + `pasta` (+ `nome_arquivo`). Traz EAN, custo (j\xE1 o maior pre\xE7o), especifica\xE7\xF5es e link, e j\xE1 salva as fotos oficiais na pasta. Elas s\xE3o a base.\n- **Eletroleste:** custo no site (logado no Chrome) lendo s\xF3 o item com `javascript_tool`; dois pre\xE7os = o azul, o maior. "Emb." PC0025 = kit de 25 (custo \xD7 25, t\xEDtulo "Kit 25 \u2026"). A foto base vem pelo Buscador com `codigo` = c\xF3digo Eletroleste.\n\n### 2. Dados\n- `pesquisar_dados_produto` com nome exato + marca + c\xF3digo do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.\n- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca pe\xE7a "s\xF3 JSON": a\xED o Gemini n\xE3o pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita at\xE9 completar.\n- T\xEDtulo de venda at\xE9 60 caracteres no padr\xE3o ML com as palavras que o cliente busca (kit: come\xE7a pela quantidade total). Descri\xE7\xE3o em texto puro, sem promessas de norma.\n\n### 3. Fotos (m\xEDnimo 3 diferentes; 1\xAA = foto base do fornecedor)\n- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).\n- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Dispon\xEDvel no Google Play"), desenho t\xE9cnico, ambiente, pessoa, outro modelo.\n- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.\n- Menos de 3: chame de novo com outro termo/p\xE1gina. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).\n\n### 4. UpSeller (uma chamada de JavaScript)\n- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU s\xF3 n\xFAmeros e in\xE9dito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.\n- `script_upseller` (sku, categoria do UpSeller: \xC1gua Fria, Ferramentas, Utilidades\u2026) \u2192 aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` \u2192 `javascript_tool` UMA vez com o script \u2192 leia s\xF3 a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a p\xE1gina, sem clicar campo por campo.\n\n### 5. Mercado Livre\n- `preparar_anuncio` (ficha = SKU) \u2192 preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) \u2192 `create_item` uma vez (ficha, pre\xE7o, estoque 25 para produto novo, atacado).\n- Confer\xEAncia no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Voc\xEA recebe" bate com o c\xE1lculo; exclama\xE7\xE3o vermelha no atacado = coloque o pre\xE7o sugerido pelo ML.\n- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` \u2192 se\xE7\xE3o Fotos \u2192 "Gerar fotos" \u2192 "Adicionar" nas que mostram o produto certo at\xE9 ter 3 ou mais \u2192 a IA p\xF5e a foto dela como capa: arraste a foto base (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 "Confirmar". Caracter\xEDstica vazia: "Sugerir caracter\xEDsticas".\n\n### 6. Revis\xE3o final (obrigat\xF3ria)\nPara cada an\xFAncio: t\xEDtulo, EAN, todas as caracter\xEDsticas, descri\xE7\xE3o, 3+ fotos sem repeti\xE7\xE3o e principal primeiro, pre\xE7o e atacado sem alerta. Corrija o que achar e s\xF3 ent\xE3o entregue a tabela.\n\n## Escolher o lote (quando Khalil pede "20 produtos")\n- Voc\xEA escolhe. Linhas/marcas que ele ainda n\xE3o anuncia (j\xE1 tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d\'\xE1gua, tanques ou itens grandes.\n- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, c\xF3digo, pre\xE7o).\n- `calcular_preco` para o pre\xE7o de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele j\xE1 anuncia.\n\nAn\xFAncio J\xC1 publicado: n\xE3o mude pre\xE7o, t\xEDtulo ou dados sem "sim" do Khalil (completar campo vazio pode).'
 };
 
 // src/instrucoes.ts
 var INSTRUCOES = `JadyponHidro (Khalil). Produto novo / lote de an\xFAncios = trabalho AUTORIZADO do in\xEDcio ao fim: n\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento, n\xE3o diga "n\xE3o achei". S\xF3 responda no final, com o trabalho pronto e revisado. Portugu\xEAs simples.
 
-Produto novo ou lote (1 a 20) = este fluxo; texto completo: ler_skill("fluxo-produto-novo-ml") s\xF3 se precisar.
-1. preparar_lote com TODOS os produtos numa chamada (o Gemini pago faz s\xF3 DADOS: EAN, NCM, CEST, peso, medidas, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas) (Mimosa: refer\xEAncia; Eletroleste: c\xF3digo, custo = pre\xE7o azul/maior e Emb.). Ele faz no plugin, sem gastar seus tokens: dados e fotos oficiais do fornecedor, Gemini com Google (EAN, peso, medidas, NCM, CEST), categoria, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas, SKU novo, ficha e pre\xE7o. Devolve uma linha por produto.
-2. S\xF3 o que vier em FALTA: perguntar_gemini em TEXTO LIVRE com tudo que falta (nunca "s\xF3 JSON") e salvar_ficha_produto. Sem limite de tentativas. EAN e fotos nunca de produto parecido; EAN do cat\xE1logo do ML vale se for o MESMO produto (search_catalog). S\xF3 se nenhuma fonte tiver o EAN do modelo exato: o produto fica fora do lote e aparece no relat\xF3rio com o que foi tentado (nunca inventar EAN).
-3. FOTOS = trabalho do Claude (o Gemini N\xC3O mexe em foto). A ficha j\xE1 vem com a foto do fornecedor (Mimosa/Eletroleste) na pasta. Complete com salvar_foto_produto (r\xE1pido, sem Gemini) de 5 produtos AO MESMO TEMPO, com nome_arquivo da linha (Eletroleste: codigo). Olhe a imagem que volta e descarte repetida, outro modelo, logo/selo, desenho ou ambiente. M\xEDnimo 3 fotos, a do fornecedor em 1\xBA; o que faltar: IA de fotos do ML (passo 5).
-4. UPSELLER: uma aba no Chrome na lista de produtos do UpSeller; script_upseller com 3 SKUs por vez \u2192 javascript_tool (cadastra os 3 e salva). Sem print.
-5. ML: preparar_anuncio(ficha) \u2192 s\xF3 as vazias que faltarem \u2192 create_item (price = preco.preco, estoque 25, atacado). Painel do ML s\xF3 se frete_fonte n\xE3o for "API do ML" ou houver aviso. FALTA_FOTO: no fim do lote, numa aba s\xF3, editor de cada an\xFAncio + script_fotos_ia (javascript_tool) + Confirmar; depois get_item: se pictures[0] n\xE3o for a do fornecedor, update_item com pictures na ordem certa (sem print).
-6. Revise um por um e entregue UMA tabela: SKU, link, pre\xE7o, fotos, ok.
+Produto novo ou lote (1 a 20) = este fluxo (meta: 20 em 15-20 min). Texto completo: ler_skill("fluxo-produto-novo-ml") s\xF3 se precisar.
+1. ESCOLHA: voc\xEA escolhe. Casa Mimosa: dados_fornecedor por termo (gr\xE1tis). Eletroleste: UM javascript_tool na busca do site logado l\xEA de v\xE1rios itens: c\xF3digo, pre\xE7o azul (o maior) e Emb. Nada de Tigre, caixa d'\xE1gua, tanque.
+2. preparar_lote com TODOS numa chamada (Mimosa: referencia; Eletroleste: referencia = c\xF3digo, custo, quantidade_kit). Ele faz no plugin: TODAS as fotos do fornecedor (recortadas/ampliadas), Gemini s\xF3 para DADOS (EAN, NCM, CEST, peso, medidas, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas), categoria, SKU, ficha e pre\xE7o. Depois status_lote at\xE9 pronto (s\xF3 devolve o que \xE9 novo).
+3. FALTA de dado: perguntar_gemini em TEXTO LIVRE, uma pergunta por produto com tudo que falta, e salvar_ficha_produto. EAN s\xF3 do modelo exato (cat\xE1logo do ML com o MESMO produto vale). Sem EAN real em nenhuma fonte: fica fora e vai para o relat\xF3rio. Estimativa de medida/peso: produto parecido, um pouco para cima.
+4. FOTOS: as do fornecedor j\xE1 est\xE3o na ficha. N\xC3O busque na internet. S\xF3 se fotos_fornecedor = 0: salvar_foto_produto (sem Gemini) e olhe a imagem.
+5. UPSELLER: uma aba na lista de produtos do UpSeller; script_upseller de 3 em 3 \u2192 javascript_tool.
+6. ML: publicar_lote com todos os SKUs (preenche as caracter\xEDsticas que faltam, pre\xE7o, atacado, Flex; anota o an\xFAncio na ficha) \u2192 status_lote at\xE9 pronto. Erro: corrija s\xF3 aquele e use create_item.
+7. FALTA_FOTO: no fim, numa aba, editor de cada an\xFAncio (https://www.mercadolivre.com.br/anuncios/<ID>/modificar) + script_fotos_ia (abre Fotos, gera com a IA do ML, confirma). Sem print.
+8. Entregue UMA tabela: SKU, link, pre\xE7o, Voc\xEA recebe, fotos, ok/pendente (motivo).
 An\xFAncio J\xC1 publicado: n\xE3o altere pre\xE7o/t\xEDtulo/dados sem "sim" do Khalil. N\xE3o anunciar Tigre, caixas d'\xE1gua, tanques.`;
 
 // src/presets.ts
@@ -76593,7 +76707,7 @@ function listPresets() {
 
 // src/index.ts
 var server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.5.1" },
+  { name: "mcp-mercadolivre", version: "2.6.0" },
   { instructions: INSTRUCOES }
 );
 var safety = resolveSafety();
@@ -76615,6 +76729,7 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "script_upseller",
   "preparar_lote",
   "status_lote",
+  "publicar_lote",
   "script_fotos_ia",
   "salvar_ficha_produto",
   "manage_question_blacklist",
@@ -76627,6 +76742,7 @@ function shortDescription(name, d2) {
 }
 function registerTool(name, meta, handler) {
   if (!toolAllowed(name, safety)) return;
+  HANDLERS.set(name, { schema: external_exports.object(meta.inputSchema), handler });
   server.registerTool(
     name,
     { ...meta, description: shortDescription(name, meta.description) },
@@ -77350,6 +77466,12 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
         done: followUps
       };
       result.fotos = resolvedPictures.length;
+      if (input.ficha && itemId) {
+        try {
+          saveFicha({ sku: String(input.ficha), anuncio_id: String(itemId) });
+        } catch {
+        }
+      }
       if (fotosDescartadas.length) result.fotos_pequenas_tiradas = fotosDescartadas;
       if (resolvedPictures.length < 3)
         result.FALTA_FOTO = `S\xF3 ${resolvedPictures.length} foto(s). Agora: editor do an\xFAncio no Chrome (https://www.mercadolivre.com.br/anuncios/${itemId}/modificar) \u2192 Fotos \u2192 "Gerar fotos" (IA do ML) \u2192 Adicionar at\xE9 ter 3 ou mais; arraste a foto do produto (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 Confirmar.`;
@@ -78383,7 +78505,8 @@ registerTool(
           custo: external_exports.number().positive().optional().describe("Custo (obrigat\xF3rio para Eletroleste: pre\xE7o azul, o maior)"),
           quantidade_kit: external_exports.number().int().min(1).optional().describe("Emb. m\xEDnima da Eletroleste (custo \xD7 quantidade)"),
           marca: external_exports.string().optional(),
-          modelo: external_exports.string().optional()
+          modelo: external_exports.string().optional(),
+          fotos_url: external_exports.array(external_exports.string()).optional().describe("Endere\xE7os de TODAS as fotos do produto no site do fornecedor (Eletroleste: leia junto com o pre\xE7o)")
         })
       ).min(1).max(20),
       pasta: external_exports.string().optional().describe("Subpasta de Fotos d produtos (padr\xE3o Utilit\xE1rios)")
@@ -78392,6 +78515,23 @@ registerTool(
   async ({ produtos, pasta }) => {
     try {
       return ok(await prepararLote(produtos, pasta ?? "Utilit\xE1rios"));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "publicar_lote",
+  {
+    description: "Publishes on Mercado Livre all the given SKUs (product sheets from preparar_lote) inside the plugin, 3 at a time, no tokens spent by Claude: category, Gemini fills the missing characteristics, computed price and wholesale, Flex, stock; saves the listing id in the sheet (never publishes twice). Runs in background like preparar_lote: call status_lote with the returned id until pronto. Returns one short row per SKU (id, link, preco, voce_recebe, fotos, FALTA_FOTO, erro).",
+    inputSchema: {
+      skus: external_exports.array(external_exports.string().regex(/^\d+$/)).min(1).max(20),
+      estoque: external_exports.number().int().min(1).optional().describe("Estoque de cada an\xFAncio (padr\xE3o 25)")
+    }
+  },
+  async ({ skus, estoque }) => {
+    try {
+      return ok(await publicarLote(skus, estoque ?? 25));
     } catch (err) {
       return fail(err);
     }

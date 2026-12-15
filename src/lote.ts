@@ -22,6 +22,7 @@ export interface ItemLote {
   quantidade_kit?: number;
   marca?: string;
   modelo?: string;
+  fotos_url?: string[];
 }
 
 let ultimoSku = 0;
@@ -130,9 +131,9 @@ async function umProduto(p: ItemLote, pasta: string) {
     } else faltas.push("não achei na Casa Mimosa");
   }
   if (forn === "eletroleste" && p.referencia) {
-    // foto base da Eletroleste (o mesmo endereço que o Buscador usa)
+    // foto base da Eletroleste: o código é o nome da foto (_3 = 500 px); a margem é cortada e a foto ampliada
     const url = `https://www.eletroleste.com.br/images/produtos/${encodeURIComponent(p.referencia.trim())}_3.jpg`;
-    const s = await salvarFotosFornecedor([url], pasta, base).catch(() => null);
+    const s = await salvarFotosFornecedor([url, ...(p.fotos_url ?? [])], pasta, base).catch(() => null);
     if (s?.salvas.length) fotos.push(...s.salvas);
     else faltas.push("foto da Eletroleste: " + (s?.problemas?.join("; ") ?? "não baixou") + " (use o Buscador com codigo)");
   }
@@ -155,12 +156,13 @@ async function umProduto(p: ItemLote, pasta: string) {
     const conhecidos: Record<string, { valor: string | number; fonte: string; exato: boolean }> = {};
     if (ean) conhecidos.ean = { valor: ean, fonte: eanFonte ?? "fornecedor", exato: true };
     if (especificacoes?.["Cor"]) conhecidos.cor = { valor: especificacoes["Cor"], fonte: "fornecedor", exato: true };
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 3, 150000, conhecidos as never, false);
+    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 2, 120000, conhecidos as never, false);
   } catch (e) {
     faltas.push("Gemini: " + (e as Error).message.slice(0, 80));
   }
   const ach = (pesq?.achou ?? {}) as Record<string, { valor: string | number; site: string; parecido?: boolean }>;
-  const num = (k: string) => (ach[k] ? Math.ceil(Number(ach[k].valor)) : undefined);
+  // valor de produto parecido: um pouco para cima (+10%), como o Khalil pede
+  const num = (k: string) => (ach[k] ? Math.ceil(Number(ach[k].valor) * (ach[k].parecido ? 1.1 : 1)) : undefined);
   if (!ean && ach["EAN"]) { ean = String(ach["EAN"].valor); eanFonte = ach["EAN"].site; }
   const estimados = Object.entries(ach).filter(([, v]) => v.parecido).map(([k]) => k);
 
@@ -195,6 +197,7 @@ async function umProduto(p: ItemLote, pasta: string) {
     fornecedor: forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : undefined,
     codigo_fornecedor: p.referencia,
     link_fornecedor: link,
+    categoria_ml: categoria?.category_id,
     ncm: ach["NCM"] ? String(ach["NCM"].valor) : undefined,
     cest: ach["CEST"] ? String(ach["CEST"].valor) : undefined,
     fotos: fotos.length ? fotos : undefined,
@@ -226,6 +229,7 @@ async function umProduto(p: ItemLote, pasta: string) {
     nome_arquivo: base,
     codigo_eletroleste: forn === "eletroleste" ? p.referencia : undefined,
     link_fornecedor: link,
+    categoria_ml: categoria?.category_id,
     estimados: f.estimados,
     FALTA: faltas.length ? faltas : undefined,
   };
@@ -235,30 +239,42 @@ async function umProduto(p: ItemLote, pasta: string) {
 // teste, 5 produtos passaram de 3 min e a chamada caiu). preparar_lote espera
 // até ~100 s; o que não ficou pronto se busca com status_lote.
 type Linha = Record<string, unknown>;
-const lotes = new Map<string, { total: number; linhas: Linha[]; pronto: boolean; inicio: number }>();
+const lotes = new Map<string, { total: number; linhas: Linha[]; pronto: boolean; inicio: number; proximo?: string }>();
 
 const PROXIMO =
-  "Para cada SKU: FALTA vazio = seguir; senão complete com perguntar_gemini (texto livre, só o que falta) e salvar_ficha_produto. Fotos (trabalho do Claude, sem Gemini): salvar_foto_produto de 5 em 5 ao mesmo tempo com nome_arquivo da linha (Eletroleste: codigo); olhe a imagem e descarte as erradas. UpSeller: script_upseller de 3 em 3. ML: preparar_anuncio e create_item (price = preco.preco). FALTA_FOTO: script_fotos_ia no editor (IA do ML completa a partir da foto do fornecedor) e depois confira a capa com get_item (pictures[0] tem que ser a do fornecedor; se não, update_item com pictures na ordem certa).";
+  "Próximo: 1) FALTA de dado: perguntar_gemini (texto livre, só o que falta) + salvar_ficha_produto. 2) Fotos: todas as do fornecedor já estão na ficha; NÃO busque na internet (só se fotos_fornecedor = 0: salvar_foto_produto). 3) UpSeller: script_upseller de 3 em 3. 4) publicar_lote com os SKUs (preenche características e publica). 5) FALTA_FOTO: script_fotos_ia no editor de cada um, no fim.";
 
+const entregues = new Map<string, Set<number>>();
 async function esperar(id: string, ms: number) {
   const fim = Date.now() + ms;
   while (Date.now() < fim && !lotes.get(id)?.pronto) await new Promise((r) => setTimeout(r, 1000));
   const l = lotes.get(id);
   if (!l) throw new Error("Lote não encontrado (o Claude foi reiniciado?). As fichas prontas estão em salvar_ficha_produto.");
+  // só o que ficou pronto desde a última chamada (economia de token)
+  const ja = entregues.get(id) ?? new Set<number>();
+  entregues.set(id, ja);
+  const novos = l.linhas.map((x, i) => [x, i] as const).filter(([x, i]) => x && !ja.has(i));
+  novos.forEach(([, i]) => ja.add(i));
+  const prontos = l.linhas.filter(Boolean).length;
   return l.pronto
-    ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l.inicio) / 6000) / 10, produtos: l.linhas, proximo: PROXIMO }
-    : { lote: id, pronto: false, prontos: `${l.linhas.filter(Boolean).length}/${l.total}`, faca: `chame status_lote("${id}") (espera até 100 s). Enquanto isso, já pode fazer UpSeller/fotos dos que estão prontos.`, produtos_prontos: l.linhas.filter(Boolean) };
+    ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l.inicio) / 6000) / 10, novos: novos.map(([x]) => x), proximo: l.proximo ?? PROXIMO }
+    : { lote: id, pronto: false, prontos: `${prontos}/${l.total}`, faca: `chame status_lote("${id}") de novo; já pode cuidar dos prontos`, novos: novos.map(([x]) => x) };
+}
+
+// Trabalho em segundo plano genérico (lote de pesquisa e publicação)
+export function iniciarJob<T>(itens: T[], n: number, fn: (x: T) => Promise<Linha>, proximo?: string) {
+  const id = "L" + Date.now().toString(36);
+  const estado = { total: itens.length, linhas: new Array<Linha>(itens.length), pronto: false, inicio: Date.now(), proximo };
+  lotes.set(id, estado);
+  void emParalelo(itens, n, async (x, i) => {
+    estado.linhas[i] = await fn(x);
+  }).finally(() => { estado.pronto = true; });
+  return esperar(id, 100000);
 }
 
 export async function prepararLote(itens: ItemLote[], pasta: string) {
   ultimoSku = 0;
-  const id = "L" + Date.now().toString(36);
-  const estado = { total: itens.length, linhas: new Array<Linha>(itens.length), pronto: false, inicio: Date.now() };
-  lotes.set(id, estado);
-  void emParalelo(itens, 4, async (p, i) => {
-    estado.linhas[i] = await umProduto(p, pasta).catch((e) => ({ nome: p.nome, FALTA: ["erro: " + (e as Error).message.slice(0, 120)] }));
-  }).finally(() => { estado.pronto = true; });
-  return esperar(id, 100000);
+  return iniciarJob(itens, 8, (p) => umProduto(p, pasta).catch((e) => ({ nome: p.nome, FALTA: ["erro: " + (e as Error).message.slice(0, 120)] })), PROXIMO);
 }
 
 export function statusLote(id: string) {

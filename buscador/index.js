@@ -271,7 +271,39 @@ function unico(dir, base, ext) {
   return f;
 }
 
-async function baixa(url, dir, base, hashes) {
+// Foto oficial do fornecedor pequena ou com muita margem (ex.: 500x500 da
+// Eletroleste com a peça no meio): recorta a margem branca (6% de folga),
+// amplia até 800 px e centraliza num quadrado branco. Nunca é descartada.
+function recortaAmplia(buf) {
+  const img = decodifica(buf);
+  if (!img) return null;
+  const { width: sw, height: sh, data: src } = img;
+  let x0 = sw, x1 = -1, y0 = sh, y1 = -1;
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    const i = (y * sw + x) * 4;
+    if (src[i + 3] < 20 || (src[i] > 240 && src[i + 1] > 240 && src[i + 2] > 240)) continue;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return null;
+  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.06);
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(sw - 1, x1 + pad); y1 = Math.min(sh - 1, y1 + pad);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, k = Math.max(1, Math.min(6, 800 / Math.max(cw, ch)));
+  const W = Math.round(cw * k), H = Math.round(ch * k), L = Math.max(W, H);
+  const out = Buffer.alloc(L * L * 4, 255), ox = Math.floor((L - W) / 2), oy = Math.floor((L - H) / 2);
+  const at = (xx, yy, c) => { const i = ((y0 + yy) * sw + (x0 + xx)) * 4; return src[i + 3] < 20 ? 255 : src[i + c]; };
+  for (let y = 0; y < H; y++) {
+    const fy = Math.min(ch - 1, Math.max(0, (y + 0.5) / k - 0.5)), ya = Math.floor(fy), yb = Math.min(ch - 1, ya + 1), dy = fy - ya;
+    for (let x = 0; x < W; x++) {
+      const fx = Math.min(cw - 1, Math.max(0, (x + 0.5) / k - 0.5)), xa = Math.floor(fx), xb = Math.min(cw - 1, xa + 1), dx = fx - xa;
+      const o = ((y + oy) * L + (x + ox)) * 4;
+      for (let c = 0; c < 3; c++) out[o + c] = Math.round(at(xa, ya, c) * (1 - dx) * (1 - dy) + at(xb, ya, c) * dx * (1 - dy) + at(xa, yb, c) * (1 - dx) * dy + at(xb, yb, c) * dx * dy);
+      out[o + 3] = 255;
+    }
+  }
+  return Buffer.from(jpeg.encode({ data: out, width: L, height: L }, 92).data);
+}
+
+async function baixa(url, dir, base, hashes, oficial = false) {
   let r = null;
   for (let t = 0; t < 3 && !r; t++) {
     try { const x = await get(url, { Referer: new URL(url).origin + "/" }, 20000); if (x.ok) r = x; else if (x.status < 500) break; } catch {}
@@ -279,12 +311,17 @@ async function baixa(url, dir, base, hashes) {
   }
   const tipo = r?.headers.get("content-type") || "";
   if (!r || !tipo.startsWith("image/")) throw new Error("Não consegui baixar a imagem: " + url);
-  const buf = Buffer.from(await r.arrayBuffer());
-  const a = analisa(buf);
+  let buf = Buffer.from(await r.arrayBuffer());
+  let a = analisa(buf);
   if (!a) throw new Error("formato sem prévia (não dá para conferir): " + url);
+  let ext = extDe(tipo, url);
+  if (!tamanhoOk(a) && oficial) {
+    const novo = recortaAmplia(buf);
+    if (novo) { buf = novo; a = analisa(buf) || a; ext = ".jpg"; }
+  }
   if (!tamanhoOk(a)) throw new Error("pequena para o ML: " + url);
   if (repetida(a.bits, hashes)) return null;
-  const f = unico(dir, base, extDe(tipo, url));
+  const f = unico(dir, base, ext);
   fs.writeFileSync(f, buf);
   hashes.push(a.bits);
   return f;
@@ -308,7 +345,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   let refBuf = null; // foto do fornecedor: a referência, sempre certa
   // fotos da fonte oficial (ex.: Eletroleste) primeiro; se uma falhar, segue com a busca
   for (const u of urls) {
-    try { const f = await baixa(u, dir, base, hashes); if (f) { salvos.push(f); fontes[f] = "fonte oficial " + new URL(u).hostname; if (!refBuf) refBuf = fs.readFileSync(f); } }
+    try { const f = await baixa(u, dir, base, hashes, true); if (f) { salvos.push(f); fontes[f] = "fonte oficial " + new URL(u).hostname; if (!refBuf) refBuf = fs.readFileSync(f); } }
     catch (e) { avisos.push(/sem prévia/.test(e.message) ? "foto de " + new URL(u).hostname + " sem prévia: não salva" : /pequena/.test(e.message) ? "foto de " + new URL(u).hostname + " pequena demais para o ML" : "sem foto em " + new URL(u).hostname); }
   }
   if (!refBuf && existentes.length) { try { refBuf = fs.readFileSync(existentes[0]); } catch {} }
@@ -423,7 +460,7 @@ async function salvar(produto, pasta, nomeArquivo, quantidade, urls = [], marca,
   return { salvos, avisos, fontes, existentes };
 }
 
-const server = new McpServer({ name: "buscador-fotos-ml", version: "1.12.0" });
+const server = new McpServer({ name: "buscador-fotos-ml", version: "1.12.1" });
 server.tool(
   "salvar_foto_produto",
   "Busca fotos do MODELO EXATO, rápido e sem Gemini: usa como base as fotos do fornecedor já salvas na pasta (mesmo nome_arquivo; Eletroleste: também pelo codigo) e completa com fotos da internet cujo título/página cita a marca e o modelo. Nunca completa com outra imagem. Devolve UMA imagem com todas as fotos: o Claude olha e descarta (descartar_fotos) repetida, outro modelo, logo/selo, desenho ou ambiente. Chame 5 produtos ao mesmo tempo. Ainda faltando foto: IA de fotos do Mercado Livre (script_fotos_ia).",

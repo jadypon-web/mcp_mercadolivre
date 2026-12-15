@@ -30,6 +30,8 @@ import { runAuthFlow } from "./auth-flow.js";
 import { resolvePictureRefs, findPhotosDir, findImagesByName, fotosDescartadas } from "./photos.js";
 import { scriptUpseller, scriptFotosIA } from "./upseller.js";
 import { prepararLote, statusLote, nomeArquivo } from "./lote.js";
+import { HANDLERS } from "./handlers.js";
+import { publicarLote } from "./publicar.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini, temChaveGemini } from "./gemini.js";
@@ -68,7 +70,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.5.1" },
+  { name: "mcp-mercadolivre", version: "2.6.0" },
   { instructions: INSTRUCOES }
 );
 
@@ -102,6 +104,7 @@ const FULL_DESCRIPTION = new Set([
   "script_upseller",
   "preparar_lote",
   "status_lote",
+  "publicar_lote",
   "script_fotos_ia",
   "salvar_ficha_produto",
   "manage_question_blacklist",
@@ -121,6 +124,7 @@ function registerTool<Args extends ZodRawShape>(
   ) => Promise<ToolResult> | ToolResult
 ): void {
   if (!toolAllowed(name, safety)) return;
+  HANDLERS.set(name, { schema: z.object(meta.inputSchema), handler: handler as never });
   server.registerTool(
     name,
     { ...meta, description: shortDescription(name, meta.description) },
@@ -1186,6 +1190,7 @@ registerTool(
         done: followUps,
       };
       result.fotos = resolvedPictures.length;
+      if (input.ficha && itemId) { try { saveFicha({ sku: String(input.ficha), anuncio_id: String(itemId) }); } catch { /* ficha é opcional */ } }
       if (fotosDescartadas.length) result.fotos_pequenas_tiradas = fotosDescartadas;
       if (resolvedPictures.length < 3)
         result.FALTA_FOTO = `Só ${resolvedPictures.length} foto(s). Agora: editor do anúncio no Chrome (https://www.mercadolivre.com.br/anuncios/${itemId}/modificar) → Fotos → "Gerar fotos" (IA do ML) → Adicionar até ter 3 ou mais; arraste a foto do produto (fundo branco) para a 1ª posição → Confirmar.`;
@@ -2547,6 +2552,7 @@ registerTool(
             quantidade_kit: z.number().int().min(1).optional().describe("Emb. mínima da Eletroleste (custo × quantidade)"),
             marca: z.string().optional(),
             modelo: z.string().optional(),
+            fotos_url: z.array(z.string()).optional().describe("Endereços de TODAS as fotos do produto no site do fornecedor (Eletroleste: leia junto com o preço)"),
           })
         )
         .min(1)
@@ -2557,6 +2563,25 @@ registerTool(
   async ({ produtos, pasta }) => {
     try {
       return ok(await prepararLote(produtos, pasta ?? "Utilitários"));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "publicar_lote",
+  {
+    description:
+      "Publishes on Mercado Livre all the given SKUs (product sheets from preparar_lote) inside the plugin, 3 at a time, no tokens spent by Claude: category, Gemini fills the missing characteristics, computed price and wholesale, Flex, stock; saves the listing id in the sheet (never publishes twice). Runs in background like preparar_lote: call status_lote with the returned id until pronto. Returns one short row per SKU (id, link, preco, voce_recebe, fotos, FALTA_FOTO, erro).",
+    inputSchema: {
+      skus: z.array(z.string().regex(/^\d+$/)).min(1).max(20),
+      estoque: z.number().int().min(1).optional().describe("Estoque de cada anúncio (padrão 25)"),
+    },
+  },
+  async ({ skus, estoque }) => {
+    try {
+      return ok(await publicarLote(skus, estoque ?? 25));
     } catch (err) {
       return fail(err);
     }

@@ -99,9 +99,9 @@ export async function salvarFotosFornecedor(urls: string[], pasta: string, nome:
     try {
       let res: Response | null = null;
       for (let t = 0; t < 3 && !res; t++) {
-        try { res = await fetch(url, { signal: AbortSignal.timeout(20000) }); } catch { await new Promise((r) => setTimeout(r, 1500)); }
+        try { res = await fetch(url, { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36", Referer: new URL(url).origin + "/", Accept: "image/*" } }); } catch { await new Promise((r) => setTimeout(r, 1500)); }
       }
-      if (!res || !res.ok) { problemas.push(`foto ${i}: não baixou`); continue; }
+      if (!res || !res.ok || !/^image\//.test(res.headers.get("content-type") ?? "image/")) { problemas.push(`foto ${i}: não baixou (${res?.status ?? "sem resposta"})`); continue; }
       const ext = /png/i.test(res.headers.get("content-type") ?? "") ? ".png" : ".jpg";
       let arq = path.join(dir, `${nome} fornecedor ${i}${ext}`);
       fs.writeFileSync(arq, Buffer.from(await res.arrayBuffer()));
@@ -116,33 +116,51 @@ export async function salvarFotosFornecedor(urls: string[], pasta: string, nome:
   return { pasta: dir, salvas, ...(problemas.length ? { problemas } : {}) };
 }
 
-// Foto oficial pequena (ex.: 340x314 na Casa Mimosa): amplia (bilinear) até o
-// produto ter 500 px no lado maior e 250 no menor, no máximo 3x. Ela continua
-// sendo a foto base do anúncio, como o Khalil pede.
+// Foto oficial pequena ou com muita margem branca (ex.: 500x500 da
+// Eletroleste com a peça no meio; 340x314 na Casa Mimosa): recorta a margem
+// (deixa 6% de folga) e amplia até o lado maior ter 800 px. Ela continua sendo
+// a foto base do anúncio, como o Khalil pede, e passa na regra do ML.
 function ampliar(arq: string): boolean {
   try {
     const buf = fs.readFileSync(arq);
     const png = buf[0] === 0x89;
     const img = png ? PNG.sync.read(buf) : jpeg.decode(buf, { useTArray: true, maxMemoryUsageInMB: 512 });
-    const u = areaUtil(arq) ?? { w: img.width, h: img.height };
-    const k = Math.max(520 / Math.max(u.w, u.h, 1), 260 / Math.max(Math.min(u.w, u.h), 1));
-    if (k <= 1 || k > 3) return false;
-    const W = Math.ceil(img.width * k), H = Math.ceil(img.height * k);
+    const { width: sw, height: sh, data: src } = img;
+    // caixa do produto (sem fundo branco)
+    let x0 = sw, x1 = -1, y0 = sh, y1 = -1;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+      const i = (y * sw + x) * 4;
+      if ((src[i + 3] ?? 255) < 20 || (src[i] > 240 && src[i + 1] > 240 && src[i + 2] > 240)) continue;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 < 0) return false;
+    const pad = Math.round(Math.max(x1 - x0, y1 - y0) * 0.06);
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(sw - 1, x1 + pad); y1 = Math.min(sh - 1, y1 + pad);
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    const k = Math.min(6, 800 / Math.max(cw, ch));
+    if (k <= 1 && cw === sw && ch === sh) return false;
+    const W = Math.max(1, Math.round(cw * Math.max(k, 1))), H = Math.max(1, Math.round(ch * Math.max(k, 1)));
+    const kk = W / cw;
     const out = Buffer.alloc(W * H * 4, 255);
-    const src = img.data, sw = img.width, sh = img.height;
     for (let y = 0; y < H; y++) {
-      const fy = Math.min(sh - 1, (y + 0.5) / k - 0.5), y0 = Math.max(0, Math.floor(fy)), y1 = Math.min(sh - 1, y0 + 1), dy = Math.max(0, fy - y0);
+      const fy = Math.min(ch - 1, Math.max(0, (y + 0.5) / kk - 0.5)), ya = Math.floor(fy), yb = Math.min(ch - 1, ya + 1), dy = fy - ya;
       for (let x = 0; x < W; x++) {
-        const fx = Math.min(sw - 1, (x + 0.5) / k - 0.5), x0 = Math.max(0, Math.floor(fx)), x1 = Math.min(sw - 1, x0 + 1), dx = Math.max(0, fx - x0);
+        const fx = Math.min(cw - 1, Math.max(0, (x + 0.5) / kk - 0.5)), xa = Math.floor(fx), xb = Math.min(cw - 1, xa + 1), dx = fx - xa;
         const o = (y * W + x) * 4;
-        for (let c = 0; c < 3; c++) {
-          const a = src[(y0 * sw + x0) * 4 + c], b = src[(y0 * sw + x1) * 4 + c], cc = src[(y1 * sw + x0) * 4 + c], d = src[(y1 * sw + x1) * 4 + c];
-          out[o + c] = Math.round(a * (1 - dx) * (1 - dy) + b * dx * (1 - dy) + cc * (1 - dx) * dy + d * dx * dy);
-        }
+        const at = (xx: number, yy: number, c: number) => {
+          const i = ((y0 + yy) * sw + (x0 + xx)) * 4;
+          return (src[i + 3] ?? 255) < 20 ? 255 : src[i + c];
+        };
+        for (let c = 0; c < 3; c++)
+          out[o + c] = Math.round(at(xa, ya, c) * (1 - dx) * (1 - dy) + at(xb, ya, c) * dx * (1 - dy) + at(xa, yb, c) * (1 - dx) * dy + at(xb, yb, c) * dx * dy);
         out[o + 3] = 255;
       }
     }
-    const novo = jpeg.encode({ data: out, width: W, height: H }, 92).data;
+    // fundo quadrado branco (o ML prefere foto quadrada)
+    const L = Math.max(W, H), q = Buffer.alloc(L * L * 4, 255);
+    const ox = Math.floor((L - W) / 2), oy = Math.floor((L - H) / 2);
+    for (let y = 0; y < H; y++) out.copy(q, ((y + oy) * L + ox) * 4, y * W * 4, (y + 1) * W * 4);
+    const novo = jpeg.encode({ data: q, width: L, height: L }, 92).data;
     fs.writeFileSync(png ? arq.replace(/\.png$/i, ".jpg") : arq, novo);
     if (png) fs.unlinkSync(arq);
     return true;

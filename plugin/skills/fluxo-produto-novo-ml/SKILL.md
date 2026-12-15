@@ -16,13 +16,15 @@ description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no
 7. **Economia de token:** nada de print ou página inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.
 8. **Entrega:** só no final, depois de revisar um por um. Uma tabela: SKU | título | link | preço | Você recebe | fotos | ok.
 
-## Caminho rápido (lote de 1 a 20): use sempre
-1. `preparar_lote` com TODOS os produtos numa chamada só. Casa Mimosa: `referencia`. Eletroleste: `referencia` = código, `custo` = preço azul (o maior) e `quantidade_kit` = Emb. (leia vários de uma vez no site com UM `javascript_tool`). Ele faz dentro do plugin: dados e fotos oficiais do fornecedor, Gemini com Google, categoria, título, descrição, características, SKU, ficha e preço. Volta uma linha por produto.
-2. Linhas com `FALTA`: `perguntar_gemini` em texto livre (todos os campos que faltam do produto numa pergunta, com o site de cada dado) e `salvar_ficha_produto`. Revise rápido os títulos da tabela.
-3. Fotos (trabalho do Claude; o Gemini não mexe em foto): a ficha já vem com a foto do fornecedor. `salvar_foto_produto` (rápido, sem Gemini) de 5 produtos ao mesmo tempo, com `nome_arquivo` da linha (Eletroleste: `codigo`); olhe a imagem e descarte as erradas; o que faltar para 3, IA de fotos do ML no passo 5. Sem imagem de volta = tudo conferido pelo Gemini; com imagem = olhe e descarte as erradas.
-4. UpSeller: uma aba na lista de produtos do UpSeller; `script_upseller` com 3 SKUs → `javascript_tool` (cadastra e salva os 3); repita de 3 em 3 (o Chrome corta script com mais de ~45 s).
-5. ML: `preparar_anuncio` → `create_item`. Painel só se `frete_fonte` não for "API do ML". `FALTA_FOTO`: no fim, numa aba só: editor do anúncio → `script_fotos_ia` com `javascript_tool` → Confirmar → `get_item`: se `pictures[0]` não for a foto do fornecedor, `update_item` com `pictures` na ordem certa.
-6. Revisão um por um e a tabela final.
+## Caminho rápido (lote de 1 a 20, meta 15-20 min): use sempre
+1. Escolha você os produtos. Casa Mimosa: `dados_fornecedor` por termo (grátis). Eletroleste: UM `javascript_tool` na busca do site logado lê código, preço azul (o maior) e Emb. de vários itens.
+2. `preparar_lote` com todos numa chamada → `status_lote` até pronto. Ele baixa TODAS as fotos do fornecedor (recorta a margem e amplia), e o Gemini pesquisa só dados (EAN, NCM, CEST, peso, medidas, título, descrição, características).
+3. `FALTA` de dado: `perguntar_gemini` em texto livre + `salvar_ficha_produto`. Medida estimada: produto parecido, um pouco para cima.
+4. Fotos: já estão na ficha. Não busque na internet; só se `fotos_fornecedor` = 0, `salvar_foto_produto`.
+5. UpSeller: `script_upseller` de 3 em 3 numa aba da lista de produtos do UpSeller.
+6. ML: `publicar_lote` com todos os SKUs → `status_lote` até pronto.
+7. `FALTA_FOTO`: no fim, editor de cada anúncio + `script_fotos_ia`.
+8. Tabela final.
 
 ## Passo a passo por produto
 
