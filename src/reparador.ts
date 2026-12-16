@@ -21,6 +21,8 @@ const erro = (e: unknown): Result => {
   if (e instanceof MeliApiError && e.details !== undefined) m += ` | ${JSON.stringify(e.details).slice(0, 400)}`;
   return { content: [{ type: "text", text: `Error: ${m}` }], isError: true };
 };
+const semHtml = (t: unknown) => (t == null ? undefined : String(t).replace(/<li>/gi, " • ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim());
+const curto = (t: unknown, n = 70) => { const x = String(t ?? ""); return x.length > n ? x.slice(0, n - 1) + "…" : x; };
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
 async function tenta<T>(f: () => Promise<T>): Promise<{ ok: true; v: T } | { ok: false; e: string }> {
   try { return { ok: true, v: await f() }; } catch (e) { return { ok: false, e: msg(e) }; }
@@ -73,15 +75,41 @@ async function buscarIds(q: Record<string, string>): Promise<string[]> {
   return ids;
 }
 
-function classificar(it: Item): string {
+function classificar(it: Item, motivo?: string): string {
   const ss: string[] = it.sub_status || [];
   const tags: string[] = it.tags || [];
   if (ss.includes("forbidden") || ss.includes("deleted")) return "inativos_politicas";
   if (it.status === "under_review" || it.status === "paused") {
+    if (motivo && /cat[aá]logo|que compete|compet/i.test(motivo)) return "para_vender_novamente";
+    if (motivo) return "pendentes_corrigir";
     if (tags.includes("catalog_listing_eligible") || tags.some((t) => /catalog|opt_obey/i.test(t)) || it.catalog_product_id) return "para_vender_novamente";
     return "pendentes_corrigir";
   }
   return "outro";
+}
+
+// ---------- infrações (fonte da lista de pendentes) ----------
+type Infracao = { item: string; data?: string; motivo?: string; como_corrigir?: string; secao?: string };
+async function infracoesTodas(desde?: string, max = 200): Promise<Infracao[]> {
+  const u = await userId();
+  const d = desde || new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const res: Infracao[] = [];
+  for (let offset = 0; offset < max; offset += 20) {
+    const r = await meliGet<{ infractions?: Item[] | null; paging?: { total?: number } }>(`/moderations/infractions/${u}`, { language: "PT", date_created_since: d, limit: 20, offset });
+    const l = r.infractions || [];
+    for (const i of l) {
+      const item = i.element_id || i.related_item_id;
+      if (!item || !/^MLB\d+$/.test(String(item))) continue;
+      res.push({
+        item: String(item), data: String(i.date_created || "").slice(0, 10),
+        motivo: semHtml(i.reason || (i.wordings || []).find((w: Item) => w.type === "REASON")?.value),
+        como_corrigir: semHtml(i.remedy || (i.wordings || []).find((w: Item) => w.type === "REMEDY")?.value),
+        secao: i.section_name || (i.evidences || [])[0]?.section_name,
+      });
+    }
+    if (l.length < 20 || offset + 20 >= (r.paging?.total || 0)) break;
+  }
+  return res;
 }
 
 // ---------- catálogo ----------
@@ -94,6 +122,7 @@ async function produto(id: string): Promise<Item | null> {
   return produtoCache.get(id) ?? null;
 }
 
+const achadosPorGtin = new Set<string>();
 async function candidatos(item: Item): Promise<Array<[string, string]>> {
   const vistos = new Map<string, string>();
   if (item.catalog_product_id) vistos.set(item.catalog_product_id, "sugestao_do_ml");
@@ -104,7 +133,10 @@ async function candidatos(item: Item): Promise<Array<[string, string]>> {
   buscas.push(["titulo", { q: item.title }]);
   for (const [origem, b] of buscas) {
     const r = await tenta(() => meliGet<{ results?: Item[] }>("/products/search", { status: "active", site_id: SITE, domain_id: item.domain_id, ...b, limit: 5 }));
-    if (r.ok) for (const p of r.v.results || []) if (!vistos.has(p.id)) vistos.set(p.id, origem);
+    if (r.ok) for (const p of r.v.results || []) {
+      if (origem === "codigo_barras") achadosPorGtin.add(`${item.id}|${p.id}`);
+      if (!vistos.has(p.id)) vistos.set(p.id, origem);
+    }
     if (vistos.size >= 8) break;
   }
   return [...vistos.entries()].slice(0, 8);
@@ -140,7 +172,7 @@ async function analisar(item_id: string) {
   const lista: Array<{ p: Item; origem: string; c: Comparacao }> = [];
   for (const [pid, origem] of await candidatos(item)) {
     const p = await produto(pid);
-    if (p) lista.push({ p, origem, c: comparar(item, p) });
+    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`) }) });
   }
   const ordem = { mesmo: 0, incerto: 1, diferente: 2 } as const;
   lista.sort((a, b) => ordem[a.c.veredito] - ordem[b.c.veredito]);
@@ -153,10 +185,12 @@ async function analisar(item_id: string) {
   if (resultado === "diferente" || resultado === "sem_candidato")
     anotar("navegador", { item: item.id, titulo: item.title, motivo: resultado === "sem_candidato" ? "não achei o produto no catálogo" : `catálogo sugerido é outro produto (${melhor!.c.conflitos.join("; ")})`, catalogo: melhor?.p.id });
   return {
-    anuncio: slim(item),
+    anuncio: item.id,
+    titulo: curto(item.title),
     resultado,
-    catalogo: melhor ? { id: melhor.p.id, nome: melhor.p.name, origem: melhor.origem, ...melhor.c } : undefined,
-    outros: lista.slice(1, 4).map((x) => ({ id: x.p.id, nome: x.p.name, veredito: x.c.veredito })),
+    catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : undefined,
+    porque: melhor ? [...melhor.c.conflitos, ...(resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos)].slice(0, 4) : undefined,
+    ...(variosMesmo ? { atencao: "mais de um produto do catálogo parece igual: o dono escolhe" } : {}),
   };
 }
 
@@ -203,14 +237,18 @@ export function registrarReparador(registerTool: Reg): void {
       const t = async (nome: string, f: () => Promise<unknown>) => { const x = await tenta(f); r[nome] = x.ok ? "OK" : `ERRO: ${x.e}`; return x; };
       const rev = await t("listar_em_revisao", () => meliGet<{ results?: string[] }>(`/users/${u}/items/search`, { status: "under_review", limit: 5 }));
       await t("listar_pausados_penalidade", () => meliGet(`/users/${u}/items/search`, { status: "paused", tags: "moderation_penalty", limit: 1 }));
-      const el = await t("listar_elegiveis", () => meliGet<{ results?: string[] }>(`/users/${u}/items/search`, { tags: "catalog_listing_eligible", status: "active", limit: 1 }));
+      const el = await t("listar_elegiveis", () => meliGet<{ results?: string[] }>(`/users/${u}/items/search`, { tags: "catalog_listing_eligible", status: "active", limit: 2 }));
       const cat = await t("listar_catalogo", () => meliGet<{ results?: string[] }>(`/users/${u}/items/search`, { catalog_listing: "true", status: "active", limit: 1 }));
-      const ids = rev.ok ? (rev.v as { results?: string[] }).results || [] : [];
+      const ids = [
+        ...(rev.ok ? (rev.v as { results?: string[] }).results || [] : []),
+        ...(el.ok ? (el.v as { results?: string[] }).results || [] : []),
+      ];
       if (ids.length) await t("anuncios_em_lote", () => meliGet("/items/bulk", { ids: ids.slice(0, 2).join(",") }));
       await t("infracoes", () => meliGet(`/moderations/infractions/${u}`, { language: "PT", limit: 1 }));
       if (ids[0]) await t("ultima_moderacao", () => meliGet(`/moderations/last_moderation/${ids[0]}-ITM`));
       const eid = el.ok ? ((el.v as { results?: string[] }).results || [])[0] : undefined;
       if (eid) await t("elegibilidade", () => meliGet(`/items/${eid}/catalog_listing_eligibility`));
+      if (eid) await t("elegibilidade_em_lote", () => meliGet("/multiget/catalog_listing_eligibility", { ids: eid }));
       const cid = cat.ok ? ((cat.v as { results?: string[] }).results || [])[0] : undefined;
       if (cid) await t("preco_para_ganhar", () => meliGet(`/items/${cid}/price_to_win`, { siteId: SITE, version: "v2" }));
       await t("busca_catalogo", () => meliGet("/products/search", { status: "active", site_id: SITE, q: "registro esfera 3/4", limit: 1 }));
@@ -227,15 +265,45 @@ export function registrarReparador(registerTool: Reg): void {
       const g: Record<string, unknown[]> = { pendentes_corrigir: [], para_vender_novamente: [], inativos_politicas: [], concorrencia: [], elegiveis_concorrencia: [] };
       const erros: Record<string, string> = {};
       if (quer("pendentes_corrigir") || quer("para_vender_novamente") || quer("inativos_politicas")) {
-        const ids = new Set<string>();
+        // A busca por status=under_review volta vazia: a lista sai das infrações (90 dias) + busca.
+        const inf = new Map<string, Infracao>();
+        const ri = await tenta(() => infracoesTodas());
+        if (ri.ok) { for (const i of ri.v) if (!inf.has(i.item)) inf.set(i.item, i); }
+        else erros.infracoes = ri.e;
+        const ids = new Set<string>(inf.keys());
         for (const q of [{ status: "under_review" }, { status: "paused", tags: "moderation_penalty" }] as Array<Record<string, string>>) {
           const r = await tenta(() => buscarIds(q));
           if (r.ok) r.v.forEach((i) => ids.add(i)); else erros[JSON.stringify(q)] = r.e;
         }
-        for (const it of await bulk([...ids])) { const c = classificar(it); if (g[c] && quer(c)) g[c].push(slim(it)); }
+        for (const it of await bulk([...ids])) {
+          if (it.status !== "under_review" && it.status !== "paused") continue; // já resolvido
+          const i = inf.get(it.id);
+          const c = classificar(it, i?.motivo);
+          if (g[c] && quer(c)) g[c].push({ id: it.id, titulo: curto(it.title, 60), status: `${it.status}/${(it.sub_status || []).join(",")}`, motivo: i?.motivo, como_corrigir: i?.como_corrigir, secao: i?.secao });
+        }
       }
       if (quer("concorrencia")) { const r = await tenta(() => buscarIds({ catalog_listing: "true", status: "active" })); if (r.ok) g.concorrencia = r.v; else erros.concorrencia = r.e; }
-      if (quer("elegiveis_concorrencia")) { const r = await tenta(() => buscarIds({ tags: "catalog_listing_eligible", status: "active" })); if (r.ok) g.elegiveis_concorrencia = r.v; else erros.elegiveis = r.e; }
+      if (quer("elegiveis_concorrencia")) {
+        const r = await tenta(() => buscarIds({ tags: "catalog_listing_eligible", status: "active" }));
+        if (!r.ok) erros.elegiveis = r.e;
+        else {
+          // Só os que ainda podem entrar no catálogo (READY_FOR_OPTIN); os que já competem saem.
+          const prontos: string[] = [], outros: Record<string, number> = {};
+          let falhou = false;
+          for (let i = 0; i < r.v.length; i += 20) {
+            const e = await tenta(() => meliGet<Item[]>("/multiget/catalog_listing_eligibility", { ids: r.v.slice(i, i + 20).join(",") }));
+            if (!e.ok) { falhou = true; break; }
+            for (const x of e.v) {
+              const st = x.status || (x.variations || []).map((v: Item) => v.status).find((s: string) => s === "READY_FOR_OPTIN") || "SEM_STATUS";
+              const pronto = st === "READY_FOR_OPTIN" || (x.variations || []).some((v: Item) => v.status === "READY_FOR_OPTIN");
+              if (pronto) prontos.push(x.id); else outros[st] = (outros[st] || 0) + 1;
+            }
+          }
+          g.elegiveis_concorrencia = falhou ? r.v : prontos;
+          if (falhou) erros.elegibilidade = "não deu para filtrar os que já competem; lista completa";
+          else if (Object.keys(outros).length) erros.fora_da_lista = JSON.stringify(outros);
+        }
+      }
       return out({ resumo: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v.length])), grupos: g, erros });
     } catch (e) { return erro(e); }
   });
@@ -247,16 +315,19 @@ export function registrarReparador(registerTool: Reg): void {
     try {
       if (item_ids?.length) {
         const res = [];
-        for (const id of item_ids) { const r = await tenta(() => meliGet(`/moderations/last_moderation/${id}-ITM`)); res.push(r.ok ? { item: id, moderacao: r.v } : { item: id, erro: r.e }); }
+        for (const id of item_ids) {
+          const r = await tenta(() => meliGet<Item[]>(`/moderations/last_moderation/${id}-ITM`));
+          if (!r.ok) { res.push({ item: id, erro: r.e }); continue; }
+          res.push(...(Array.isArray(r.v) ? r.v : [r.v]).map((m: Item) => ({
+            item: id, filtro: m.name, data: String(m.date_created || "").slice(0, 10),
+            motivo: semHtml((m.wordings || []).find((w: Item) => w.type === "REASON")?.value),
+            como_corrigir: semHtml((m.wordings || []).find((w: Item) => w.type === "REMEDY")?.value),
+            onde: (m.evidences || []).map((e: Item) => `${e.section_name}: ${curto(e.text_matched, 60)}`),
+          })));
+        }
         return out(res);
       }
-      const u = await userId();
-      const r = await meliGet<{ infractions?: Item[] }>(`/moderations/infractions/${u}`, { language: "PT", date_created_since: desde, limit: 20 });
-      return out((r.infractions || []).map((i) => ({
-        item: i.element_id || i.related_item_id, data: i.date_created, filtro: i.filter?.name || i.name, secao: i.section_name,
-        motivo: i.reason || (i.wordings || []).find((w: Item) => w.type === "REASON")?.value,
-        como_corrigir: i.remedy || (i.wordings || []).find((w: Item) => w.type === "REMEDY")?.value,
-      })));
+      return out(await infracoesTodas(desde));
     } catch (e) { return erro(e); }
   });
 
@@ -282,7 +353,8 @@ export function registrarReparador(registerTool: Reg): void {
       const item = await meliGet<Item>(`/items/${item_id}`);
       const p = await produto(catalog_product_id);
       if (!p) return out({ recusado: true, motivo: "produto do catálogo não encontrado" });
-      const c = comparar(item, p);
+      if (!achadosPorGtin.has(`${item_id}|${catalog_product_id}`)) await candidatos(item);
+      const c = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item_id}|${catalog_product_id}`) });
       if (c.veredito !== "mesmo" && !aprovado_pelo_dono) {
         if (!rel.duvidas.some((d) => d.anuncio === item_id && d.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c));
         return out({ recusado: true, veredito: c.veredito, nao_bate: c.conflitos, atencao: c.avisos, motivo: "Não é certeza que é o mesmo produto. Mostre ao dono (reparar_duvidas) e só ligue com o 'sim' dele." });
@@ -339,6 +411,13 @@ export function registrarReparador(registerTool: Reg): void {
     inputSchema: { item_ids: z.array(z.string()).min(1).max(50) },
   }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
 
+  registerTool("reparar_ler_api", {
+    description: "Somente leitura: GET em qualquer caminho da API do ML (para investigar um caso). Não escreve nada.",
+    inputSchema: { caminho: z.string().startsWith("/"), parametros: z.record(z.string()).optional() },
+  }, async ({ caminho, parametros }) => {
+    try { return out(await meliGet(caminho, parametros)); } catch (e) { return erro(e); }
+  });
+
   registerTool("reparar_anotar", {
     description: "Anota no relatório algo que não deu pela API e que o dono vai fazer pelo navegador.",
     inputSchema: { item_id: z.string(), titulo: z.string().optional(), motivo: z.string() },
@@ -370,6 +449,6 @@ export function registrarReparador(registerTool: Reg): void {
 export const REPARADOR_TOOLS = [
   "reparar_roteiro", "reparar_testar_api", "reparar_listar", "reparar_infracoes", "reparar_comparar_catalogo",
   "reparar_duvidas", "reparar_ligar_catalogo", "reparar_concorrencia", "reparar_editar", "reparar_reativar",
-  "reparar_conferir", "reparar_anotar", "reparar_relatorio",
+  "reparar_conferir", "reparar_anotar", "reparar_relatorio", "reparar_ler_api",
 ] as const;
 export const REPARADOR_WRITE = ["reparar_ligar_catalogo", "reparar_editar", "reparar_reativar"] as const;

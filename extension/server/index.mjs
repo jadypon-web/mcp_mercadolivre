@@ -74114,7 +74114,8 @@ var ALL_TOOLS = [
   "reparar_reativar",
   "reparar_conferir",
   "reparar_anotar",
-  "reparar_relatorio"
+  "reparar_relatorio",
+  "reparar_ler_api"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -74781,8 +74782,8 @@ async function dadosMimosa(busca, max = 3) {
   if (/^\d{3,}$/.test(q2)) lista = await buscar("", `alternateIds_RefId:${q2}`);
   if (!lista.length) lista = await buscar(q2);
   if (!lista.length) {
-    const curto = q2.split(/\s+/).slice(0, 4).join(" ");
-    if (curto !== q2) lista = await buscar(curto);
+    const curto2 = q2.split(/\s+/).slice(0, 4).join(" ");
+    if (curto2 !== q2) lista = await buscar(curto2);
   }
   return {
     fonte: "Casa Mimosa (site, API p\xFAblica)",
@@ -76561,7 +76562,7 @@ function quantidade(texto) {
   const s2 = String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const pads = [
     /\bkit\s*(?:com|c\/)?\s*(\d+)/,
-    /\b(\d+)\s*(?:unidades|unidade|unids?|und|un|pecas|peca|pcs|pc)\b/,
+    /\b(\d+)\s*(?:unidades|unidade|unids?|uni|und|un|pecas|peca|pcs|pc)\b/,
     /\b(?:caixa|cx|pacote|pct|embalagem)\s*(?:com|c\/)?\s*(\d+)/,
     /\b(?:com|c\/)\s*(\d+)\s*(?:unidades|unid|und|un|pecas|pcs)\b/
   ];
@@ -76573,6 +76574,32 @@ function quantidade(texto) {
   if (/\bmilheiro\b/.test(s2)) return 1e3;
   if (/\bpar\b/.test(s2)) return 2;
   return null;
+}
+function medidasTexto(texto) {
+  const s2 = " " + String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[“”″]/g, '"').replace(/[’′]/g, "'") + " ";
+  const r2 = { pol: /* @__PURE__ */ new Set(), mm: /* @__PURE__ */ new Set(), graus: /* @__PURE__ */ new Set(), nxm: /* @__PURE__ */ new Set() };
+  const frac = (a2, b2, c2) => {
+    let v2 = 0;
+    if (b2 && c2) v2 = Number(a2 || 0) + Number(b2) / Number(c2);
+    else v2 = Number(a2);
+    return String(Math.round(v2 * 1e3) / 1e3);
+  };
+  let m2;
+  const reFrac = /(?:(\d+)[\s.\-]+)?(\d+)\/(\d+)/g;
+  while (m2 = reFrac.exec(s2)) r2.pol.add(frac(m2[1] || "0", m2[2], m2[3]));
+  const sSemFrac = s2.replace(reFrac, " ");
+  const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
+  while (m2 = reInt.exec(sSemFrac)) r2.pol.add(frac(m2[1].replace(",", ".")));
+  const reMm = /(\d+(?:[.,]\d+)?)\s*(mm|cm)\b/g;
+  while (m2 = reMm.exec(s2)) {
+    const n2 = Number(m2[1].replace(",", ".")) * (m2[2] === "cm" ? 10 : 1);
+    r2.mm.add(String(Math.round(n2 * 10) / 10));
+  }
+  const reG = /(\d{2,3})\s*(?:°|º|graus?\b)/g;
+  while (m2 = reG.exec(s2)) r2.graus.add(m2[1]);
+  const reX = /\b(\d+)\s*x\s*(\d+)\b/g;
+  while (m2 = reX.exec(s2)) r2.nxm.add(`${m2[1]}x${m2[2]}`);
+  return r2;
 }
 var CRITICOS = [
   "UNITS_PER_PACK",
@@ -76595,7 +76622,7 @@ var CRITICOS = [
   "PRESSURE",
   "FLOW_RATE"
 ];
-var DUROS = ["UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE"];
+var DUROS = ["UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "\xC2NGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
 var FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
 function attrMap(list) {
   const m2 = {};
@@ -76613,12 +76640,13 @@ function iguaisValor(a2, b2) {
   if (na2.length && nb.length) return na2.length === nb.length && na2.every((x2, i2) => Math.abs(x2 - nb[i2]) < 1e-9);
   return false;
 }
-function comparar(item, produto2) {
+function comparar(item, produto2, opts = {}) {
   const A4 = attrMap(item.attributes), B2 = attrMap(produto2.attributes);
   const motivos = [], conflitos = [], avisos = [];
   const gA = gtinNorm(A4.GTIN), gB = gtinNorm(B2.GTIN);
-  const gtinIgual = !!gA && !!gB && gA === gB;
-  if (gA && gB) {
+  const gtinIgual = !!gA && !!gB && gA === gB || !!gA && !gB && !!opts.achadoPeloGtin;
+  if (gtinIgual && !gB) motivos.push(`o ML achou este produto pelo nosso c\xF3digo de barras (${A4.GTIN})`);
+  else if (gA && gB) {
     if (gtinIgual) motivos.push(`c\xF3digo de barras igual (${A4.GTIN})`);
     else conflitos.push(`GTIN: ${A4.GTIN} x ${B2.GTIN}`);
   } else avisos.push("c\xF3digo de barras ausente em um dos lados");
@@ -76632,17 +76660,22 @@ function comparar(item, produto2) {
   let modeloOk = null;
   const mA = norm2(A4.MODEL), mB = norm2(B2.MODEL);
   if (mA && mB) {
-    if (mA === mB) {
+    if (mA === mB && /\d/.test(mA)) {
       modeloOk = true;
       motivos.push(`modelo igual (${A4.MODEL})`);
-    } else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, n\xE3o id\xEAntico (${A4.MODEL} x ${B2.MODEL})`);
+    } else if (mA === mB) avisos.push(`modelo \xE9 s\xF3 o nome gen\xE9rico (${A4.MODEL}) \u2014 n\xE3o prova que \xE9 o mesmo`);
+    else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, n\xE3o id\xEAntico (${A4.MODEL} x ${B2.MODEL})`);
     else {
       modeloOk = false;
       conflitos.push(`MODELO: ${A4.MODEL} x ${B2.MODEL}`);
     }
   }
-  const qA = Number(A4.UNITS_PER_PACK) || quantidade(item.title);
-  const qB = Number(B2.UNITS_PER_PACK) || quantidade(produto2.name);
+  const qtd = (titulo, a2) => {
+    const t5 = quantidade(titulo), at2 = Number(a2.UNITS_PER_PACK) || null;
+    return t5 && t5 > 1 ? t5 : at2 || t5;
+  };
+  const qA = qtd(item.title, A4);
+  const qB = qtd(produto2.name, B2);
   if (qA && qB && qA !== qB) conflitos.push(`QUANTIDADE: ${qA} x ${qB}`);
   else if (qA && qA > 1 && !qB || qB && qB > 1 && !qA)
     avisos.push(`quantidade s\xF3 aparece de um lado (${qA ?? "?"} x ${qB ?? "?"}) \u2014 pode ser unidade x kit`);
@@ -76651,11 +76684,21 @@ function comparar(item, produto2) {
     if (id === "UNITS_PER_PACK") continue;
     if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) conflitos.push(`${id}: ${A4[id]} x ${B2[id]}`);
   }
+  const txt = (t5, a2) => [t5, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL"].map((k2) => a2[k2])].join(" ");
+  const MA = medidasTexto(txt(item.title, A4)), MB = medidasTexto(txt(produto2.name, B2));
+  const nomes = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "\xC2NGULO", nxm: "MEDIDA NxM" };
+  for (const k2 of Object.keys(MA)) {
+    const a2 = [...MA[k2]].sort(), b2 = [...MB[k2]].sort();
+    if (a2.length && b2.length) {
+      if (a2.join() === b2.join()) motivos.push(`${nomes[k2]} igual (${a2.join(", ")})`);
+      else conflitos.push(`${nomes[k2]}: ${a2.join(", ")} x ${b2.join(", ")}`);
+    } else if (a2.length || b2.length) avisos.push(`${nomes[k2]} s\xF3 aparece de um lado (${a2.join(", ") || "?"} x ${b2.join(", ") || "?"})`);
+  }
   for (const id of FRACOS) {
     if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) avisos.push(`${id} escrito diferente: ${A4[id]} x ${B2[id]}`);
   }
   const duro = conflitos.some((c2) => DUROS.some((d2) => c2.startsWith(d2 + ":")));
-  const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece"));
+  const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece") || a2.includes("s\xF3 aparece de um lado ("));
   let veredito;
   if (conflitos.length) {
     veredito = !duro && gtinIgual && conflitos.length <= 1 && marcaOk !== false ? "incerto" : "diferente";
@@ -76678,6 +76721,11 @@ var erro = (e3) => {
   let m2 = e3 instanceof Error ? e3.message : String(e3);
   if (e3 instanceof MeliApiError && e3.details !== void 0) m2 += ` | ${JSON.stringify(e3.details).slice(0, 400)}`;
   return { content: [{ type: "text", text: `Error: ${m2}` }], isError: true };
+};
+var semHtml = (t5) => t5 == null ? void 0 : String(t5).replace(/<li>/gi, " \u2022 ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+var curto = (t5, n2 = 70) => {
+  const x2 = String(t5 ?? "");
+  return x2.length > n2 ? x2.slice(0, n2 - 1) + "\u2026" : x2;
 };
 var msg = (e3) => (e3 instanceof Error ? e3.message : String(e3)).slice(0, 200);
 async function tenta(f2) {
@@ -76737,15 +76785,39 @@ async function buscarIds(q2) {
   }
   return ids;
 }
-function classificar(it2) {
+function classificar(it2, motivo) {
   const ss2 = it2.sub_status || [];
   const tags = it2.tags || [];
   if (ss2.includes("forbidden") || ss2.includes("deleted")) return "inativos_politicas";
   if (it2.status === "under_review" || it2.status === "paused") {
+    if (motivo && /cat[aá]logo|que compete|compet/i.test(motivo)) return "para_vender_novamente";
+    if (motivo) return "pendentes_corrigir";
     if (tags.includes("catalog_listing_eligible") || tags.some((t5) => /catalog|opt_obey/i.test(t5)) || it2.catalog_product_id) return "para_vender_novamente";
     return "pendentes_corrigir";
   }
   return "outro";
+}
+async function infracoesTodas(desde, max = 200) {
+  const u2 = await userId2();
+  const d2 = desde || new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const res = [];
+  for (let offset = 0; offset < max; offset += 20) {
+    const r2 = await meliGet(`/moderations/infractions/${u2}`, { language: "PT", date_created_since: d2, limit: 20, offset });
+    const l2 = r2.infractions || [];
+    for (const i2 of l2) {
+      const item = i2.element_id || i2.related_item_id;
+      if (!item || !/^MLB\d+$/.test(String(item))) continue;
+      res.push({
+        item: String(item),
+        data: String(i2.date_created || "").slice(0, 10),
+        motivo: semHtml(i2.reason || (i2.wordings || []).find((w2) => w2.type === "REASON")?.value),
+        como_corrigir: semHtml(i2.remedy || (i2.wordings || []).find((w2) => w2.type === "REMEDY")?.value),
+        secao: i2.section_name || (i2.evidences || [])[0]?.section_name
+      });
+    }
+    if (l2.length < 20 || offset + 20 >= (r2.paging?.total || 0)) break;
+  }
+  return res;
 }
 var produtoCache = /* @__PURE__ */ new Map();
 async function produto(id) {
@@ -76755,6 +76827,7 @@ async function produto(id) {
   }
   return produtoCache.get(id) ?? null;
 }
+var achadosPorGtin = /* @__PURE__ */ new Set();
 async function candidatos(item) {
   const vistos = /* @__PURE__ */ new Map();
   if (item.catalog_product_id) vistos.set(item.catalog_product_id, "sugestao_do_ml");
@@ -76765,8 +76838,9 @@ async function candidatos(item) {
   buscas.push(["titulo", { q: item.title }]);
   for (const [origem, b2] of buscas) {
     const r2 = await tenta(() => meliGet("/products/search", { status: "active", site_id: SITE, domain_id: item.domain_id, ...b2, limit: 5 }));
-    if (r2.ok) {
-      for (const p of r2.v.results || []) if (!vistos.has(p.id)) vistos.set(p.id, origem);
+    if (r2.ok) for (const p of r2.v.results || []) {
+      if (origem === "codigo_barras") achadosPorGtin.add(`${item.id}|${p.id}`);
+      if (!vistos.has(p.id)) vistos.set(p.id, origem);
     }
     if (vistos.size >= 8) break;
   }
@@ -76799,7 +76873,7 @@ async function analisar(item_id) {
   const lista = [];
   for (const [pid, origem] of await candidatos(item)) {
     const p = await produto(pid);
-    if (p) lista.push({ p, origem, c: comparar(item, p) });
+    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`) }) });
   }
   const ordem = { mesmo: 0, incerto: 1, diferente: 2 };
   lista.sort((a2, b2) => ordem[a2.c.veredito] - ordem[b2.c.veredito]);
@@ -76811,10 +76885,12 @@ async function analisar(item_id) {
   if (resultado === "diferente" || resultado === "sem_candidato")
     anotar("navegador", { item: item.id, titulo: item.title, motivo: resultado === "sem_candidato" ? "n\xE3o achei o produto no cat\xE1logo" : `cat\xE1logo sugerido \xE9 outro produto (${melhor.c.conflitos.join("; ")})`, catalogo: melhor?.p.id });
   return {
-    anuncio: slim(item),
+    anuncio: item.id,
+    titulo: curto(item.title),
     resultado,
-    catalogo: melhor ? { id: melhor.p.id, nome: melhor.p.name, origem: melhor.origem, ...melhor.c } : void 0,
-    outros: lista.slice(1, 4).map((x2) => ({ id: x2.p.id, nome: x2.p.name, veredito: x2.c.veredito }))
+    catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : void 0,
+    porque: melhor ? [...melhor.c.conflitos, ...resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos].slice(0, 4) : void 0,
+    ...variosMesmo ? { atencao: "mais de um produto do cat\xE1logo parece igual: o dono escolhe" } : {}
   };
 }
 var ROTEIRO = `ROTEIRO \u2014 CONSERTAR AN\xDANCIOS COM PROBLEMA (JadyponHidro)
@@ -76862,14 +76938,18 @@ function registrarReparador(registerTool2) {
       };
       const rev = await t5("listar_em_revisao", () => meliGet(`/users/${u2}/items/search`, { status: "under_review", limit: 5 }));
       await t5("listar_pausados_penalidade", () => meliGet(`/users/${u2}/items/search`, { status: "paused", tags: "moderation_penalty", limit: 1 }));
-      const el = await t5("listar_elegiveis", () => meliGet(`/users/${u2}/items/search`, { tags: "catalog_listing_eligible", status: "active", limit: 1 }));
+      const el = await t5("listar_elegiveis", () => meliGet(`/users/${u2}/items/search`, { tags: "catalog_listing_eligible", status: "active", limit: 2 }));
       const cat = await t5("listar_catalogo", () => meliGet(`/users/${u2}/items/search`, { catalog_listing: "true", status: "active", limit: 1 }));
-      const ids = rev.ok ? rev.v.results || [] : [];
+      const ids = [
+        ...rev.ok ? rev.v.results || [] : [],
+        ...el.ok ? el.v.results || [] : []
+      ];
       if (ids.length) await t5("anuncios_em_lote", () => meliGet("/items/bulk", { ids: ids.slice(0, 2).join(",") }));
       await t5("infracoes", () => meliGet(`/moderations/infractions/${u2}`, { language: "PT", limit: 1 }));
       if (ids[0]) await t5("ultima_moderacao", () => meliGet(`/moderations/last_moderation/${ids[0]}-ITM`));
       const eid = el.ok ? (el.v.results || [])[0] : void 0;
       if (eid) await t5("elegibilidade", () => meliGet(`/items/${eid}/catalog_listing_eligibility`));
+      if (eid) await t5("elegibilidade_em_lote", () => meliGet("/multiget/catalog_listing_eligibility", { ids: eid }));
       const cid = cat.ok ? (cat.v.results || [])[0] : void 0;
       if (cid) await t5("preco_para_ganhar", () => meliGet(`/items/${cid}/price_to_win`, { siteId: SITE, version: "v2" }));
       await t5("busca_catalogo", () => meliGet("/products/search", { status: "active", site_id: SITE, q: "registro esfera 3/4", limit: 1 }));
@@ -76887,15 +76967,22 @@ function registrarReparador(registerTool2) {
       const g2 = { pendentes_corrigir: [], para_vender_novamente: [], inativos_politicas: [], concorrencia: [], elegiveis_concorrencia: [] };
       const erros = {};
       if (quer("pendentes_corrigir") || quer("para_vender_novamente") || quer("inativos_politicas")) {
-        const ids = /* @__PURE__ */ new Set();
+        const inf = /* @__PURE__ */ new Map();
+        const ri2 = await tenta(() => infracoesTodas());
+        if (ri2.ok) {
+          for (const i2 of ri2.v) if (!inf.has(i2.item)) inf.set(i2.item, i2);
+        } else erros.infracoes = ri2.e;
+        const ids = new Set(inf.keys());
         for (const q2 of [{ status: "under_review" }, { status: "paused", tags: "moderation_penalty" }]) {
           const r2 = await tenta(() => buscarIds(q2));
           if (r2.ok) r2.v.forEach((i2) => ids.add(i2));
           else erros[JSON.stringify(q2)] = r2.e;
         }
         for (const it2 of await bulk([...ids])) {
-          const c2 = classificar(it2);
-          if (g2[c2] && quer(c2)) g2[c2].push(slim(it2));
+          if (it2.status !== "under_review" && it2.status !== "paused") continue;
+          const i2 = inf.get(it2.id);
+          const c2 = classificar(it2, i2?.motivo);
+          if (g2[c2] && quer(c2)) g2[c2].push({ id: it2.id, titulo: curto(it2.title, 60), status: `${it2.status}/${(it2.sub_status || []).join(",")}`, motivo: i2?.motivo, como_corrigir: i2?.como_corrigir, secao: i2?.secao });
         }
       }
       if (quer("concorrencia")) {
@@ -76905,8 +76992,27 @@ function registrarReparador(registerTool2) {
       }
       if (quer("elegiveis_concorrencia")) {
         const r2 = await tenta(() => buscarIds({ tags: "catalog_listing_eligible", status: "active" }));
-        if (r2.ok) g2.elegiveis_concorrencia = r2.v;
-        else erros.elegiveis = r2.e;
+        if (!r2.ok) erros.elegiveis = r2.e;
+        else {
+          const prontos = [], outros = {};
+          let falhou = false;
+          for (let i2 = 0; i2 < r2.v.length; i2 += 20) {
+            const e3 = await tenta(() => meliGet("/multiget/catalog_listing_eligibility", { ids: r2.v.slice(i2, i2 + 20).join(",") }));
+            if (!e3.ok) {
+              falhou = true;
+              break;
+            }
+            for (const x2 of e3.v) {
+              const st2 = x2.status || (x2.variations || []).map((v2) => v2.status).find((s2) => s2 === "READY_FOR_OPTIN") || "SEM_STATUS";
+              const pronto = st2 === "READY_FOR_OPTIN" || (x2.variations || []).some((v2) => v2.status === "READY_FOR_OPTIN");
+              if (pronto) prontos.push(x2.id);
+              else outros[st2] = (outros[st2] || 0) + 1;
+            }
+          }
+          g2.elegiveis_concorrencia = falhou ? r2.v : prontos;
+          if (falhou) erros.elegibilidade = "n\xE3o deu para filtrar os que j\xE1 competem; lista completa";
+          else if (Object.keys(outros).length) erros.fora_da_lista = JSON.stringify(outros);
+        }
       }
       return out({ resumo: Object.fromEntries(Object.entries(g2).map(([k2, v2]) => [k2, v2.length])), grupos: g2, erros });
     } catch (e3) {
@@ -76921,21 +77027,23 @@ function registrarReparador(registerTool2) {
       if (item_ids?.length) {
         const res = [];
         for (const id of item_ids) {
-          const r3 = await tenta(() => meliGet(`/moderations/last_moderation/${id}-ITM`));
-          res.push(r3.ok ? { item: id, moderacao: r3.v } : { item: id, erro: r3.e });
+          const r2 = await tenta(() => meliGet(`/moderations/last_moderation/${id}-ITM`));
+          if (!r2.ok) {
+            res.push({ item: id, erro: r2.e });
+            continue;
+          }
+          res.push(...(Array.isArray(r2.v) ? r2.v : [r2.v]).map((m2) => ({
+            item: id,
+            filtro: m2.name,
+            data: String(m2.date_created || "").slice(0, 10),
+            motivo: semHtml((m2.wordings || []).find((w2) => w2.type === "REASON")?.value),
+            como_corrigir: semHtml((m2.wordings || []).find((w2) => w2.type === "REMEDY")?.value),
+            onde: (m2.evidences || []).map((e3) => `${e3.section_name}: ${curto(e3.text_matched, 60)}`)
+          })));
         }
         return out(res);
       }
-      const u2 = await userId2();
-      const r2 = await meliGet(`/moderations/infractions/${u2}`, { language: "PT", date_created_since: desde, limit: 20 });
-      return out((r2.infractions || []).map((i2) => ({
-        item: i2.element_id || i2.related_item_id,
-        data: i2.date_created,
-        filtro: i2.filter?.name || i2.name,
-        secao: i2.section_name,
-        motivo: i2.reason || (i2.wordings || []).find((w2) => w2.type === "REASON")?.value,
-        como_corrigir: i2.remedy || (i2.wordings || []).find((w2) => w2.type === "REMEDY")?.value
-      })));
+      return out(await infracoesTodas(desde));
     } catch (e3) {
       return erro(e3);
     }
@@ -76960,7 +77068,8 @@ function registrarReparador(registerTool2) {
       const item = await meliGet(`/items/${item_id}`);
       const p = await produto(catalog_product_id);
       if (!p) return out({ recusado: true, motivo: "produto do cat\xE1logo n\xE3o encontrado" });
-      const c2 = comparar(item, p);
+      if (!achadosPorGtin.has(`${item_id}|${catalog_product_id}`)) await candidatos(item);
+      const c2 = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item_id}|${catalog_product_id}`) });
       if (c2.veredito !== "mesmo" && !aprovado_pelo_dono) {
         if (!rel.duvidas.some((d2) => d2.anuncio === item_id && d2.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c2));
         return out({ recusado: true, veredito: c2.veredito, nao_bate: c2.conflitos, atencao: c2.avisos, motivo: "N\xE3o \xE9 certeza que \xE9 o mesmo produto. Mostre ao dono (reparar_duvidas) e s\xF3 ligue com o 'sim' dele." });
@@ -77024,6 +77133,16 @@ function registrarReparador(registerTool2) {
     description: "Somente leitura. Rel\xEA an\xFAncios depois da corre\xE7\xE3o: status, sub_status e alertas.",
     inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(50) }
   }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
+  registerTool2("reparar_ler_api", {
+    description: "Somente leitura: GET em qualquer caminho da API do ML (para investigar um caso). N\xE3o escreve nada.",
+    inputSchema: { caminho: external_exports.string().startsWith("/"), parametros: external_exports.record(external_exports.string()).optional() }
+  }, async ({ caminho, parametros }) => {
+    try {
+      return out(await meliGet(caminho, parametros));
+    } catch (e3) {
+      return erro(e3);
+    }
+  });
   registerTool2("reparar_anotar", {
     description: "Anota no relat\xF3rio algo que n\xE3o deu pela API e que o dono vai fazer pelo navegador.",
     inputSchema: { item_id: external_exports.string(), titulo: external_exports.string().optional(), motivo: external_exports.string() }

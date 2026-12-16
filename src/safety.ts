@@ -74,6 +74,7 @@ export const ALL_TOOLS: readonly string[] = [
   "reparar_conferir",
   "reparar_anotar",
   "reparar_relatorio",
+  "reparar_ler_api",
 ];
 
 export const WRITE_TOOLS: Set<string> = new Set([

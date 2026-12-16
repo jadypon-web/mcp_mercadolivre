@@ -41,7 +41,7 @@ export function quantidade(texto: unknown): number | null {
     .toLowerCase();
   const pads = [
     /\bkit\s*(?:com|c\/)?\s*(\d+)/,
-    /\b(\d+)\s*(?:unidades|unidade|unids?|und|un|pecas|peca|pcs|pc)\b/,
+    /\b(\d+)\s*(?:unidades|unidade|unids?|uni|und|un|pecas|peca|pcs|pc)\b/,
     /\b(?:caixa|cx|pacote|pct|embalagem)\s*(?:com|c\/)?\s*(\d+)/,
     /\b(?:com|c\/)\s*(\d+)\s*(?:unidades|unid|und|un|pecas|pcs)\b/,
   ];
@@ -55,12 +55,41 @@ export function quantidade(texto: unknown): number | null {
   return null;
 }
 
+
+// Medidas tiradas do texto (título/nome + atributos): bitola em polegadas, mm, graus e NxM.
+// Ex.: "3/4", "1.1/2", "1 1/4", "1''", "2 pol", "3  Bsp", "100mm", "90°", "18x27".
+export function medidasTexto(texto: unknown): Record<string, Set<string>> {
+  const s = " " + String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[“”″]/g, '"').replace(/[’′]/g, "'") + " ";
+  const r: Record<string, Set<string>> = { pol: new Set(), mm: new Set(), graus: new Set(), nxm: new Set() };
+  const frac = (a: string, b?: string, c?: string) => {
+    // a b/c  |  a.b/c (1.1/2)  |  b/c
+    let v = 0;
+    if (b && c) v = Number(a || 0) + Number(b) / Number(c);
+    else v = Number(a);
+    return String(Math.round(v * 1000) / 1000);
+  };
+  let m: RegExpExecArray | null;
+  const reFrac = /(?:(\d+)[\s.\-]+)?(\d+)\/(\d+)/g;
+  while ((m = reFrac.exec(s))) r.pol.add(frac(m[1] || "0", m[2], m[3]));
+  const sSemFrac = s.replace(reFrac, " ");
+  const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
+  while ((m = reInt.exec(sSemFrac))) r.pol.add(frac(m[1].replace(",", ".")));
+  const reMm = /(\d+(?:[.,]\d+)?)\s*(mm|cm)\b/g;
+  while ((m = reMm.exec(s))) { const n = Number(m[1].replace(",", ".")) * (m[2] === "cm" ? 10 : 1); r.mm.add(String(Math.round(n * 10) / 10)); }
+  const reG = /(\d{2,3})\s*(?:°|º|graus?\b)/g;
+  while ((m = reG.exec(s))) r.graus.add(m[1]);
+  const reX = /\b(\d+)\s*x\s*(\d+)\b/g;
+  while ((m = reX.exec(s))) r.nxm.add(`${m[1]}x${m[2]}`);
+  return r;
+}
+
 const CRITICOS = [
   "UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER",
   "DIAMETER", "NOMINAL_DIAMETER", "LENGTH", "WIDTH", "HEIGHT", "CAPACITY", "SIZE", "THREAD_SIZE",
   "GAUGE", "COLOR", "MAIN_COLOR", "PRESSURE", "FLOW_RATE",
 ];
-const DUROS = ["UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE"];
+const DUROS = ["UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "ÂNGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
 const FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
 
 export function attrMap(list: Attr[] | undefined): Record<string, string> {
@@ -90,14 +119,16 @@ export interface Comparacao {
 
 export function comparar(
   item: { title?: string; attributes?: Attr[] },
-  produto: { name?: string; attributes?: Attr[] }
+  produto: { name?: string; attributes?: Attr[] },
+  opts: { achadoPeloGtin?: boolean } = {}
 ): Comparacao {
   const A = attrMap(item.attributes), B = attrMap(produto.attributes);
   const motivos: string[] = [], conflitos: string[] = [], avisos: string[] = [];
 
   const gA = gtinNorm(A.GTIN), gB = gtinNorm(B.GTIN);
-  const gtinIgual = !!gA && !!gB && gA === gB;
-  if (gA && gB) {
+  const gtinIgual = (!!gA && !!gB && gA === gB) || (!!gA && !gB && !!opts.achadoPeloGtin);
+  if (gtinIgual && !gB) motivos.push(`o ML achou este produto pelo nosso código de barras (${A.GTIN})`);
+  else if (gA && gB) {
     if (gtinIgual) motivos.push(`código de barras igual (${A.GTIN})`);
     else conflitos.push(`GTIN: ${A.GTIN} x ${B.GTIN}`);
   } else avisos.push("código de barras ausente em um dos lados");
@@ -113,14 +144,21 @@ export function comparar(
   let modeloOk: boolean | null = null;
   const mA = norm(A.MODEL), mB = norm(B.MODEL);
   if (mA && mB) {
-    if (mA === mB) { modeloOk = true; motivos.push(`modelo igual (${A.MODEL})`); }
+    // Modelo só conta como prova se for um código (tem número). "Niple Duplo Galvanizado" não prova nada.
+    if (mA === mB && /\d/.test(mA)) { modeloOk = true; motivos.push(`modelo igual (${A.MODEL})`); }
+    else if (mA === mB) avisos.push(`modelo é só o nome genérico (${A.MODEL}) — não prova que é o mesmo`);
     else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, não idêntico (${A.MODEL} x ${B.MODEL})`);
     else { modeloOk = false; conflitos.push(`MODELO: ${A.MODEL} x ${B.MODEL}`); }
   }
 
   // Quantidade: o mesmo código de base pode ser unidade num lado e kit no outro.
-  const qA = Number(A.UNITS_PER_PACK) || quantidade(item.title);
-  const qB = Number(B.UNITS_PER_PACK) || quantidade(produto.name);
+  // O título manda: "Kit 10" no título vale mais que o atributo.
+  const qtd = (titulo: unknown, a: Record<string, string>) => {
+    const t = quantidade(titulo), at = Number(a.UNITS_PER_PACK) || null;
+    return t && t > 1 ? t : at || t;
+  };
+  const qA = qtd(item.title, A);
+  const qB = qtd(produto.name, B);
   if (qA && qB && qA !== qB) conflitos.push(`QUANTIDADE: ${qA} x ${qB}`);
   else if ((qA && qA > 1 && !qB) || (qB && qB > 1 && !qA))
     avisos.push(`quantidade só aparece de um lado (${qA ?? "?"} x ${qB ?? "?"}) — pode ser unidade x kit`);
@@ -130,12 +168,24 @@ export function comparar(
     if (id === "UNITS_PER_PACK") continue;
     if (A[id] && B[id] && !iguaisValor(A[id], B[id])) conflitos.push(`${id}: ${A[id]} x ${B[id]}`);
   }
+  // Medidas do texto: bitola, mm, graus, NxM (ex.: 3/4 x 1 polegada; 90° x 45°).
+  const txt = (t: unknown, a: Record<string, string>) => [t, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL"].map((k) => a[k])].join(" ");
+  const MA = medidasTexto(txt(item.title, A)), MB = medidasTexto(txt(produto.name, B));
+  const nomes: Record<string, string> = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "ÂNGULO", nxm: "MEDIDA NxM" };
+  for (const k of Object.keys(MA)) {
+    const a = [...MA[k]].sort(), b = [...MB[k]].sort();
+    if (a.length && b.length) {
+      if (a.join() === b.join()) motivos.push(`${nomes[k]} igual (${a.join(", ")})`);
+      else conflitos.push(`${nomes[k]}: ${a.join(", ")} x ${b.join(", ")}`);
+    } else if (a.length || b.length) avisos.push(`${nomes[k]} só aparece de um lado (${a.join(", ") || "?"} x ${b.join(", ") || "?"})`);
+  }
+
   for (const id of FRACOS) {
     if (A[id] && B[id] && !iguaisValor(A[id], B[id])) avisos.push(`${id} escrito diferente: ${A[id]} x ${B[id]}`);
   }
 
   const duro = conflitos.some((c) => DUROS.some((d) => c.startsWith(d + ":")));
-  const qtdDuvida = avisos.some((a) => a.startsWith("quantidade só aparece"));
+  const qtdDuvida = avisos.some((a) => a.startsWith("quantidade só aparece") || a.includes("só aparece de um lado ("));
   let veredito: Veredito;
   if (conflitos.length) {
     veredito = !duro && gtinIgual && conflitos.length <= 1 && marcaOk !== false ? "incerto" : "diferente";
