@@ -216,6 +216,12 @@ async function marcarGtin(item: Item) {
 const cmp = (item: Item, p: Item) =>
   comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${p.id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
 
+const fotoId = (u: unknown) => String(u ?? "").match(/D_(?:NQ_NP_)?(\d+-ML[A-Z]\d+)/)?.[1];
+const fotosIdenticas = (item: Item, p: Item) => {
+  const a = new Set((item.pictures || []).map((x: Item) => fotoId(x.secure_url || x.url)).filter(Boolean));
+  return (p.pictures || []).some((x: Item) => a.has(fotoId(x.url)));
+};
+
 async function analisarUm(item: Item) {
   await marcarGtin(item);
   const alvos = await alvosPermitidos(item);
@@ -252,6 +258,7 @@ async function analisarUm(item: Item) {
     ...(certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome)} (ligar pelo navegador)` } : {}),
     ...(variosMesmo ? { atencao: "mais de um produto do catálogo parece igual: compare as fotos de cada um (reparar_fotos) e só leve ao dono se continuar em dúvida" } : {}),
     ...(resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}),
+    ...(melhor && fotosIdenticas(item, melhor.p) ? { fotos_identicas: "as fotos do catálogo são os mesmos arquivos das nossas" } : {}),
   };
 }
 
@@ -265,6 +272,10 @@ Regras do dono:
   código de barras, marca, modelo, quantidade, tipo de peça (Tê, Joelho, Luva...), material (PVC, galvanizado, latão...),
   ligação (rosca/soldável, BSP/NPT, macho/fêmea), linha (esgoto/água), bitola/mm/ângulo, voltagem, potência, cor e fotos.
   Preço muito diferente do catálogo costuma ser kit x unidade: vira dúvida.
+- REGRA DO "DIFERENTE" (vale sempre): se o nosso anúncio e o catálogo discordam em QUALQUER dado que dá para medir ou comparar —
+  milímetros, centímetros, litros, voltagem, potência, quantidade (unidade x kit), código de modelo diferente, linha/série diferente
+  (ex.: Master x Basic) — o resultado é "diferente" NA HORA. Esse caso NÃO vira dúvida, NÃO vai ao dono e NÃO se liga.
+  Só é "incerto" (dúvida) quando NADA mensurável discorda. Se o texto diverge mas tudo que dá para medir bate, VOCÊ compara as fotos.
   Anúncio com variações: cada variação é comparada e ligada separadamente (variation_id).
 - FOTOS: VOCÊ compara as fotos dos dois lados, sozinho (reparar_fotos devolve as imagens na própria resposta).
   NUNCA peça ao dono para conferir fotos, abrir página de fotos ou decidir olhando imagens, e NUNCA gere página/arquivo
@@ -289,7 +300,8 @@ Passos:
      diferença é texto: cor/acabamento/linha/nome do modelo), reparar_ligar_catalogo com fotos_conferidas=true (o plugin só aceita
      se não houver conflito de quantidade, medida, voltagem, potência ou tipo de peça). Se as fotos mostram produto diferente ou a
      dúvida continua, NÃO ligue: o caso fica em reparar_duvidas e vai ao dono com as duas fotos e o motivo em uma linha.
-   - "diferente" / "sem_sugestao_do_ml": NÃO ligue; fica no relatório para o dono marcar "não é o mesmo produto" no navegador
+   - "diferente" (qualquer medida, voltagem, potência, quantidade, código de modelo ou linha/série que discorda) / "sem_sugestao_do_ml":
+     NÃO ligue e NÃO leve ao dono como dúvida; fica no relatório para o dono marcar "não é o mesmo produto" no navegador
      (se aparecer produto_certo_no_catalogo, é o produto que o dono escolhe lá).
    Atenção: o ML só aceita ligar ao produto que ELE associou ao anúncio (ou aos filhos dele). O plugin já compara só com esses.
 4. INATIVOS POR DESCUMPRIR POLÍTICAS: só reparar_infracoes e anotar o motivo (não dá para recuperar).
@@ -414,7 +426,7 @@ export function registrarReparador(registerTool: Reg): void {
   });
 
   registerTool("reparar_comparar_catalogo", {
-    description: "Somente leitura. Compara anúncios com o catálogo (sugestão do ML, código de barras, marca+modelo, título), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Nos incertos (e nos 'mesmo' sem código de barras) VOCÊ compara as fotos com reparar_fotos antes de decidir; só o que continuar em dúvida depois das fotos fica em reparar_duvidas para o dono. Nunca peça ao dono para olhar fotos nem gere página de fotos.",
+    description: "Somente leitura. Compara anúncios com o catálogo (sugestão do ML, código de barras, marca+modelo, título), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. REGRA: qualquer discordância em dado mensurável (mm, cm, litros, voltagem, potência, quantidade unidade x kit, código de modelo, linha/série como Master x Basic) = 'diferente' na hora, sem passar por dúvida; 'incerto' só quando nada mensurável discorda. Nos incertos (e nos 'mesmo' sem código de barras) VOCÊ compara as fotos com reparar_fotos antes de decidir; só o que continuar em dúvida depois das fotos fica em reparar_duvidas para o dono. Nunca peça ao dono para olhar fotos nem gere página de fotos.",
     inputSchema: { item_ids: z.array(z.string()).min(1).max(20) },
   }, async ({ item_ids }) => {
     const res = [];

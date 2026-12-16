@@ -2,7 +2,10 @@
 // do catálogo. Regra do dono: só liga quando é EXATAMENTE o mesmo produto.
 // Texto diferente do ML não quer dizer produto diferente, mas quantidade
 // (unidade x kit), voltagem, potência, medida, cor, marca ou modelo sim.
-// Na dúvida, NÃO liga: vai para o dono decidir.
+// REGRA DO DONO (2026-12-16): se o nosso anúncio e o catálogo discordam em QUALQUER dado que dá para
+// medir/comparar (mm, cm, litros, voltagem, potência, quantidade unidade x kit, código de modelo, linha/série
+// como Master x Basic) o veredito é "diferente" NA HORA e não vira dúvida. Só é "incerto" quando nada
+// mensurável discorda; aí quem decide é o Claude olhando as fotos, e só o que continuar em dúvida vai ao dono.
 
 type Attr = { id?: string; value_name?: string | null; value?: string | null };
 export type Veredito = "mesmo" | "incerto" | "diferente";
@@ -114,6 +117,10 @@ const MATERIAIS: Array<[string, RegExp]> = [
 const LIGACAO: Array<[string, RegExp]> = [
   ["rosca", /\b(rosca|roscavel|roscado|bsp|npt)\b/], ["soldavel", /\b(soldavel|solda|soldar)\b/],
 ];
+const TIERS: Array<[string, RegExp]> = [
+  ["master", /\bmaster\b/], ["basic", /\b(basic|basico)\b/], ["standard", /\b(standard|padrao)\b/],
+  ["premium", /\bpremium\b/], ["profissional", /\b(profissional|pro)\b/], ["plus", /\bplus\b/], ["luxo", /\bluxo\b/],
+];
 const ROSCA: Array<[string, RegExp]> = [["bsp", /\bbsp\b/], ["npt", /\bnpt\b/]];
 const LINHA: Array<[string, RegExp]> = [["esgoto", /\besgoto\b/], ["agua fria", /\bagua fria\b/], ["agua quente", /\bagua quente\b/]];
 
@@ -145,7 +152,6 @@ const CRITICOS = [
   "DIAMETER", "NOMINAL_DIAMETER", "LENGTH", "WIDTH", "HEIGHT", "CAPACITY", "SIZE", "THREAD_SIZE",
   "GAUGE", "COLOR", "MAIN_COLOR", "PRESSURE", "FLOW_RATE",
 ];
-const DUROS = ["TIPO DE PEÇA", "MATERIAL (família)", "LIGAÇÃO", "ROSCA", "MACHO/FÊMEA", "LINHA", "VOLTAGEM", "POTÊNCIA", "UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "ÂNGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
 const FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
 
 export function attrMap(list: Attr[] | undefined): Record<string, string> {
@@ -237,6 +243,17 @@ export function comparar(
     } else if (a.length || b.length) avisos.push(`${nomes[k]} só aparece de um lado (${a.join(", ") || "?"} x ${b.join(", ") || "?"})`);
   }
 
+  // Medida sem unidade no outro lado ("... Profissional 27 Fertak" x "29mm"): se um lado tem mm e o outro só um número
+  // solto de 2 dígitos diferente, é medida diferente.
+  const solto = (t: unknown) => [...semAcento(t).replace(/\b\d+\s*x\s*\d+(\s*x\s*\d+)?\b/g, " ").matchAll(/(?<![\w.,/])(\d{2})(?![\w.,/])/g)].map((m) => m[1]);
+  for (const [lado, M, outroTxt] of [["nosso", MA, produto.name], ["catálogo", MB, item.title]] as Array<[string, Record<string, Set<string>>, unknown]>) {
+    const outroM = lado === "nosso" ? MB : MA;
+    if (M.mm.size && !outroM.mm.size) {
+      const soltos = solto(outroTxt);
+      if (soltos.length === 1 && ![...M.mm].some((x) => Number(x) === Number(soltos[0]))) conflitos.push(`MEDIDA (mm): ${[...M.mm].join(", ")} x ${soltos[0]} (sem unidade)`);
+    }
+  }
+
   // Tipo de peça, material, ligação, rosca, macho/fêmea, linha, voltagem e potência (título + dados).
   const texto = (t: unknown, a: Record<string, string>) =>
     semAcento([t, a.MATERIAL, a.CONNECTION_TYPE, a.THREAD_TYPE, a.CONNECTOR_TYPE, a.VOLTAGE, a.POWER, a.LINE].filter(Boolean).join(" "));
@@ -265,15 +282,26 @@ export function comparar(
     if (r > 2.5 || r < 0.4) avisos.push(`PREÇO muito diferente: nosso R$ ${opts.precoNosso} x catálogo R$ ${opts.precoCatalogo} — pode ser kit x unidade`);
   }
 
+  // Linha/série diferente (Master x Basic, Standard x Premium...) = produto diferente.
+  const nl = (x: string) => norm(x);
+  if (A.LINE && B.LINE && nl(A.LINE) !== nl(B.LINE) && !nl(A.LINE).includes(nl(B.LINE)) && !nl(B.LINE).includes(nl(A.LINE)))
+    conflitos.push(`LINHA/SÉRIE: ${A.LINE} x ${B.LINE}`);
+  const tierA = achar(semAcento(item.title), TIERS), tierB = achar(semAcento(produto.name), TIERS);
+  if (tierA.size && tierB.size && ![...tierA].some((x) => tierB.has(x)))
+    conflitos.push(`LINHA/SÉRIE: ${[...tierA].join("/")} x ${[...tierB].join("/")}`);
+
   for (const id of FRACOS) {
+    if (id === "LINE") continue;
     if (A[id] && B[id] && !iguaisValor(A[id], B[id])) avisos.push(`${id} escrito diferente: ${A[id]} x ${B[id]}`);
   }
 
-  const duro = conflitos.some((c) => DUROS.some((d) => c.startsWith(d + ":")));
   const qtdDuvida = avisos.some((a) => a.startsWith("quantidade só aparece") || a.includes("só aparece de um lado (") || a.startsWith("PREÇO muito diferente"));
+  // Qualquer conflito mensurável = "diferente" na hora. Exceções (texto, não medida): só cor, ou, com o MESMO
+  // código de barras nos dois lados, só cor e/ou código de modelo escrito diferente (o código de barras prova).
+  const soTexto = conflitos.every((c) => /^(COLOR|MAIN_COLOR):/.test(c) || (gtinIgual && !!gB && /^MODELO:/.test(c)));
   let veredito: Veredito;
   if (conflitos.length) {
-    veredito = !duro && gtinIgual && conflitos.length <= 1 && marcaOk !== false ? "incerto" : "diferente";
+    veredito = soTexto && gtinIgual && marcaOk !== false ? "incerto" : "diferente";
   } else if (qtdDuvida) {
     veredito = "incerto";
   } else if (gtinIgual && marcaOk !== false) {

@@ -76661,6 +76661,15 @@ var LIGACAO = [
   ["rosca", /\b(rosca|roscavel|roscado|bsp|npt)\b/],
   ["soldavel", /\b(soldavel|solda|soldar)\b/]
 ];
+var TIERS = [
+  ["master", /\bmaster\b/],
+  ["basic", /\b(basic|basico)\b/],
+  ["standard", /\b(standard|padrao)\b/],
+  ["premium", /\bpremium\b/],
+  ["profissional", /\b(profissional|pro)\b/],
+  ["plus", /\bplus\b/],
+  ["luxo", /\bluxo\b/]
+];
 var ROSCA = [["bsp", /\bbsp\b/], ["npt", /\bnpt\b/]];
 var LINHA = [["esgoto", /\besgoto\b/], ["agua fria", /\bagua fria\b/], ["agua quente", /\bagua quente\b/]];
 function achar(t5, lista) {
@@ -76710,7 +76719,6 @@ var CRITICOS = [
   "PRESSURE",
   "FLOW_RATE"
 ];
-var DUROS = ["TIPO DE PE\xC7A", "MATERIAL (fam\xEDlia)", "LIGA\xC7\xC3O", "ROSCA", "MACHO/F\xCAMEA", "LINHA", "VOLTAGEM", "POT\xCANCIA", "UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "\xC2NGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
 var FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
 function attrMap(list) {
   const m2 = {};
@@ -76782,6 +76790,14 @@ function comparar(item, produto2, opts = {}) {
       else conflitos.push(`${nomes[k2]}: ${a2.join(", ")} x ${b2.join(", ")}`);
     } else if (a2.length || b2.length) avisos.push(`${nomes[k2]} s\xF3 aparece de um lado (${a2.join(", ") || "?"} x ${b2.join(", ") || "?"})`);
   }
+  const solto = (t5) => [...semAcento2(t5).replace(/\b\d+\s*x\s*\d+(\s*x\s*\d+)?\b/g, " ").matchAll(/(?<![\w.,/])(\d{2})(?![\w.,/])/g)].map((m2) => m2[1]);
+  for (const [lado2, M2, outroTxt] of [["nosso", MA, produto2.name], ["cat\xE1logo", MB, item.title]]) {
+    const outroM = lado2 === "nosso" ? MB : MA;
+    if (M2.mm.size && !outroM.mm.size) {
+      const soltos = solto(outroTxt);
+      if (soltos.length === 1 && ![...M2.mm].some((x2) => Number(x2) === Number(soltos[0]))) conflitos.push(`MEDIDA (mm): ${[...M2.mm].join(", ")} x ${soltos[0]} (sem unidade)`);
+    }
+  }
   const texto = (t5, a2) => semAcento2([t5, a2.MATERIAL, a2.CONNECTION_TYPE, a2.THREAD_TYPE, a2.CONNECTOR_TYPE, a2.VOLTAGE, a2.POWER, a2.LINE].filter(Boolean).join(" "));
   const tA = texto(item.title, A4), tB = texto(produto2.name, B2);
   const grupo = (rotulo, a2, b2, sozinhoEhDuvida = false) => {
@@ -76805,14 +76821,21 @@ function comparar(item, produto2, opts = {}) {
     const r2 = opts.precoNosso / opts.precoCatalogo;
     if (r2 > 2.5 || r2 < 0.4) avisos.push(`PRE\xC7O muito diferente: nosso R$ ${opts.precoNosso} x cat\xE1logo R$ ${opts.precoCatalogo} \u2014 pode ser kit x unidade`);
   }
+  const nl = (x2) => norm2(x2);
+  if (A4.LINE && B2.LINE && nl(A4.LINE) !== nl(B2.LINE) && !nl(A4.LINE).includes(nl(B2.LINE)) && !nl(B2.LINE).includes(nl(A4.LINE)))
+    conflitos.push(`LINHA/S\xC9RIE: ${A4.LINE} x ${B2.LINE}`);
+  const tierA = achar(semAcento2(item.title), TIERS), tierB = achar(semAcento2(produto2.name), TIERS);
+  if (tierA.size && tierB.size && ![...tierA].some((x2) => tierB.has(x2)))
+    conflitos.push(`LINHA/S\xC9RIE: ${[...tierA].join("/")} x ${[...tierB].join("/")}`);
   for (const id of FRACOS) {
+    if (id === "LINE") continue;
     if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) avisos.push(`${id} escrito diferente: ${A4[id]} x ${B2[id]}`);
   }
-  const duro = conflitos.some((c2) => DUROS.some((d2) => c2.startsWith(d2 + ":")));
   const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece") || a2.includes("s\xF3 aparece de um lado (") || a2.startsWith("PRE\xC7O muito diferente"));
+  const soTexto = conflitos.every((c2) => /^(COLOR|MAIN_COLOR):/.test(c2) || gtinIgual && !!gB && /^MODELO:/.test(c2));
   let veredito;
   if (conflitos.length) {
-    veredito = !duro && gtinIgual && conflitos.length <= 1 && marcaOk !== false ? "incerto" : "diferente";
+    veredito = soTexto && gtinIgual && marcaOk !== false ? "incerto" : "diferente";
   } else if (qtdDuvida) {
     veredito = "incerto";
   } else if (gtinIgual && marcaOk !== false) {
@@ -77080,6 +77103,11 @@ async function marcarGtin(item) {
   if (r2.ok) for (const p of r2.v.results || []) achadosPorGtin.add(`${item.id}|${p.id}`);
 }
 var cmp = (item, p) => comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${p.id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
+var fotoId = (u2) => String(u2 ?? "").match(/D_(?:NQ_NP_)?(\d+-ML[A-Z]\d+)/)?.[1];
+var fotosIdenticas = (item, p) => {
+  const a2 = new Set((item.pictures || []).map((x2) => fotoId(x2.secure_url || x2.url)).filter(Boolean));
+  return (p.pictures || []).some((x2) => a2.has(fotoId(x2.url)));
+};
 async function analisarUm(item) {
   await marcarGtin(item);
   const alvos = await alvosPermitidos(item);
@@ -77116,7 +77144,8 @@ async function analisarUm(item) {
     porque: melhor ? [...melhor.c.conflitos, ...resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos].slice(0, 4) : void 0,
     ...certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome)} (ligar pelo navegador)` } : {},
     ...variosMesmo ? { atencao: "mais de um produto do cat\xE1logo parece igual: compare as fotos de cada um (reparar_fotos) e s\xF3 leve ao dono se continuar em d\xFAvida" } : {},
-    ...resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}
+    ...resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {},
+    ...melhor && fotosIdenticas(item, melhor.p) ? { fotos_identicas: "as fotos do cat\xE1logo s\xE3o os mesmos arquivos das nossas" } : {}
   };
 }
 var ROTEIRO = `ROTEIRO \u2014 CONSERTAR AN\xDANCIOS COM PROBLEMA (JadyponHidro)
@@ -77129,6 +77158,10 @@ Regras do dono:
   c\xF3digo de barras, marca, modelo, quantidade, tipo de pe\xE7a (T\xEA, Joelho, Luva...), material (PVC, galvanizado, lat\xE3o...),
   liga\xE7\xE3o (rosca/sold\xE1vel, BSP/NPT, macho/f\xEAmea), linha (esgoto/\xE1gua), bitola/mm/\xE2ngulo, voltagem, pot\xEAncia, cor e fotos.
   Pre\xE7o muito diferente do cat\xE1logo costuma ser kit x unidade: vira d\xFAvida.
+- REGRA DO "DIFERENTE" (vale sempre): se o nosso an\xFAncio e o cat\xE1logo discordam em QUALQUER dado que d\xE1 para medir ou comparar \u2014
+  mil\xEDmetros, cent\xEDmetros, litros, voltagem, pot\xEAncia, quantidade (unidade x kit), c\xF3digo de modelo diferente, linha/s\xE9rie diferente
+  (ex.: Master x Basic) \u2014 o resultado \xE9 "diferente" NA HORA. Esse caso N\xC3O vira d\xFAvida, N\xC3O vai ao dono e N\xC3O se liga.
+  S\xF3 \xE9 "incerto" (d\xFAvida) quando NADA mensur\xE1vel discorda. Se o texto diverge mas tudo que d\xE1 para medir bate, VOC\xCA compara as fotos.
   An\xFAncio com varia\xE7\xF5es: cada varia\xE7\xE3o \xE9 comparada e ligada separadamente (variation_id).
 - FOTOS: VOC\xCA compara as fotos dos dois lados, sozinho (reparar_fotos devolve as imagens na pr\xF3pria resposta).
   NUNCA pe\xE7a ao dono para conferir fotos, abrir p\xE1gina de fotos ou decidir olhando imagens, e NUNCA gere p\xE1gina/arquivo
@@ -77153,7 +77186,8 @@ Passos:
      diferen\xE7a \xE9 texto: cor/acabamento/linha/nome do modelo), reparar_ligar_catalogo com fotos_conferidas=true (o plugin s\xF3 aceita
      se n\xE3o houver conflito de quantidade, medida, voltagem, pot\xEAncia ou tipo de pe\xE7a). Se as fotos mostram produto diferente ou a
      d\xFAvida continua, N\xC3O ligue: o caso fica em reparar_duvidas e vai ao dono com as duas fotos e o motivo em uma linha.
-   - "diferente" / "sem_sugestao_do_ml": N\xC3O ligue; fica no relat\xF3rio para o dono marcar "n\xE3o \xE9 o mesmo produto" no navegador
+   - "diferente" (qualquer medida, voltagem, pot\xEAncia, quantidade, c\xF3digo de modelo ou linha/s\xE9rie que discorda) / "sem_sugestao_do_ml":
+     N\xC3O ligue e N\xC3O leve ao dono como d\xFAvida; fica no relat\xF3rio para o dono marcar "n\xE3o \xE9 o mesmo produto" no navegador
      (se aparecer produto_certo_no_catalogo, \xE9 o produto que o dono escolhe l\xE1).
    Aten\xE7\xE3o: o ML s\xF3 aceita ligar ao produto que ELE associou ao an\xFAncio (ou aos filhos dele). O plugin j\xE1 compara s\xF3 com esses.
 4. INATIVOS POR DESCUMPRIR POL\xCDTICAS: s\xF3 reparar_infracoes e anotar o motivo (n\xE3o d\xE1 para recuperar).
@@ -77298,7 +77332,7 @@ function registrarReparador(registerTool2) {
     }
   });
   registerTool2("reparar_comparar_catalogo", {
-    description: "Somente leitura. Compara an\xFAncios com o cat\xE1logo (sugest\xE3o do ML, c\xF3digo de barras, marca+modelo, t\xEDtulo), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Nos incertos (e nos 'mesmo' sem c\xF3digo de barras) VOC\xCA compara as fotos com reparar_fotos antes de decidir; s\xF3 o que continuar em d\xFAvida depois das fotos fica em reparar_duvidas para o dono. Nunca pe\xE7a ao dono para olhar fotos nem gere p\xE1gina de fotos.",
+    description: "Somente leitura. Compara an\xFAncios com o cat\xE1logo (sugest\xE3o do ML, c\xF3digo de barras, marca+modelo, t\xEDtulo), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. REGRA: qualquer discord\xE2ncia em dado mensur\xE1vel (mm, cm, litros, voltagem, pot\xEAncia, quantidade unidade x kit, c\xF3digo de modelo, linha/s\xE9rie como Master x Basic) = 'diferente' na hora, sem passar por d\xFAvida; 'incerto' s\xF3 quando nada mensur\xE1vel discorda. Nos incertos (e nos 'mesmo' sem c\xF3digo de barras) VOC\xCA compara as fotos com reparar_fotos antes de decidir; s\xF3 o que continuar em d\xFAvida depois das fotos fica em reparar_duvidas para o dono. Nunca pe\xE7a ao dono para olhar fotos nem gere p\xE1gina de fotos.",
     inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(20) }
   }, async ({ item_ids }) => {
     const res = [];
