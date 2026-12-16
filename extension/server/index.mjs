@@ -77121,7 +77121,6 @@ function registrarReparador(registerTool2) {
       if (ids[0]) await t5("ultima_moderacao", () => meliGet(`/moderations/last_moderation/${ids[0]}-ITM`));
       const eid = el.ok ? (el.v.results || [])[0] : void 0;
       if (eid) await t5("elegibilidade", () => meliGet(`/items/${eid}/catalog_listing_eligibility`));
-      if (eid) await t5("elegibilidade_em_lote", () => meliGet("/multiget/catalog_listing_eligibility", { ids: eid }));
       const cid = cat.ok ? (cat.v.results || [])[0] : void 0;
       if (cid) await t5("preco_para_ganhar", () => meliGet(`/items/${cid}/price_to_win`, { siteId: SITE, version: "v2" }));
       await t5("busca_catalogo", () => meliGet("/products/search", { status: "active", site_id: SITE, q: "registro esfera 3/4", limit: 1 }));
@@ -77168,26 +77167,30 @@ function registrarReparador(registerTool2) {
         const r2 = await tenta(() => buscarIds({ tags: "catalog_listing_eligible", status: "active" }));
         if (!r2.ok) erros.elegiveis = r2.e;
         else {
-          const prontos = [], outros = {};
-          let falhou = false;
-          for (let i2 = 0; i2 < r2.v.length; i2 += 8) {
-            const lote = await Promise.all(r2.v.slice(i2, i2 + 8).map((id) => tenta(() => meliGet(`/items/${id}/catalog_listing_eligibility`))));
-            if (lote.every((e3) => !e3.ok)) {
-              falhou = true;
-              break;
+          const prontos = [], outros = {}, falhas = /* @__PURE__ */ new Map();
+          const olhar = async (id) => {
+            const e3 = await tenta(() => meliGet(`/items/${id}/catalog_listing_eligibility`));
+            if (!e3.ok) {
+              falhas.set(id, e3.e);
+              return;
             }
-            for (const e3 of lote) {
-              if (!e3.ok) continue;
-              const x2 = e3.v;
-              const st2 = x2.status || (x2.variations || []).map((v2) => v2.status).find((s2) => s2 === "READY_FOR_OPTIN") || "SEM_STATUS";
-              const pronto = st2 === "READY_FOR_OPTIN" || (x2.variations || []).some((v2) => v2.status === "READY_FOR_OPTIN");
-              if (pronto) prontos.push(x2.id);
-              else outros[st2] = (outros[st2] || 0) + 1;
-            }
+            falhas.delete(id);
+            const x2 = e3.v;
+            const st2 = x2.status || (x2.variations || []).map((v2) => v2.status).find((s2) => s2 === "READY_FOR_OPTIN") || "SEM_STATUS";
+            const pronto = st2 === "READY_FOR_OPTIN" || (x2.variations || []).some((v2) => v2.status === "READY_FOR_OPTIN");
+            if (pronto) prontos.push(id);
+            else outros[st2] = (outros[st2] || 0) + 1;
+          };
+          for (let i2 = 0; i2 < r2.v.length; i2 += 8) await Promise.all(r2.v.slice(i2, i2 + 8).map(olhar));
+          for (const id of [...falhas.keys()]) {
+            await new Promise((ok2) => setTimeout(ok2, 600));
+            await olhar(id);
           }
-          g2.elegiveis_concorrencia = falhou ? r2.v : prontos;
-          if (falhou) erros.elegibilidade = "n\xE3o deu para filtrar os que j\xE1 competem; lista completa";
-          else if (Object.keys(outros).length) erros.fora_da_lista = JSON.stringify(outros);
+          g2.elegiveis_concorrencia = prontos;
+          const somaOutros = Object.values(outros).reduce((a2, b2) => a2 + b2, 0);
+          erros.conferencia = `${r2.v.length} com a etiqueta = ${prontos.length} prontos + ${somaOutros} fora da lista + ${falhas.size} sem resposta`;
+          if (somaOutros) erros.fora_da_lista = JSON.stringify(outros);
+          if (falhas.size) erros.elegibilidade_sem_resposta = [...falhas].map(([id, m2]) => `${id}: ${m2}`).join(" | ");
         }
       }
       return out({ resumo: Object.fromEntries(Object.entries(g2).map(([k2, v2]) => [k2, v2.length])), grupos: g2, erros });

@@ -312,7 +312,6 @@ export function registrarReparador(registerTool: Reg): void {
       if (ids[0]) await t("ultima_moderacao", () => meliGet(`/moderations/last_moderation/${ids[0]}-ITM`));
       const eid = el.ok ? ((el.v as { results?: string[] }).results || [])[0] : undefined;
       if (eid) await t("elegibilidade", () => meliGet(`/items/${eid}/catalog_listing_eligibility`));
-      if (eid) await t("elegibilidade_em_lote", () => meliGet("/multiget/catalog_listing_eligibility", { ids: eid }));
       const cid = cat.ok ? ((cat.v as { results?: string[] }).results || [])[0] : undefined;
       if (cid) await t("preco_para_ganhar", () => meliGet(`/items/${cid}/price_to_win`, { siteId: SITE, version: "v2" }));
       await t("busca_catalogo", () => meliGet("/products/search", { status: "active", site_id: SITE, q: "registro esfera 3/4", limit: 1 }));
@@ -354,22 +353,24 @@ export function registrarReparador(registerTool: Reg): void {
         if (!r.ok) erros.elegiveis = r.e;
         else {
           // Só os que ainda podem entrar no catálogo (READY_FOR_OPTIN); os que já competem saem.
-          const prontos: string[] = [], outros: Record<string, number> = {};
-          let falhou = false;
-          for (let i = 0; i < r.v.length; i += 8) {
-            const lote = await Promise.all(r.v.slice(i, i + 8).map((id) => tenta(() => meliGet<Item>(`/items/${id}/catalog_listing_eligibility`))));
-            if (lote.every((e) => !e.ok)) { falhou = true; break; }
-            for (const e of lote) {
-              if (!e.ok) continue;
-              const x = e.v;
-              const st = x.status || (x.variations || []).map((v: Item) => v.status).find((s: string) => s === "READY_FOR_OPTIN") || "SEM_STATUS";
-              const pronto = st === "READY_FOR_OPTIN" || (x.variations || []).some((v: Item) => v.status === "READY_FOR_OPTIN");
-              if (pronto) prontos.push(x.id); else outros[st] = (outros[st] || 0) + 1;
-            }
-          }
-          g.elegiveis_concorrencia = falhou ? r.v : prontos;
-          if (falhou) erros.elegibilidade = "não deu para filtrar os que já competem; lista completa";
-          else if (Object.keys(outros).length) erros.fora_da_lista = JSON.stringify(outros);
+          const prontos: string[] = [], outros: Record<string, number> = {}, falhas = new Map<string, string>();
+          const olhar = async (id: string) => {
+            const e = await tenta(() => meliGet<Item>(`/items/${id}/catalog_listing_eligibility`));
+            if (!e.ok) { falhas.set(id, e.e); return; }
+            falhas.delete(id);
+            const x = e.v;
+            const st = x.status || (x.variations || []).map((v: Item) => v.status).find((s: string) => s === "READY_FOR_OPTIN") || "SEM_STATUS";
+            const pronto = st === "READY_FOR_OPTIN" || (x.variations || []).some((v: Item) => v.status === "READY_FOR_OPTIN");
+            if (pronto) prontos.push(id); else outros[st] = (outros[st] || 0) + 1;
+          };
+          for (let i = 0; i < r.v.length; i += 8) await Promise.all(r.v.slice(i, i + 8).map(olhar));
+          // Quem não respondeu: tenta de novo, um por vez, com pausa. Nada some em silêncio.
+          for (const id of [...falhas.keys()]) { await new Promise((ok) => setTimeout(ok, 600)); await olhar(id); }
+          g.elegiveis_concorrencia = prontos; // nunca devolve a lista sem filtro
+          const somaOutros = Object.values(outros).reduce((a, b) => a + b, 0);
+          erros.conferencia = `${r.v.length} com a etiqueta = ${prontos.length} prontos + ${somaOutros} fora da lista + ${falhas.size} sem resposta`;
+          if (somaOutros) erros.fora_da_lista = JSON.stringify(outros);
+          if (falhas.size) erros.elegibilidade_sem_resposta = [...falhas].map(([id, m]) => `${id}: ${m}`).join(" | ");
         }
       }
       return out({ resumo: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v.length])), grupos: g, erros });
