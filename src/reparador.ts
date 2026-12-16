@@ -1,0 +1,375 @@
+// Reparador de anúncios com problema (acréscimo; não altera nenhuma função antiga).
+// Filtros: pendentes para corrigir, para vender novamente, inativos por
+// descumprir políticas, ganhar da concorrência e elegíveis para concorrência.
+// NÃO trata "próximos a serem pausados".
+import fs from "node:fs";
+import path from "node:path";
+import { z } from "zod";
+import { config } from "./config.js";
+import { meliGet, meliPost, meliPut, MeliApiError } from "./meli-client.js";
+import { comparar, attrMap, quantidade, type Comparacao } from "./reparador-comparar.js";
+
+type Result = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Reg = (name: string, meta: { description: string; inputSchema: any }, handler: (a: any) => Promise<Result>) => void;
+type Item = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const SITE = "MLB";
+const out = (o: unknown): Result => ({ content: [{ type: "text", text: typeof o === "string" ? o : JSON.stringify(o) }] });
+const erro = (e: unknown): Result => {
+  let m = e instanceof Error ? e.message : String(e);
+  if (e instanceof MeliApiError && e.details !== undefined) m += ` | ${JSON.stringify(e.details).slice(0, 400)}`;
+  return { content: [{ type: "text", text: `Error: ${m}` }], isError: true };
+};
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 200);
+async function tenta<T>(f: () => Promise<T>): Promise<{ ok: true; v: T } | { ok: false; e: string }> {
+  try { return { ok: true, v: await f() }; } catch (e) { return { ok: false, e: msg(e) }; }
+}
+
+// ---------- relatório da sessão ----------
+type Linha = Record<string, unknown>;
+const rel = { feitos: [] as Linha[], navegador: [] as Linha[], duvidas: [] as Linha[], precos: [] as Linha[], erros: [] as Linha[] };
+const anotar = (t: keyof typeof rel, o: Linha) => rel[t].push(o);
+
+let uid: number | undefined;
+async function userId(): Promise<number> {
+  uid ??= (await meliGet<{ id: number }>("/users/me")).id;
+  return uid;
+}
+const attr = (it: Item, id: string) => (it.attributes || []).find((a: Item) => a.id === id)?.value_name;
+
+function slim(it: Item) {
+  if (!it || !it.id) return it;
+  return {
+    id: it.id, titulo: it.title, status: it.status, sub_status: it.sub_status,
+    tags: (it.tags || []).filter((x: string) => /moderation|catalog|poor_quality|forbidden|incomplete|waiting|warning|penalty|kit/i.test(x)),
+    preco: it.price, catalogo: it.catalog_listing, catalog_product_id: it.catalog_product_id,
+    variacoes: (it.variations || []).length || undefined, gtin: attr(it, "GTIN"), marca: attr(it, "BRAND"), modelo: attr(it, "MODEL"),
+  };
+}
+
+// /items?ids= foi desativado (out/2026): usar /items/bulk.
+async function bulk(ids: string[]): Promise<Item[]> {
+  const res: Item[] = [];
+  for (let i = 0; i < ids.length; i += 20) {
+    const chunk = ids.slice(i, i + 20).join(",");
+    let r = await tenta(() => meliGet<Item[]>("/items/bulk", { ids: chunk }));
+    if (!r.ok) r = await tenta(() => meliGet<Item[]>("/items", { ids: chunk }));
+    if (!r.ok) { anotar("erros", { acao: "ler anúncios em lote", erro: r.e }); continue; }
+    for (const e of r.v) res.push(e.body || e);
+  }
+  return res;
+}
+
+async function buscarIds(q: Record<string, string>): Promise<string[]> {
+  const u = await userId();
+  const ids: string[] = [];
+  for (let offset = 0; offset < 1000; offset += 100) {
+    const r = await meliGet<{ results?: string[]; paging?: { total?: number } }>(`/users/${u}/items/search`, { ...q, limit: 100, offset });
+    const l = r.results || [];
+    ids.push(...l);
+    if (l.length < 100 || ids.length >= (r.paging?.total || 0)) break;
+  }
+  return ids;
+}
+
+function classificar(it: Item): string {
+  const ss: string[] = it.sub_status || [];
+  const tags: string[] = it.tags || [];
+  if (ss.includes("forbidden") || ss.includes("deleted")) return "inativos_politicas";
+  if (it.status === "under_review" || it.status === "paused") {
+    if (tags.includes("catalog_listing_eligible") || tags.some((t) => /catalog|opt_obey/i.test(t)) || it.catalog_product_id) return "para_vender_novamente";
+    return "pendentes_corrigir";
+  }
+  return "outro";
+}
+
+// ---------- catálogo ----------
+const produtoCache = new Map<string, Item | null>();
+async function produto(id: string): Promise<Item | null> {
+  if (!produtoCache.has(id)) {
+    const r = await tenta(() => meliGet<Item>(`/products/${id}`));
+    produtoCache.set(id, r.ok ? r.v : null);
+  }
+  return produtoCache.get(id) ?? null;
+}
+
+async function candidatos(item: Item): Promise<Array<[string, string]>> {
+  const vistos = new Map<string, string>();
+  if (item.catalog_product_id) vistos.set(item.catalog_product_id, "sugestao_do_ml");
+  const gtin = attr(item, "GTIN"), marca = attr(item, "BRAND"), modelo = attr(item, "MODEL");
+  const buscas: Array<[string, Record<string, string>]> = [];
+  if (gtin) buscas.push(["codigo_barras", { product_identifier: gtin }]);
+  if (marca && modelo) buscas.push(["marca_modelo", { q: `${marca} ${modelo}` }]);
+  buscas.push(["titulo", { q: item.title }]);
+  for (const [origem, b] of buscas) {
+    const r = await tenta(() => meliGet<{ results?: Item[] }>("/products/search", { status: "active", site_id: SITE, domain_id: item.domain_id, ...b, limit: 5 }));
+    if (r.ok) for (const p of r.v.results || []) if (!vistos.has(p.id)) vistos.set(p.id, origem);
+    if (vistos.size >= 8) break;
+  }
+  return [...vistos.entries()].slice(0, 8);
+}
+
+const ATTRS_LADO = ["GTIN", "BRAND", "MODEL", "UNITS_PER_PACK", "SALE_FORMAT", "VOLTAGE", "POWER", "DIAMETER", "LENGTH", "WIDTH", "HEIGHT", "CAPACITY", "COLOR", "MATERIAL"];
+function lado(titulo: string, attrs: Item[] | undefined, foto: string | undefined, link: string) {
+  const A = attrMap(attrs);
+  const d: Record<string, string> = {};
+  for (const k of ATTRS_LADO) if (A[k]) d[k] = A[k];
+  const q = Number(A.UNITS_PER_PACK) || quantidade(titulo);
+  return { titulo, quantidade: q ?? "não informa", ...d, foto, link };
+}
+
+// Monta a comparação lado a lado para o dono decidir.
+function paraDono(item: Item, p: Item, c: Comparacao) {
+  return {
+    anuncio: item.id,
+    veredito: c.veredito,
+    nosso_produto: lado(item.title, item.attributes, item.pictures?.[0]?.secure_url || item.pictures?.[0]?.url, item.permalink),
+    produto_catalogo: lado(p.name, p.attributes, p.pictures?.[0]?.url, `https://www.mercadolivre.com.br/p/${p.id}`),
+    catalog_product_id: p.id,
+    bate: c.motivos,
+    nao_bate: c.conflitos,
+    atencao: c.avisos,
+  };
+}
+
+async function analisar(item_id: string) {
+  const ir = await tenta(() => meliGet<Item>(`/items/${item_id}`));
+  if (!ir.ok) return { item: item_id, erro: ir.e };
+  const item = ir.v;
+  const lista: Array<{ p: Item; origem: string; c: Comparacao }> = [];
+  for (const [pid, origem] of await candidatos(item)) {
+    const p = await produto(pid);
+    if (p) lista.push({ p, origem, c: comparar(item, p) });
+  }
+  const ordem = { mesmo: 0, incerto: 1, diferente: 2 } as const;
+  lista.sort((a, b) => ordem[a.c.veredito] - ordem[b.c.veredito]);
+  const melhor = lista[0];
+  // Mais de um candidato "mesmo" também é dúvida: não dá para escolher sozinho.
+  const variosMesmo = lista.filter((x) => x.c.veredito === "mesmo").length > 1;
+  let resultado: string = melhor ? melhor.c.veredito : "sem_candidato";
+  if (variosMesmo) resultado = "incerto";
+  if (resultado === "incerto" && melhor) anotar("duvidas", paraDono(item, melhor.p, melhor.c));
+  if (resultado === "diferente" || resultado === "sem_candidato")
+    anotar("navegador", { item: item.id, titulo: item.title, motivo: resultado === "sem_candidato" ? "não achei o produto no catálogo" : `catálogo sugerido é outro produto (${melhor!.c.conflitos.join("; ")})`, catalogo: melhor?.p.id });
+  return {
+    anuncio: slim(item),
+    resultado,
+    catalogo: melhor ? { id: melhor.p.id, nome: melhor.p.name, origem: melhor.origem, ...melhor.c } : undefined,
+    outros: lista.slice(1, 4).map((x) => ({ id: x.p.id, nome: x.p.name, veredito: x.c.veredito })),
+  };
+}
+
+const ROTEIRO = `ROTEIRO — CONSERTAR ANÚNCIOS COM PROBLEMA (JadyponHidro)
+
+Regras do dono:
+- Vá até o FIM sem pedir confirmação de passos óbvios e sem narrar cada passo; no final revise um por um e entregue o resumo.
+- NUNCA ligue um anúncio a um produto do catálogo que não seja EXATAMENTE o mesmo produto.
+  O mesmo código de barras pode ser unidade de um lado e kit com 10 do outro: confira a QUANTIDADE sempre.
+  Texto diferente do ML não quer dizer produto diferente (o ML escreve do jeito dele), por isso confira tudo:
+  código de barras, marca, modelo, quantidade, medidas, potência, voltagem, cor e fotos.
+- TUDO o que ficar na dúvida vai para o dono: mostre no chat o NOSSO produto e o produto do CATÁLOGO lado a lado
+  (reparar_duvidas) e espere ele dizer o que fazer. Só ligue um caso incerto/diferente depois do "sim" dele para aquele par.
+- Preço: nunca mude sem o "sim" do dono para aquele anúncio.
+- Não trate "Próximos a serem pausados".
+- O que não der pela API vai para o relatório; o dono faz pelo navegador.
+
+Passos:
+0. reparar_testar_api (primeira vez ou se der erro).
+1. reparar_listar (todos).
+2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) → corrija só o que foi apontado (fotos, ficha técnica, título) com reparar_editar → reparar_reativar se continuar pausado. Se a API não aceitar, reparar_anotar.
+3. PARA VENDER NOVAMENTE e ELEGÍVEL PARA CONCORRÊNCIA: reparar_comparar_catalogo em lotes de até 20 →
+   - "mesmo": reparar_ligar_catalogo.
+   - "incerto": NÃO ligue; já fica em reparar_duvidas para o dono decidir.
+   - "diferente" / "sem_candidato": NÃO ligue; fica no relatório para o dono marcar "não é o mesmo produto" no navegador.
+4. INATIVOS POR DESCUMPRIR POLÍTICAS: só reparar_infracoes e anotar o motivo (não dá para recuperar).
+5. GANHAR DA CONCORRÊNCIA: reparar_concorrencia em lotes de até 50; não mude preço, as sugestões vão para o dono aprovar.
+6. reparar_conferir em todos os anúncios mexidos.
+7. Mostre ao dono: reparar_duvidas (lado a lado) e reparar_relatorio (feito / fazer no navegador / preços para aprovar / erros).`;
+
+export function registrarReparador(registerTool: Reg): void {
+  registerTool("reparar_roteiro", {
+    description: "LER PRIMEIRO para consertar anúncios com problema (pendentes, vender novamente, inativos, concorrência, elegíveis). Passo a passo e regras do dono.",
+    inputSchema: {},
+  }, async () => out(ROTEIRO));
+
+  registerTool("reparar_testar_api", {
+    description: "Somente leitura. Testa cada endereço da API usado pelo reparador e diz o que funciona.",
+    inputSchema: {},
+  }, async () => {
+    try {
+      const u = await userId();
+      const r: Record<string, string> = {};
+      const t = async (nome: string, f: () => Promise<unknown>) => { const x = await tenta(f); r[nome] = x.ok ? "OK" : `ERRO: ${x.e}`; return x; };
+      const rev = await t("listar_em_revisao", () => meliGet<{ results?: string[] }>(`/users/${u}/items/search`, { status: "under_review", limit: 5 }));
+      await t("listar_pausados_penalidade", () => meliGet(`/users/${u}/items/search`, { status: "paused", tags: "moderation_penalty", limit: 1 }));
+      const el = await t("listar_elegiveis", () => meliGet<{ results?: string[] }>(`/users/${u}/items/search`, { tags: "catalog_listing_eligible", status: "active", limit: 1 }));
+      const cat = await t("listar_catalogo", () => meliGet<{ results?: string[] }>(`/users/${u}/items/search`, { catalog_listing: "true", status: "active", limit: 1 }));
+      const ids = rev.ok ? (rev.v as { results?: string[] }).results || [] : [];
+      if (ids.length) await t("anuncios_em_lote", () => meliGet("/items/bulk", { ids: ids.slice(0, 2).join(",") }));
+      await t("infracoes", () => meliGet(`/moderations/infractions/${u}`, { language: "PT", limit: 1 }));
+      if (ids[0]) await t("ultima_moderacao", () => meliGet(`/moderations/last_moderation/${ids[0]}-ITM`));
+      const eid = el.ok ? ((el.v as { results?: string[] }).results || [])[0] : undefined;
+      if (eid) await t("elegibilidade", () => meliGet(`/items/${eid}/catalog_listing_eligibility`));
+      const cid = cat.ok ? ((cat.v as { results?: string[] }).results || [])[0] : undefined;
+      if (cid) await t("preco_para_ganhar", () => meliGet(`/items/${cid}/price_to_win`, { siteId: SITE, version: "v2" }));
+      await t("busca_catalogo", () => meliGet("/products/search", { status: "active", site_id: SITE, q: "registro esfera 3/4", limit: 1 }));
+      return out({ user_id: u, resultado: r });
+    } catch (e) { return erro(e); }
+  });
+
+  registerTool("reparar_listar", {
+    description: "Somente leitura. Lista anúncios por filtro: pendentes_corrigir, para_vender_novamente, inativos_politicas, concorrencia, elegiveis_concorrencia.",
+    inputSchema: { tipo: z.enum(["pendentes_corrigir", "para_vender_novamente", "inativos_politicas", "concorrencia", "elegiveis_concorrencia", "todos"]).default("todos") },
+  }, async ({ tipo }) => {
+    try {
+      const quer = (k: string) => tipo === "todos" || tipo === k;
+      const g: Record<string, unknown[]> = { pendentes_corrigir: [], para_vender_novamente: [], inativos_politicas: [], concorrencia: [], elegiveis_concorrencia: [] };
+      const erros: Record<string, string> = {};
+      if (quer("pendentes_corrigir") || quer("para_vender_novamente") || quer("inativos_politicas")) {
+        const ids = new Set<string>();
+        for (const q of [{ status: "under_review" }, { status: "paused", tags: "moderation_penalty" }] as Array<Record<string, string>>) {
+          const r = await tenta(() => buscarIds(q));
+          if (r.ok) r.v.forEach((i) => ids.add(i)); else erros[JSON.stringify(q)] = r.e;
+        }
+        for (const it of await bulk([...ids])) { const c = classificar(it); if (g[c] && quer(c)) g[c].push(slim(it)); }
+      }
+      if (quer("concorrencia")) { const r = await tenta(() => buscarIds({ catalog_listing: "true", status: "active" })); if (r.ok) g.concorrencia = r.v; else erros.concorrencia = r.e; }
+      if (quer("elegiveis_concorrencia")) { const r = await tenta(() => buscarIds({ tags: "catalog_listing_eligible", status: "active" })); if (r.ok) g.elegiveis_concorrencia = r.v; else erros.elegiveis = r.e; }
+      return out({ resumo: Object.fromEntries(Object.entries(g).map(([k, v]) => [k, v.length])), grupos: g, erros });
+    } catch (e) { return erro(e); }
+  });
+
+  registerTool("reparar_infracoes", {
+    description: "Somente leitura. Motivo de cada infração e como corrigir. Com item_ids, traz a última moderação de cada anúncio.",
+    inputSchema: { item_ids: z.array(z.string()).max(30).optional(), desde: z.string().optional() },
+  }, async ({ item_ids, desde }) => {
+    try {
+      if (item_ids?.length) {
+        const res = [];
+        for (const id of item_ids) { const r = await tenta(() => meliGet(`/moderations/last_moderation/${id}-ITM`)); res.push(r.ok ? { item: id, moderacao: r.v } : { item: id, erro: r.e }); }
+        return out(res);
+      }
+      const u = await userId();
+      const r = await meliGet<{ infractions?: Item[] }>(`/moderations/infractions/${u}`, { language: "PT", date_created_since: desde, limit: 20 });
+      return out((r.infractions || []).map((i) => ({
+        item: i.element_id || i.related_item_id, data: i.date_created, filtro: i.filter?.name || i.name, secao: i.section_name,
+        motivo: i.reason || (i.wordings || []).find((w: Item) => w.type === "REASON")?.value,
+        como_corrigir: i.remedy || (i.wordings || []).find((w: Item) => w.type === "REMEDY")?.value,
+      })));
+    } catch (e) { return erro(e); }
+  });
+
+  registerTool("reparar_comparar_catalogo", {
+    description: "Somente leitura. Compara anúncios com o catálogo (sugestão do ML, código de barras, marca+modelo, título), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Incertos vão para reparar_duvidas.",
+    inputSchema: { item_ids: z.array(z.string()).min(1).max(20) },
+  }, async ({ item_ids }) => {
+    const res = [];
+    for (const id of item_ids) res.push(await analisar(id));
+    return out(res);
+  });
+
+  registerTool("reparar_duvidas", {
+    description: "Somente leitura. Lista, lado a lado, NOSSO produto x produto do CATÁLOGO de cada caso em dúvida, para mostrar ao dono no chat e ele decidir.",
+    inputSchema: {},
+  }, async () => out({ total: rel.duvidas.length, casos: rel.duvidas }));
+
+  registerTool("reparar_ligar_catalogo", {
+    description: "ESCREVE: liga o anúncio ao catálogo. O plugin compara de novo e só liga se for 'mesmo'. Incerto/diferente só com aprovado_pelo_dono=true, depois do 'sim' dele no chat para este par.",
+    inputSchema: { item_id: z.string(), catalog_product_id: z.string(), variation_id: z.number().optional(), aprovado_pelo_dono: z.boolean().default(false) },
+  }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono }) => {
+    try {
+      const item = await meliGet<Item>(`/items/${item_id}`);
+      const p = await produto(catalog_product_id);
+      if (!p) return out({ recusado: true, motivo: "produto do catálogo não encontrado" });
+      const c = comparar(item, p);
+      if (c.veredito !== "mesmo" && !aprovado_pelo_dono) {
+        if (!rel.duvidas.some((d) => d.anuncio === item_id && d.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c));
+        return out({ recusado: true, veredito: c.veredito, nao_bate: c.conflitos, atencao: c.avisos, motivo: "Não é certeza que é o mesmo produto. Mostre ao dono (reparar_duvidas) e só ligue com o 'sim' dele." });
+      }
+      if ((item.variations || []).length && !variation_id) return out({ recusado: true, motivo: "Anúncio tem variações: informe variation_id." });
+      const r = await meliPost<Item>("/items/catalog_listings", { item_id, catalog_product_id, ...(variation_id ? { variation_id } : {}) });
+      anotar("feitos", { item: item_id, titulo: item.title, acao: `ligado ao catálogo ${catalog_product_id}`, veredito: c.veredito, aprovado_pelo_dono });
+      return out({ ok: true, veredito: c.veredito, anuncio_catalogo: r.id });
+    } catch (e) { anotar("erros", { item: item_id, acao: "ligar ao catálogo", erro: msg(e) }); return erro(e); }
+  });
+
+  registerTool("reparar_concorrencia", {
+    description: "Somente leitura. Anúncios de catálogo: ganhando/perdendo, preço atual, preço para ganhar, fatores (Full, parcelas) e se há automação de preço. Sugestões vão para o dono aprovar.",
+    inputSchema: { item_ids: z.array(z.string()).min(1).max(50) },
+  }, async ({ item_ids }) => {
+    const res = [];
+    for (const id of item_ids) {
+      const p = await tenta(() => meliGet<Item>(`/items/${id}/price_to_win`, { siteId: SITE, version: "v2" }));
+      if (!p.ok) { res.push({ item: id, erro: p.e }); continue; }
+      const a = await tenta(() => meliGet<Item>(`/pricing-automation/items/${id}/rules`));
+      const automacao = a.ok && /"status"\s*:\s*"active"/i.test(JSON.stringify(a.v)) ? "LIGADA (API não muda o preço)" : "não";
+      const l = { item: id, status: p.v.status, preco_atual: p.v.current_price, preco_para_ganhar: p.v.price_to_win, fatores: (p.v.boosts || []).filter((b: Item) => b.status !== "boosted").map((b: Item) => b.description), automacao_preco: automacao };
+      if (p.v.status && p.v.status !== "winning") anotar("precos", l);
+      res.push(l);
+    }
+    return out(res);
+  });
+
+  registerTool("reparar_editar", {
+    description: "ESCREVE: corrige campos do anúncio apontados na infração (title, pictures, attributes...). Mudar preço exige aprovado_pelo_dono=true.",
+    inputSchema: { item_id: z.string(), campos: z.record(z.any()), aprovado_pelo_dono: z.boolean().default(false) },
+  }, async ({ item_id, campos, aprovado_pelo_dono }) => {
+    if (("price" in campos || "base_price" in campos) && !aprovado_pelo_dono) return out({ recusado: true, motivo: "Mudança de preço só com o 'sim' do dono." });
+    try {
+      const r = await meliPut<Item>(`/items/${item_id}`, campos);
+      anotar("feitos", { item: item_id, titulo: r.title, acao: `editado: ${Object.keys(campos).join(", ")}` });
+      return out({ ok: true, item: slim(r) });
+    } catch (e) { anotar("erros", { item: item_id, acao: `editar ${Object.keys(campos).join(",")}`, erro: msg(e) }); return erro(e); }
+  });
+
+  registerTool("reparar_reativar", {
+    description: "ESCREVE: reativa um anúncio pausado depois de corrigido.",
+    inputSchema: { item_id: z.string() },
+  }, async ({ item_id }) => {
+    try {
+      const r = await meliPut<Item>(`/items/${item_id}`, { status: "active" });
+      anotar("feitos", { item: item_id, titulo: r.title, acao: "reativado" });
+      return out({ ok: true, item: slim(r) });
+    } catch (e) { anotar("erros", { item: item_id, acao: "reativar", erro: msg(e) }); return erro(e); }
+  });
+
+  registerTool("reparar_conferir", {
+    description: "Somente leitura. Relê anúncios depois da correção: status, sub_status e alertas.",
+    inputSchema: { item_ids: z.array(z.string()).min(1).max(50) },
+  }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
+
+  registerTool("reparar_anotar", {
+    description: "Anota no relatório algo que não deu pela API e que o dono vai fazer pelo navegador.",
+    inputSchema: { item_id: z.string(), titulo: z.string().optional(), motivo: z.string() },
+  }, async ({ item_id, titulo, motivo }) => { anotar("navegador", { item: item_id, titulo, motivo }); return out({ ok: true }); });
+
+  registerTool("reparar_relatorio", {
+    description: "Relatório final curto: feito, fazer no navegador, dúvidas para o dono, preços para aprovar e erros. Também salva em arquivo.",
+    inputSchema: {},
+  }, async () => {
+    const unico = (a: Linha[]) => [...new Map(a.map((x) => [`${x.item}|${x.motivo}`, x])).values()];
+    const r = {
+      data: new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }),
+      totais: { feitos: rel.feitos.length, fazer_no_navegador: unico(rel.navegador).length, duvidas_para_o_dono: rel.duvidas.length, precos_para_aprovar: rel.precos.length, erros: rel.erros.length },
+      feitos: rel.feitos, fazer_no_navegador: unico(rel.navegador),
+      duvidas_para_o_dono: rel.duvidas.map((d) => ({ anuncio: d.anuncio, catalogo: d.catalog_product_id, nao_bate: d.nao_bate, atencao: d.atencao })),
+      precos_para_aprovar: rel.precos, erros: rel.erros,
+    };
+    let arquivo: string | undefined;
+    try {
+      const dir = path.dirname(config.tokensFile);
+      fs.mkdirSync(dir, { recursive: true });
+      arquivo = path.join(dir, `relatorio-reparador-${new Date().toISOString().slice(0, 10)}.json`);
+      fs.writeFileSync(arquivo, JSON.stringify(r, null, 2));
+    } catch { /* só não salva o arquivo */ }
+    return out({ ...r, arquivo });
+  });
+}
+
+export const REPARADOR_TOOLS = [
+  "reparar_roteiro", "reparar_testar_api", "reparar_listar", "reparar_infracoes", "reparar_comparar_catalogo",
+  "reparar_duvidas", "reparar_ligar_catalogo", "reparar_concorrencia", "reparar_editar", "reparar_reativar",
+  "reparar_conferir", "reparar_anotar", "reparar_relatorio",
+] as const;
+export const REPARADOR_WRITE = ["reparar_ligar_catalogo", "reparar_editar", "reparar_reativar"] as const;

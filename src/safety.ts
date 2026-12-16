@@ -61,6 +61,19 @@ export const ALL_TOOLS: readonly string[] = [
   "status_lote",
   "script_fotos_ia",
   "publicar_lote",
+  "reparar_roteiro",
+  "reparar_testar_api",
+  "reparar_listar",
+  "reparar_infracoes",
+  "reparar_comparar_catalogo",
+  "reparar_duvidas",
+  "reparar_ligar_catalogo",
+  "reparar_concorrencia",
+  "reparar_editar",
+  "reparar_reativar",
+  "reparar_conferir",
+  "reparar_anotar",
+  "reparar_relatorio",
 ];
 
 export const WRITE_TOOLS: Set<string> = new Set([
@@ -77,6 +90,9 @@ export const WRITE_TOOLS: Set<string> = new Set([
   "create_catalog_listing",
   "add_item_to_promotion",
   "manage_question_blacklist",
+  "reparar_ligar_catalogo",
+  "reparar_editar",
+  "reparar_reativar",
 ]);
 
 const READ_TOOLS = ALL_TOOLS.filter((t) => !WRITE_TOOLS.has(t));

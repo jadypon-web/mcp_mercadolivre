@@ -1222,13 +1222,13 @@ var require_util = __commonJS({
       return jsPropertySyntax ? (0, codegen_1.getProperty)(dataProp).toString() : "/" + escapeJsonPointer(dataProp);
     }
     exports.getErrorPath = getErrorPath;
-    function checkStrictMode(it2, msg, mode = it2.opts.strictSchema) {
+    function checkStrictMode(it2, msg2, mode = it2.opts.strictSchema) {
       if (!mode)
         return;
-      msg = `strict mode: ${msg}`;
+      msg2 = `strict mode: ${msg2}`;
       if (mode === true)
-        throw new Error(msg);
-      it2.self.logger.warn(msg);
+        throw new Error(msg2);
+      it2.self.logger.warn(msg2);
     }
     exports.checkStrictMode = checkStrictMode;
   }
@@ -1960,11 +1960,11 @@ var require_keyword = __commonJS({
       if (def.validateSchema) {
         const valid = def.validateSchema(schema[keyword]);
         if (!valid) {
-          const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self2.errorsText(def.validateSchema.errors);
+          const msg2 = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self2.errorsText(def.validateSchema.errors);
           if (opts.validateSchema === "log")
-            self2.logger.error(msg);
+            self2.logger.error(msg2);
           else
-            throw new Error(msg);
+            throw new Error(msg2);
         }
       }
     }
@@ -2483,13 +2483,13 @@ var require_validate = __commonJS({
         throw new Error("async schema in sync schema");
     }
     function commentKeyword({ gen, schemaEnv, schema, errSchemaPath, opts }) {
-      const msg = schema.$comment;
+      const msg2 = schema.$comment;
       if (opts.$comment === true) {
-        gen.code((0, codegen_1._)`${names_1.default.self}.logger.log(${msg})`);
+        gen.code((0, codegen_1._)`${names_1.default.self}.logger.log(${msg2})`);
       } else if (typeof opts.$comment == "function") {
         const schemaPath = (0, codegen_1.str)`${errSchemaPath}/$comment`;
         const rootName = gen.scopeValue("root", { ref: schemaEnv.root });
-        gen.code((0, codegen_1._)`${names_1.default.self}.opts.$comment(${msg}, ${schemaPath}, ${rootName}.schema)`);
+        gen.code((0, codegen_1._)`${names_1.default.self}.opts.$comment(${msg2}, ${schemaPath}, ${rootName}.schema)`);
       }
     }
     function returnResults(it2) {
@@ -2608,10 +2608,10 @@ var require_validate = __commonJS({
       }
       it2.dataTypes = ts2;
     }
-    function strictTypesError(it2, msg) {
+    function strictTypesError(it2, msg2) {
       const schemaPath = it2.schemaEnv.baseId + it2.errSchemaPath;
-      msg += ` at "${schemaPath}" (strictTypes)`;
-      (0, util_1.checkStrictMode)(it2, msg, it2.opts.strictTypes);
+      msg2 += ` at "${schemaPath}" (strictTypes)`;
+      (0, util_1.checkStrictMode)(it2, msg2, it2.opts.strictTypes);
     }
     var KeywordCxt = class {
       constructor(it2, def, keyword) {
@@ -2865,8 +2865,8 @@ var require_ref_error = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     var resolve_1 = require_resolve();
     var MissingRefError = class extends Error {
-      constructor(resolver, baseId, ref, msg) {
-        super(msg || `can't resolve reference ${ref} from id ${baseId}`);
+      constructor(resolver, baseId, ref, msg2) {
+        super(msg2 || `can't resolve reference ${ref} from id ${baseId}`);
         this.missingRef = (0, resolve_1.resolveUrl)(resolver, baseId, ref);
         this.missingSchema = (0, resolve_1.normalizeId)((0, resolve_1.getFullPath)(resolver, this.missingRef));
       }
@@ -3277,8 +3277,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path11) {
-      let input = path11;
+    function removeDotSegments(path12) {
+      let input = path12;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3687,8 +3687,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path11 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path11 && path11 !== "/" ? path11 : void 0;
+        const path12 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path12 && path12 !== "/" ? path12 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -4640,7 +4640,7 @@ var require_core = __commonJS({
       errorsText(errors = this.errors, { separator = ", ", dataVar = "data" } = {}) {
         if (!errors || errors.length === 0)
           return "No errors";
-        return errors.map((e3) => `${dataVar}${e3.instancePath} ${e3.message}`).reduce((text, msg) => text + separator + msg);
+        return errors.map((e3) => `${dataVar}${e3.instancePath} ${e3.message}`).reduce((text, msg2) => text + separator + msg2);
       }
       $dataMetaSchema(metaSchema, keywordsJsonPointers) {
         const rules = this.RULES.all;
@@ -4729,11 +4729,11 @@ var require_core = __commonJS({
     Ajv2.ValidationError = validation_error_1.default;
     Ajv2.MissingRefError = ref_error_1.default;
     exports.default = Ajv2;
-    function checkOptions(checkOpts, options, msg, log = "error") {
+    function checkOptions(checkOpts, options, msg2, log = "error") {
       for (const key in checkOpts) {
         const opt = key;
         if (opt in options)
-          this.logger[log](`${msg}: option ${key}. ${checkOpts[opt]}`);
+          this.logger[log](`${msg2}: option ${key}. ${checkOpts[opt]}`);
       }
     }
     function getSchEnv(keyRef) {
@@ -5235,8 +5235,8 @@ var require_required = __commonJS({
           for (const requiredKey of schema) {
             if ((props === null || props === void 0 ? void 0 : props[requiredKey]) === void 0 && !definedProperties.has(requiredKey)) {
               const schemaPath = it2.schemaEnv.baseId + it2.errSchemaPath;
-              const msg = `required property "${requiredKey}" is not defined at "${schemaPath}" (strictRequired)`;
-              (0, util_1.checkStrictMode)(it2, msg, it2.opts.strictRequired);
+              const msg2 = `required property "${requiredKey}" is not defined at "${schemaPath}" (strictRequired)`;
+              (0, util_1.checkStrictMode)(it2, msg2, it2.opts.strictRequired);
             }
           }
         }
@@ -5606,8 +5606,8 @@ var require_items = __commonJS({
         const l2 = schArr.length;
         const fullTuple = l2 === sch.minItems && (l2 === sch.maxItems || sch[extraItems] === false);
         if (opts.strictTuples && !fullTuple) {
-          const msg = `"${keyword}" is ${l2}-tuple, but minItems or maxItems/${extraItems} are not specified or different at path "${errSchemaPath}"`;
-          (0, util_1.checkStrictMode)(it2, msg, opts.strictTuples);
+          const msg2 = `"${keyword}" is ${l2}-tuple, but minItems or maxItems/${extraItems} are not specified or different at path "${errSchemaPath}"`;
+          (0, util_1.checkStrictMode)(it2, msg2, opts.strictTuples);
         }
       }
     }
@@ -7201,12 +7201,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs12, exportName) {
+    function addFormats(ajv, list, fs13, exportName) {
       var _a2;
       var _b;
       (_a2 = (_b = ajv.opts.code).formats) !== null && _a2 !== void 0 ? _a2 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs12[f2]);
+        ajv.addFormat(f2, fs13[f2]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8797,9 +8797,9 @@ var require_decoder = __commonJS({
         return a2 < 0 ? 0 : a2 > 255 ? 255 : a2;
       }
       constructor.prototype = {
-        load: function load(path11) {
+        load: function load(path12) {
           var xhr = new XMLHttpRequest();
-          xhr.open("GET", path11, true);
+          xhr.open("GET", path12, true);
           xhr.responseType = "arraybuffer";
           xhr.onload = (function() {
             var data = new Uint8Array(xhr.response || xhr.mozResponseArrayBuffer);
@@ -11019,14 +11019,14 @@ var require_sync_inflate = __commonJS({
         let have = availOutBefore - availOutAfter;
         assert3(have >= 0, "have should not go down");
         if (have > 0) {
-          let out = self2._buffer.slice(self2._offset, self2._offset + have);
+          let out2 = self2._buffer.slice(self2._offset, self2._offset + have);
           self2._offset += have;
-          if (out.length > leftToInflate) {
-            out = out.slice(0, leftToInflate);
+          if (out2.length > leftToInflate) {
+            out2 = out2.slice(0, leftToInflate);
           }
-          buffers.push(out);
-          nread += out.length;
-          leftToInflate -= out.length;
+          buffers.push(out2);
+          nread += out2.length;
+          leftToInflate -= out2.length;
           if (leftToInflate === 0) {
             return false;
           }
@@ -59969,8 +59969,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path11, errorMaps, issueData } = params;
-  const fullPath = [...path11, ...issueData.path || []];
+  const { data, path: path12, errorMaps, issueData } = params;
+  const fullPath = [...path12, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -60086,11 +60086,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path11, key) {
+  constructor(parent, value, path12, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path11;
+    this._path = path12;
     this._key = key;
   }
   get path() {
@@ -63727,10 +63727,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path11) {
-  if (!path11)
+function getElementAtPath(obj, path12) {
+  if (!path12)
     return obj;
-  return path11.reduce((acc, key) => acc?.[key], obj);
+  return path12.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -64050,11 +64050,11 @@ function aborted(x2, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path11, issues) {
+function prefixIssues(path12, issues) {
   return issues.map((iss) => {
     var _a2;
     (_a2 = iss).path ?? (_a2.path = []);
-    iss.path.unshift(path11);
+    iss.path.unshift(path12);
     return iss;
   });
 }
@@ -66548,13 +66548,13 @@ function _array(Class2, element, params) {
   });
 }
 function _custom(Class2, fn2, _params) {
-  const norm2 = normalizeParams(_params);
-  norm2.abort ?? (norm2.abort = true);
+  const norm3 = normalizeParams(_params);
+  norm3.abort ?? (norm3.abort = true);
   const schema = new Class2({
     type: "custom",
     check: "custom",
     fn: fn2,
-    ...norm2
+    ...norm3
   });
   return schema;
 }
@@ -67465,11 +67465,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path11) {
-  if (path11.length === 0) {
+function getDotPath(path12) {
+  if (path12.length === 0) {
     return "object root";
   }
-  return path11.reduce((acc, seg, index) => {
+  return path12.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -68173,11 +68173,11 @@ var ZodPipe = /* @__PURE__ */ $constructor("ZodPipe", (inst, def) => {
   inst.in = def.in;
   inst.out = def.out;
 });
-function pipe(in_, out) {
+function pipe(in_, out2) {
   return new ZodPipe({
     type: "pipe",
     in: in_,
-    out
+    out: out2
     // ...util.normalizeParams(params),
   });
 }
@@ -73727,8 +73727,8 @@ var StdioServerTransport = class {
 
 // src/index.ts
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import fs11 from "node:fs";
-import path10 from "node:path";
+import fs12 from "node:fs";
+import path11 from "node:path";
 
 // src/config.ts
 import fs from "node:fs";
@@ -73949,9 +73949,9 @@ var MeliApiError = class extends Error {
   details;
 };
 var sleep = (ms2) => new Promise((r2) => setTimeout(r2, ms2));
-async function request(method, path11, opts = {}, retried = false) {
+async function request(method, path12, opts = {}, retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path11);
+  const url = new URL(BASE_URL + path12);
   for (const [key, value] of Object.entries(opts.params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -73987,7 +73987,7 @@ async function request(method, path11, opts = {}, retried = false) {
   }
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return request(method, path11, opts, true);
+    return request(method, path12, opts, true);
   }
   if (!res.ok) {
     let message = res.statusText;
@@ -74003,14 +74003,14 @@ async function request(method, path11, opts = {}, retried = false) {
   if (res.status === 204) return void 0;
   return await res.json();
 }
-var meliGet = (path11, params) => request("GET", path11, { params });
-var meliPost = (path11, body, params) => request("POST", path11, { body, params });
-var meliPut = (path11, body, params) => request("PUT", path11, { body, params });
-var meliDelete = (path11, params) => request("DELETE", path11, { params });
-var meliPostForm = (path11, formData, params) => request("POST", path11, { formData, params });
-async function meliGetRaw(path11, params, accept = "application/octet-stream", retried = false) {
+var meliGet = (path12, params) => request("GET", path12, { params });
+var meliPost = (path12, body, params) => request("POST", path12, { body, params });
+var meliPut = (path12, body, params) => request("PUT", path12, { body, params });
+var meliDelete = (path12, params) => request("DELETE", path12, { params });
+var meliPostForm = (path12, formData, params) => request("POST", path12, { formData, params });
+async function meliGetRaw(path12, params, accept = "application/octet-stream", retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path11);
+  const url = new URL(BASE_URL + path12);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -74022,7 +74022,7 @@ async function meliGetRaw(path11, params, accept = "application/octet-stream", r
   });
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return meliGetRaw(path11, params, accept, true);
+    return meliGetRaw(path12, params, accept, true);
   }
   const contentType = res.headers.get("content-type") ?? "";
   if (!res.ok || contentType.includes("application/json")) {
@@ -74101,7 +74101,20 @@ var ALL_TOOLS = [
   "preparar_lote",
   "status_lote",
   "script_fotos_ia",
-  "publicar_lote"
+  "publicar_lote",
+  "reparar_roteiro",
+  "reparar_testar_api",
+  "reparar_listar",
+  "reparar_infracoes",
+  "reparar_comparar_catalogo",
+  "reparar_duvidas",
+  "reparar_ligar_catalogo",
+  "reparar_concorrencia",
+  "reparar_editar",
+  "reparar_reativar",
+  "reparar_conferir",
+  "reparar_anotar",
+  "reparar_relatorio"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -74116,7 +74129,10 @@ var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "send_claim_message",
   "create_catalog_listing",
   "add_item_to_promotion",
-  "manage_question_blacklist"
+  "manage_question_blacklist",
+  "reparar_ligar_catalogo",
+  "reparar_editar",
+  "reparar_reativar"
 ]);
 var READ_TOOLS = ALL_TOOLS.filter((t5) => !WRITE_TOOLS.has(t5));
 var PROFILES = {
@@ -74583,7 +74599,7 @@ function fotoPequena(file2) {
 }
 var fotosDescartadas = [];
 async function resolvePictureRefs(refs, folder) {
-  const out = [];
+  const out2 = [];
   const files = [];
   const order = [];
   const root = findPhotosDir();
@@ -74622,8 +74638,8 @@ async function resolvePictureRefs(refs, folder) {
   for (const item of order) if (typeof item !== "string") files.push(item.file);
   const ids = await Promise.all(files.map(uploadFile));
   let i2 = 0;
-  for (const item of order) out.push(typeof item === "string" ? item : ids[i2++]);
-  return out;
+  for (const item of order) out2.push(typeof item === "string" ? item : ids[i2++]);
+  return out2;
 }
 function findImagesByName(query, max = 10) {
   const root = findPhotosDir();
@@ -74843,7 +74859,7 @@ function ampliar(arq) {
     if (k2 <= 1 && cw === sw && ch2 === sh) return false;
     const W2 = Math.max(1, Math.round(cw * Math.max(k2, 1))), H2 = Math.max(1, Math.round(ch2 * Math.max(k2, 1)));
     const kk = W2 / cw;
-    const out = Buffer.alloc(W2 * H2 * 4, 255);
+    const out2 = Buffer.alloc(W2 * H2 * 4, 255);
     for (let y2 = 0; y2 < H2; y2++) {
       const fy = Math.min(ch2 - 1, Math.max(0, (y2 + 0.5) / kk - 0.5)), ya2 = Math.floor(fy), yb = Math.min(ch2 - 1, ya2 + 1), dy = fy - ya2;
       for (let x2 = 0; x2 < W2; x2++) {
@@ -74854,13 +74870,13 @@ function ampliar(arq) {
           return (src[i2 + 3] ?? 255) < 20 ? 255 : src[i2 + c2];
         };
         for (let c2 = 0; c2 < 3; c2++)
-          out[o2 + c2] = Math.round(at2(xa2, ya2, c2) * (1 - dx) * (1 - dy) + at2(xb, ya2, c2) * dx * (1 - dy) + at2(xa2, yb, c2) * (1 - dx) * dy + at2(xb, yb, c2) * dx * dy);
-        out[o2 + 3] = 255;
+          out2[o2 + c2] = Math.round(at2(xa2, ya2, c2) * (1 - dx) * (1 - dy) + at2(xb, ya2, c2) * dx * (1 - dy) + at2(xa2, yb, c2) * (1 - dx) * dy + at2(xb, yb, c2) * dx * dy);
+        out2[o2 + 3] = 255;
       }
     }
     const L2 = Math.max(W2, H2), q2 = Buffer.alloc(L2 * L2 * 4, 255);
     const ox = Math.floor((L2 - W2) / 2), oy = Math.floor((L2 - H2) / 2);
-    for (let y2 = 0; y2 < H2; y2++) out.copy(q2, ((y2 + oy) * L2 + ox) * 4, y2 * W2 * 4, (y2 + 1) * W2 * 4);
+    for (let y2 = 0; y2 < H2; y2++) out2.copy(q2, ((y2 + oy) * L2 + ox) * 4, y2 * W2 * 4, (y2 + 1) * W2 * 4);
     const novo = import_jpeg_js2.default.encode({ data: q2, width: L2, height: L2 }, 92).data;
     fs5.writeFileSync(png ? arq.replace(/\.png$/i, ".jpg") : arq, novo);
     if (png) fs5.unlinkSync(arq);
@@ -74935,8 +74951,8 @@ async function call1(model, prompt, search) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg = data?.error?.message ?? res.statusText;
-    const err = new Error(`HTTP ${res.status}: ${String(msg).slice(0, 200)}`);
+    const msg2 = data?.error?.message ?? res.statusText;
+    const err = new Error(`HTTP ${res.status}: ${String(msg2).slice(0, 200)}`);
     err.status = res.status;
     throw err;
   }
@@ -75086,21 +75102,21 @@ function limpa(t5) {
   return t5.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
 }
 function linksDuckDuckGo(html) {
-  const out = [];
+  const out2 = [];
   for (const m2 of html.matchAll(/class="result__a"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h2 = m2[1].replace(/&amp;/g, "&");
     if (h2.startsWith("//")) h2 = "https:" + h2;
     try {
       const u2 = new URL(h2);
       const real = u2.searchParams.get("uddg");
-      out.push({ url: real ? decodeURIComponent(real) : h2, titulo: limpa(m2[2]) });
+      out2.push({ url: real ? decodeURIComponent(real) : h2, titulo: limpa(m2[2]) });
     } catch {
     }
   }
-  return out;
+  return out2;
 }
 function linksBing(html) {
-  const out = [];
+  const out2 = [];
   for (const m2 of html.matchAll(/<li class="b_algo"[\s\S]*?<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)) {
     let h2 = m2[1].replace(/&amp;/g, "&");
     try {
@@ -75109,11 +75125,11 @@ function linksBing(html) {
       if (u2.hostname.endsWith("bing.com") && enc && enc.startsWith("a1")) {
         h2 = Buffer.from(enc.slice(2).replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8");
       }
-      if (/^https?:/i.test(h2)) out.push({ url: h2, titulo: limpa(m2[2]) });
+      if (/^https?:/i.test(h2)) out2.push({ url: h2, titulo: limpa(m2[2]) });
     } catch {
     }
   }
-  return out;
+  return out2;
 }
 function semAcento(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -75160,30 +75176,30 @@ function eanValido(c2) {
   d2.reverse().forEach((n2, i2) => soma += n2 * (i2 % 2 === 0 ? 3 : 1));
   return (10 - soma % 10) % 10 === dv;
 }
-function tokens(produto) {
+function tokens(produto2) {
   return Array.from(
     new Set(
-      produto.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((t5) => t5.length >= 2 && !PARADA.has(t5) && !/^\d{6,}$/.test(t5))
+      produto2.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").split(/[^a-z0-9]+/).filter((t5) => t5.length >= 2 && !PARADA.has(t5) && !/^\d{6,}$/.test(t5))
     )
   );
 }
-function relevancia(produto, html) {
-  const tk = tokens(produto);
+function relevancia(produto2, html) {
+  const tk = tokens(produto2);
   if (!tk.length) return 0;
   const titulo = (html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "") + " " + (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "");
   const alvo = (titulo + " " + paraTexto(html).slice(0, 4e3)).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   return tk.filter((t5) => alvo.includes(t5)).length / tk.length;
 }
-function linhaDeTabela(texto, produto) {
-  const tk = tokens(produto).filter((t5) => !/^(pvc|tigre|amanco|krona|fortlev|docol)$/.test(t5));
+function linhaDeTabela(texto, produto2) {
+  const tk = tokens(produto2).filter((t5) => !/^(pvc|tigre|amanco|krona|fortlev|docol)$/.test(t5));
   let melhor = null;
   for (const m2 of texto.matchAll(/(\d{1,4}(?:[.,]\d{1,2})?)\s+(789\d{10})(?:\s+(789\d{10}))?/g)) {
     if (!eanValido(m2[2])) continue;
     const ini = Math.max(0, (m2.index ?? 0) - 110);
     const antes = semAcento(texto.slice(ini, m2.index ?? 0));
     const casou2 = tk.length ? tk.filter((t5) => new RegExp(`(^|[^a-z0-9])${t5.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(antes) || antes.includes(t5)).length / tk.length : 0;
-    const nums = tk.filter((t5) => /\d/.test(t5));
-    if (!nums.every((t5) => antes.includes(t5))) continue;
+    const nums2 = tk.filter((t5) => /\d/.test(t5));
+    if (!nums2.every((t5) => antes.includes(t5))) continue;
     const peso = numero(m2[1]);
     if (!melhor || casou2 > melhor.casou) {
       melhor = { ean: m2[2], ean_embalagem: m2[3] && eanValido(m2[3]) ? m2[3] : void 0, peso_g: peso > 0 && peso < 5e4 ? peso : void 0, casou: casou2 };
@@ -75223,7 +75239,7 @@ function extrairDeTexto(textoBase, html = "") {
     if (!/^k|^quilo/i.test(pm.u) && g2 > 0 && g2 < 5) g2 = g2 * 1e3;
     if (g2 > 0 && g2 < 2e5) c2.peso_g = Math.round(g2 * 10) / 10;
   }
-  const medida = (rot) => {
+  const medida2 = (rot) => {
     const a2 = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?[^\\d]{0,22}([\\d.,]+)\\s*(mm|cm|m)\\b`, "i"));
     const b2 = texto.match(new RegExp(`${rot}(?: do produto| da embalagem| total)?\\s*\\(?\\s*(mm|cm|m)\\s*\\)?[^\\d]{0,15}([\\d.,]+)`, "i"));
     const m2 = a2 ? [a2[0], a2[1], a2[2]] : b2 ? [b2[0], b2[2], b2[1]] : null;
@@ -75245,10 +75261,10 @@ function extrairDeTexto(textoBase, html = "") {
     const v2 = [x3[1], x3[3], x3[4]].map((t5) => Math.round(numero(t5) * f2 * 100) / 100);
     if (v2.every((n2) => n2 > 0 && n2 < 1e3)) [c2.altura_cm, c2.largura_cm, c2.comprimento_cm] = v2;
   }
-  c2.altura_cm = c2.altura_cm ?? medida("altura");
-  c2.largura_cm = c2.largura_cm ?? medida("largura");
-  c2.comprimento_cm = c2.comprimento_cm ?? medida("comprimento") ?? medida("profundidade");
-  c2.diametro_cm = medida("di[\xE2a]metro");
+  c2.altura_cm = c2.altura_cm ?? medida2("altura");
+  c2.largura_cm = c2.largura_cm ?? medida2("largura");
+  c2.comprimento_cm = c2.comprimento_cm ?? medida2("comprimento") ?? medida2("profundidade");
+  c2.diametro_cm = medida2("di[\xE2a]metro");
   const ncm = texto.match(/\bncm\b[^\d]{0,15}(\d{4}\.?\d{2}\.?\d{2})/i);
   if (ncm) c2.ncm = ncm[1].replace(/\./g, "");
   const cest = texto.match(/\bcest\b[^\d]{0,15}(\d{2}\.?\d{3}\.?\d{2})/i);
@@ -75266,8 +75282,8 @@ var ROTULO = {
   cest: "CEST",
   ean: "EAN"
 };
-function dadosDoCatalogo(produto, itens) {
-  const tk = tokens(produto).filter((t5) => t5 !== "pvc");
+function dadosDoCatalogo(produto2, itens) {
+  const tk = tokens(produto2).filter((t5) => t5 !== "pvc");
   let melhor = null;
   for (const it2 of itens) {
     const alvo = semAcento(it2.name ?? "");
@@ -75305,9 +75321,9 @@ function dadosDoCatalogo(produto, itens) {
   }
   return Object.keys(c2).length ? { campos: c2, exato, nome: melhor.it.name } : null;
 }
-async function pesquisarDadosProduto(produto, catalogo) {
-  const doCatalogo = catalogo ? catalogo(produto).catch(() => []) : Promise.resolve([]);
-  const limpo = produto.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim() || produto;
+async function pesquisarDadosProduto(produto2, catalogo) {
+  const doCatalogo = catalogo ? catalogo(produto2).catch(() => []) : Promise.resolve([]);
+  const limpo = produto2.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim() || produto2;
   const consultas = [`${limpo} ficha t\xE9cnica pdf`, limpo, `${limpo} comprar`];
   const tk = tokens(limpo);
   const notas = [];
@@ -75316,7 +75332,7 @@ async function pesquisarDadosProduto(produto, catalogo) {
   const urls = [];
   const escolher = (minimo) => {
     const vistos = /* @__PURE__ */ new Set();
-    const out = [];
+    const out2 = [];
     for (const r2 of todos) {
       const h2 = host(r2.url);
       const pdf = /\.pdf(\?|$)/i.test(r2.url);
@@ -75325,9 +75341,9 @@ async function pesquisarDadosProduto(produto, catalogo) {
       const casou2 = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
       if (casou2 < (pdf ? 0.15 : minimo)) continue;
       vistos.add(pdf ? r2.url : h2);
-      out.push(r2.url);
+      out2.push(r2.url);
     }
-    return out;
+    return out2;
   };
   for (const q2 of consultas) {
     const lista = await links(q2, notas);
@@ -75338,7 +75354,7 @@ async function pesquisarDadosProduto(produto, catalogo) {
     if (escolher(0.5).length >= 6) break;
   }
   urls.push(...escolher(0.5).length ? escolher(0.5) : escolher(0.34));
-  const cat = dadosDoCatalogo(produto, await doCatalogo);
+  const cat = dadosDoCatalogo(produto2, await doCatalogo);
   if (!urls.length && !cat) {
     throw new Error(
       `A pesquisa gr\xE1tis n\xE3o achou p\xE1gina do produto (${notas.join(" | ").slice(0, 120)}; resultados: ${amostra.join(" ; ").slice(0, 300)}). Pr\xF3ximo passo: WebSearch e, por \xFAltimo, Gemini pelo Chrome.`
@@ -75430,8 +75446,8 @@ var ROT = {
 var OBRIGATORIOS = ["ean", "peso_g", "altura_cm", "largura_cm", "comprimento_cm", "ncm", "cest"];
 var MAX_RODADAS = 6;
 var FORMATO = 'Responda S\xD3 com um bloco JSON, sem texto fora dele, neste formato (use null no que n\xE3o achar; "exato" = true s\xF3 se o dado \xE9 DESTE produto/modelo, false se \xE9 de produto parecido da mesma marca/linha):\n{"ean":{"valor":"13 d\xEDgitos","fonte":"site","exato":true},"peso_g":{"valor":0,"fonte":"","exato":true},"altura_cm":{...},"largura_cm":{...},"comprimento_cm":{...},"diametro_cm":{...},"ncm":{"valor":"8 d\xEDgitos","fonte":"","exato":true},"cest":{"valor":"7 d\xEDgitos","fonte":"","exato":true},"material":{...},"cor":{...},"fotos":[{"pagina":"endere\xE7o de p\xE1gina com foto profissional DESTE modelo exato","obs":"o que mostra"}]}\nMedidas e peso s\xE3o da EMBALAGEM/produto embalado, em cm e gramas (converta kg para g). EAN \xE9 o c\xF3digo de barras da unidade (n\xE3o da caixa master).';
-function primeiraPergunta(produto, dicas, comFotos = true, pedir = "EAN/GTIN, peso, altura, largura, comprimento (e di\xE2metro/bitola se houver), NCM, CEST, material, cor") {
-  return `Pesquise na internet (Brasil) os dados do produto: ${produto}.
+function primeiraPergunta(produto2, dicas, comFotos = true, pedir = "EAN/GTIN, peso, altura, largura, comprimento (e di\xE2metro/bitola se houver), NCM, CEST, material, cor") {
+  return `Pesquise na internet (Brasil) os dados do produto: ${produto2}.
 ` + (dicas ? dicas + "\n" : "") + `Preciso de: ${pedir}${comFotos ? " e p\xE1ginas com fotos profissionais do modelo exato" : ""}. Procure no site do fabricante, fichas t\xE9cnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). ` + (comFotos ? "Responda em lista, um dado por linha, com o site de cada um e os links completos das p\xE1ginas de fotos. " : "Responda em lista curta, um dado por linha, com o site de cada um. ") + "EAN s\xF3 do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas s\xE3o da embalagem; se o modelo exato n\xE3o publicar, diga o de um produto muito parecido da mesma marca/linha e avise que \xE9 parecido.";
 }
 function perguntaDeInsistencia(faltam, rodada, invalidos) {
@@ -75494,10 +75510,10 @@ function lerDado(c2, bruto, invalidos) {
   if (c2 === "peso_g" && /kg/i.test(texto) && n2 < 100) n2 = n2 * 1e3;
   return { valor: Math.round(n2 * 100) / 100, fonte, exato };
 }
-async function pesquisarComGemini(produto, dicas = "", catalogo = [], maxRodadas = MAX_RODADAS, prazoMs = 0, conhecidos = {}, comFotos = true) {
+async function pesquisarComGemini(produto2, dicas = "", catalogo = [], maxRodadas = MAX_RODADAS, prazoMs = 0, conhecidos = {}, comFotos = true) {
   const achados = new Map(Object.entries(conhecidos).filter(([, v2]) => v2));
   const pedir = Object.keys(ROT).filter((c2) => !achados.has(c2)).map((c2) => ROT[c2]).join(", ");
-  const turnos = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas, comFotos, pedir) }] }];
+  const turnos = [{ role: "user", parts: [{ text: primeiraPergunta(produto2, dicas, comFotos, pedir) }] }];
   const fotos = /* @__PURE__ */ new Map();
   const fontes = /* @__PURE__ */ new Set();
   let modelo;
@@ -75546,7 +75562,7 @@ async function pesquisarComGemini(produto, dicas = "", catalogo = [], maxRodadas
     turnos.push({ role: "user", parts: [{ text: perguntaDeInsistencia(faltam, rodada + 1, invalidos) }] });
   }
   let eanDivergente;
-  const cat = catalogo.length ? dadosDoCatalogo(produto, catalogo) : null;
+  const cat = catalogo.length ? dadosDoCatalogo(produto2, catalogo) : null;
   if (cat?.exato) {
     const eanCat = cat.campos.ean;
     if (eanCat) {
@@ -75656,14 +75672,14 @@ function fichaPackage(f2) {
   };
 }
 function fichaAttributes(f2) {
-  const out = [];
-  if (f2.marca) out.push({ id: "BRAND", value_name: f2.marca });
-  if (f2.modelo) out.push({ id: "MODEL", value_name: f2.modelo });
-  if (f2.gtin) out.push({ id: "GTIN", value_name: f2.gtin });
+  const out2 = [];
+  if (f2.marca) out2.push({ id: "BRAND", value_name: f2.marca });
+  if (f2.modelo) out2.push({ id: "MODEL", value_name: f2.modelo });
+  if (f2.gtin) out2.push({ id: "GTIN", value_name: f2.gtin });
   if (f2.quantidade_kit && f2.quantidade_kit > 1) {
-    out.push({ id: "UNITS_PER_PACK", value_name: String(f2.quantidade_kit) });
+    out2.push({ id: "UNITS_PER_PACK", value_name: String(f2.quantidade_kit) });
   }
-  return out;
+  return out2;
 }
 
 // src/listing.ts
@@ -75694,10 +75710,10 @@ function toPictures(list) {
   return list.map((p) => URL_RE3.test(p) ? { source: p } : { id: p });
 }
 function cleanValue(a2) {
-  const out = { id: a2.id };
-  if (a2.value_id !== void 0) out.value_id = a2.value_id;
-  if (a2.value_name !== void 0) out.value_name = a2.value_name;
-  return out;
+  const out2 = { id: a2.id };
+  if (a2.value_id !== void 0) out2.value_id = a2.value_id;
+  if (a2.value_name !== void 0) out2.value_name = a2.value_name;
+  return out2;
 }
 function buildAttributes(attributes, sellerSku) {
   const map = /* @__PURE__ */ new Map();
@@ -75740,7 +75756,7 @@ function buildSaleTerms(input, existing = []) {
 }
 function buildVariations(variations, itemPrice) {
   const extraPictures = [];
-  const out = variations.map((v2) => {
+  const out2 = variations.map((v2) => {
     const pics = v2.pictures ?? [];
     extraPictures.push(...pics);
     const variation = {
@@ -75754,10 +75770,10 @@ function buildVariations(variations, itemPrice) {
     if (attrs) variation.attributes = attrs;
     return variation;
   });
-  return { variations: out, extraPictures };
+  return { variations: out2, extraPictures };
 }
-function hasTag(attr, tag) {
-  const tags = attr.tags;
+function hasTag(attr2, tag) {
+  const tags = attr2.tags;
   if (Array.isArray(tags)) return tags.includes(tag);
   if (tags && typeof tags === "object") {
     return tags[tag] === true;
@@ -75777,8 +75793,8 @@ var TAG_NAMES = [
   "fixed",
   "inferred"
 ];
-function tagList(attr) {
-  return TAG_NAMES.filter((t5) => hasTag(attr, t5));
+function tagList(attr2) {
+  return TAG_NAMES.filter((t5) => hasTag(attr2, t5));
 }
 var PACKAGE_IDS = /* @__PURE__ */ new Set([
   "SELLER_PACKAGE_HEIGHT",
@@ -75786,13 +75802,13 @@ var PACKAGE_IDS = /* @__PURE__ */ new Set([
   "SELLER_PACKAGE_LENGTH",
   "SELLER_PACKAGE_WEIGHT"
 ]);
-function isFillable(attr) {
-  if (PACKAGE_IDS.has(String(attr.id))) return false;
-  return !hasTag(attr, "hidden") && !hasTag(attr, "read_only") && !hasTag(attr, "fixed");
+function isFillable(attr2) {
+  if (PACKAGE_IDS.has(String(attr2.id))) return false;
+  return !hasTag(attr2, "hidden") && !hasTag(attr2, "read_only") && !hasTag(attr2, "fixed");
 }
-function isRequired2(attr, condition = "new") {
-  if (hasTag(attr, "required") || hasTag(attr, "catalog_required")) return true;
-  if (condition === "new" && hasTag(attr, "new_required")) return true;
+function isRequired2(attr2, condition = "new") {
+  if (hasTag(attr2, "required") || hasTag(attr2, "catalog_required")) return true;
+  if (condition === "new" && hasTag(attr2, "new_required")) return true;
   return false;
 }
 var categoryCache = /* @__PURE__ */ new Map();
@@ -75918,9 +75934,9 @@ async function checkListingQuality(itemId) {
   };
 }
 async function setFlex(siteId, itemId, enabled) {
-  const path11 = `/flex/sites/${siteId}/items/${itemId}/v2`;
-  if (enabled) await meliPost(path11);
-  else await meliDelete(path11);
+  const path12 = `/flex/sites/${siteId}/items/${itemId}/v2`;
+  if (enabled) await meliPost(path12);
+  else await meliDelete(path12);
   return { flex: enabled };
 }
 async function getFlex(siteId, itemId) {
@@ -75992,14 +76008,14 @@ function matchAttributeValues(categoryAttrs, attrs) {
 }
 function mapCaracteristicas(categoryAttrs, rec) {
   if (!rec) return [];
-  const out = [];
+  const out2 = [];
   for (const [k2, v2] of Object.entries(rec)) {
     if (!v2) continue;
     const key = nrm(k2);
     const def = categoryAttrs.find((a2) => nrm(a2.name) === key || nrm(a2.id) === key);
-    if (def && isFillable(def)) out.push({ id: String(def.id), value_name: v2 });
+    if (def && isFillable(def)) out2.push({ id: String(def.id), value_name: v2 });
   }
-  return out;
+  return out2;
 }
 function compactMissing(categoryAttrs, missing, maxValues = 8) {
   const byId = new Map(categoryAttrs.map((a2) => [String(a2.id), a2]));
@@ -76029,8 +76045,8 @@ async function sellerLogisticType() {
   if (process.env.ML_LOGISTIC_TYPE) return process.env.ML_LOGISTIC_TYPE;
   if (logisticCache) return logisticCache;
   try {
-    const uid = await userId();
-    const s2 = await meliGet(`/users/${uid}/items/search`, {
+    const uid2 = await userId();
+    const s2 = await meliGet(`/users/${uid2}/items/search`, {
       status: "active",
       limit: 20
     });
@@ -76079,9 +76095,9 @@ var shipCache = /* @__PURE__ */ new Map();
 async function sellerShipping(price, pkg, listingType, logistic, categoryId) {
   const key = [price, pkg.height_cm, pkg.width_cm, pkg.length_cm, pkg.weight_g, listingType, logistic].join("|");
   if (shipCache.has(key)) return shipCache.get(key);
-  const uid = await userId();
+  const uid2 = await userId();
   const dims = `${Math.ceil(pkg.height_cm)}x${Math.ceil(pkg.width_cm)}x${Math.ceil(pkg.length_cm)},${Math.ceil(pkg.weight_g)}`;
-  const data = await meliGet(`/users/${uid}/shipping_options/free`, {
+  const data = await meliGet(`/users/${uid2}/shipping_options/free`, {
     dimensions: dims,
     verbose: "true",
     item_price: price,
@@ -76203,24 +76219,24 @@ async function calcularPreco(input) {
 var ultimoSku = 0;
 function proximoSku() {
   if (!ultimoSku) {
-    const nums = listFichas(1e5).map((f2) => Number(f2.sku)).filter((n2) => Number.isFinite(n2) && n2 >= 1e4 && n2 < 1e5);
-    ultimoSku = nums.length ? Math.max(...nums) : 1e4;
+    const nums2 = listFichas(1e5).map((f2) => Number(f2.sku)).filter((n2) => Number.isFinite(n2) && n2 >= 1e4 && n2 < 1e5);
+    ultimoSku = nums2.length ? Math.max(...nums2) : 1e4;
   }
   while (loadFicha(String(++ultimoSku))) ;
   return String(ultimoSku);
 }
 async function emParalelo(itens, n2, fn2) {
-  const out = new Array(itens.length);
+  const out2 = new Array(itens.length);
   let k2 = 0;
   await Promise.all(
     Array.from({ length: Math.min(n2, itens.length) }, async () => {
       while (k2 < itens.length) {
         const i2 = k2++;
-        out[i2] = await fn2(itens[i2], i2);
+        out2[i2] = await fn2(itens[i2], i2);
       }
     })
   );
-  return out;
+  return out2;
 }
 var nomeArquivo = (s2) => s2.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "foto";
 var nrmz = (t5) => String(t5 ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -76507,10 +76523,544 @@ function publicarLote(skus, estoque) {
   );
 }
 
-// src/candidatos.ts
+// src/reparador.ts
 import fs9 from "node:fs";
-import os6 from "node:os";
 import path8 from "node:path";
+
+// src/reparador-comparar.ts
+var norm2 = (s2) => String(s2 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+var gtinNorm = (s2) => String(s2 ?? "").replace(/\D/g, "").replace(/^0+/, "");
+var nums = (s2) => (String(s2 ?? "").replace(/,/g, ".").match(/\d+(\.\d+)?/g) || []).map(Number);
+function medida(v2) {
+  const s2 = String(v2 ?? "").toLowerCase().replace(/,/g, ".");
+  const m2 = s2.match(/(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?\s*(mm|cm|m\b|"|''|pol|in|w|kw|v|kg|g\b|l\b|ml)?/);
+  if (!m2) return null;
+  let n2 = Number(m2[1]);
+  if (m2[2]) n2 = n2 / Number(m2[2]);
+  const u2 = m2[3] || "";
+  const conv = {
+    cm: [10, "len"],
+    m: [1e3, "len"],
+    mm: [1, "len"],
+    '"': [25.4, "len"],
+    "''": [25.4, "len"],
+    pol: [25.4, "len"],
+    in: [25.4, "len"],
+    kw: [1e3, "w"],
+    w: [1, "w"],
+    kg: [1e3, "g"],
+    g: [1, "g"],
+    l: [1e3, "ml"],
+    ml: [1, "ml"],
+    v: [1, "v"]
+  };
+  const c2 = conv[u2];
+  return c2 ? { n: n2 * c2[0], t: c2[1] } : { n: n2, t: "" };
+}
+function quantidade(texto) {
+  const s2 = String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const pads = [
+    /\bkit\s*(?:com|c\/)?\s*(\d+)/,
+    /\b(\d+)\s*(?:unidades|unidade|unids?|und|un|pecas|peca|pcs|pc)\b/,
+    /\b(?:caixa|cx|pacote|pct|embalagem)\s*(?:com|c\/)?\s*(\d+)/,
+    /\b(?:com|c\/)\s*(\d+)\s*(?:unidades|unid|und|un|pecas|pcs)\b/
+  ];
+  for (const p of pads) {
+    const m2 = s2.match(p);
+    if (m2) return Number(m2[1]);
+  }
+  if (/\bcento\b/.test(s2)) return 100;
+  if (/\bmilheiro\b/.test(s2)) return 1e3;
+  if (/\bpar\b/.test(s2)) return 2;
+  return null;
+}
+var CRITICOS = [
+  "UNITS_PER_PACK",
+  "SALE_FORMAT",
+  "PACKAGE_QUANTITY",
+  "VOLTAGE",
+  "MAX_SUPPORTED_VOLTAGE",
+  "POWER",
+  "DIAMETER",
+  "NOMINAL_DIAMETER",
+  "LENGTH",
+  "WIDTH",
+  "HEIGHT",
+  "CAPACITY",
+  "SIZE",
+  "THREAD_SIZE",
+  "GAUGE",
+  "COLOR",
+  "MAIN_COLOR",
+  "PRESSURE",
+  "FLOW_RATE"
+];
+var DUROS = ["UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE"];
+var FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
+function attrMap(list) {
+  const m2 = {};
+  for (const a2 of list || []) {
+    const v2 = a2?.value_name ?? a2?.value;
+    if (a2?.id && v2 != null && v2 !== "") m2[a2.id] = String(v2);
+  }
+  return m2;
+}
+function iguaisValor(a2, b2) {
+  if (norm2(a2) === norm2(b2)) return true;
+  const ma2 = medida(a2), mb = medida(b2);
+  if (ma2 && mb && ma2.t && ma2.t === mb.t) return Math.abs(ma2.n - mb.n) <= Math.max(1, 0.03 * Math.max(ma2.n, mb.n));
+  const na2 = nums(a2), nb = nums(b2);
+  if (na2.length && nb.length) return na2.length === nb.length && na2.every((x2, i2) => Math.abs(x2 - nb[i2]) < 1e-9);
+  return false;
+}
+function comparar(item, produto2) {
+  const A4 = attrMap(item.attributes), B2 = attrMap(produto2.attributes);
+  const motivos = [], conflitos = [], avisos = [];
+  const gA = gtinNorm(A4.GTIN), gB = gtinNorm(B2.GTIN);
+  const gtinIgual = !!gA && !!gB && gA === gB;
+  if (gA && gB) {
+    if (gtinIgual) motivos.push(`c\xF3digo de barras igual (${A4.GTIN})`);
+    else conflitos.push(`GTIN: ${A4.GTIN} x ${B2.GTIN}`);
+  } else avisos.push("c\xF3digo de barras ausente em um dos lados");
+  let marcaOk = null;
+  const bA = norm2(A4.BRAND), bB = norm2(B2.BRAND);
+  if (bA && bB) {
+    marcaOk = bA === bB || bA.includes(bB) || bB.includes(bA);
+    if (marcaOk) motivos.push(`marca igual (${A4.BRAND})`);
+    else conflitos.push(`MARCA: ${A4.BRAND} x ${B2.BRAND}`);
+  }
+  let modeloOk = null;
+  const mA = norm2(A4.MODEL), mB = norm2(B2.MODEL);
+  if (mA && mB) {
+    if (mA === mB) {
+      modeloOk = true;
+      motivos.push(`modelo igual (${A4.MODEL})`);
+    } else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, n\xE3o id\xEAntico (${A4.MODEL} x ${B2.MODEL})`);
+    else {
+      modeloOk = false;
+      conflitos.push(`MODELO: ${A4.MODEL} x ${B2.MODEL}`);
+    }
+  }
+  const qA = Number(A4.UNITS_PER_PACK) || quantidade(item.title);
+  const qB = Number(B2.UNITS_PER_PACK) || quantidade(produto2.name);
+  if (qA && qB && qA !== qB) conflitos.push(`QUANTIDADE: ${qA} x ${qB}`);
+  else if (qA && qA > 1 && !qB || qB && qB > 1 && !qA)
+    avisos.push(`quantidade s\xF3 aparece de um lado (${qA ?? "?"} x ${qB ?? "?"}) \u2014 pode ser unidade x kit`);
+  else if (qA && qB) motivos.push(`mesma quantidade (${qA})`);
+  for (const id of CRITICOS) {
+    if (id === "UNITS_PER_PACK") continue;
+    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) conflitos.push(`${id}: ${A4[id]} x ${B2[id]}`);
+  }
+  for (const id of FRACOS) {
+    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) avisos.push(`${id} escrito diferente: ${A4[id]} x ${B2[id]}`);
+  }
+  const duro = conflitos.some((c2) => DUROS.some((d2) => c2.startsWith(d2 + ":")));
+  const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece"));
+  let veredito;
+  if (conflitos.length) {
+    veredito = !duro && gtinIgual && conflitos.length <= 1 && marcaOk !== false ? "incerto" : "diferente";
+  } else if (qtdDuvida) {
+    veredito = "incerto";
+  } else if (gtinIgual && marcaOk !== false) {
+    veredito = "mesmo";
+  } else if (marcaOk === true && modeloOk === true) {
+    veredito = "mesmo";
+  } else {
+    veredito = "incerto";
+  }
+  return { veredito, motivos, conflitos, avisos };
+}
+
+// src/reparador.ts
+var SITE = "MLB";
+var out = (o2) => ({ content: [{ type: "text", text: typeof o2 === "string" ? o2 : JSON.stringify(o2) }] });
+var erro = (e3) => {
+  let m2 = e3 instanceof Error ? e3.message : String(e3);
+  if (e3 instanceof MeliApiError && e3.details !== void 0) m2 += ` | ${JSON.stringify(e3.details).slice(0, 400)}`;
+  return { content: [{ type: "text", text: `Error: ${m2}` }], isError: true };
+};
+var msg = (e3) => (e3 instanceof Error ? e3.message : String(e3)).slice(0, 200);
+async function tenta(f2) {
+  try {
+    return { ok: true, v: await f2() };
+  } catch (e3) {
+    return { ok: false, e: msg(e3) };
+  }
+}
+var rel = { feitos: [], navegador: [], duvidas: [], precos: [], erros: [] };
+var anotar = (t5, o2) => rel[t5].push(o2);
+var uid;
+async function userId2() {
+  uid ??= (await meliGet("/users/me")).id;
+  return uid;
+}
+var attr = (it2, id) => (it2.attributes || []).find((a2) => a2.id === id)?.value_name;
+function slim(it2) {
+  if (!it2 || !it2.id) return it2;
+  return {
+    id: it2.id,
+    titulo: it2.title,
+    status: it2.status,
+    sub_status: it2.sub_status,
+    tags: (it2.tags || []).filter((x2) => /moderation|catalog|poor_quality|forbidden|incomplete|waiting|warning|penalty|kit/i.test(x2)),
+    preco: it2.price,
+    catalogo: it2.catalog_listing,
+    catalog_product_id: it2.catalog_product_id,
+    variacoes: (it2.variations || []).length || void 0,
+    gtin: attr(it2, "GTIN"),
+    marca: attr(it2, "BRAND"),
+    modelo: attr(it2, "MODEL")
+  };
+}
+async function bulk(ids) {
+  const res = [];
+  for (let i2 = 0; i2 < ids.length; i2 += 20) {
+    const chunk = ids.slice(i2, i2 + 20).join(",");
+    let r2 = await tenta(() => meliGet("/items/bulk", { ids: chunk }));
+    if (!r2.ok) r2 = await tenta(() => meliGet("/items", { ids: chunk }));
+    if (!r2.ok) {
+      anotar("erros", { acao: "ler an\xFAncios em lote", erro: r2.e });
+      continue;
+    }
+    for (const e3 of r2.v) res.push(e3.body || e3);
+  }
+  return res;
+}
+async function buscarIds(q2) {
+  const u2 = await userId2();
+  const ids = [];
+  for (let offset = 0; offset < 1e3; offset += 100) {
+    const r2 = await meliGet(`/users/${u2}/items/search`, { ...q2, limit: 100, offset });
+    const l2 = r2.results || [];
+    ids.push(...l2);
+    if (l2.length < 100 || ids.length >= (r2.paging?.total || 0)) break;
+  }
+  return ids;
+}
+function classificar(it2) {
+  const ss2 = it2.sub_status || [];
+  const tags = it2.tags || [];
+  if (ss2.includes("forbidden") || ss2.includes("deleted")) return "inativos_politicas";
+  if (it2.status === "under_review" || it2.status === "paused") {
+    if (tags.includes("catalog_listing_eligible") || tags.some((t5) => /catalog|opt_obey/i.test(t5)) || it2.catalog_product_id) return "para_vender_novamente";
+    return "pendentes_corrigir";
+  }
+  return "outro";
+}
+var produtoCache = /* @__PURE__ */ new Map();
+async function produto(id) {
+  if (!produtoCache.has(id)) {
+    const r2 = await tenta(() => meliGet(`/products/${id}`));
+    produtoCache.set(id, r2.ok ? r2.v : null);
+  }
+  return produtoCache.get(id) ?? null;
+}
+async function candidatos(item) {
+  const vistos = /* @__PURE__ */ new Map();
+  if (item.catalog_product_id) vistos.set(item.catalog_product_id, "sugestao_do_ml");
+  const gtin = attr(item, "GTIN"), marca = attr(item, "BRAND"), modelo = attr(item, "MODEL");
+  const buscas = [];
+  if (gtin) buscas.push(["codigo_barras", { product_identifier: gtin }]);
+  if (marca && modelo) buscas.push(["marca_modelo", { q: `${marca} ${modelo}` }]);
+  buscas.push(["titulo", { q: item.title }]);
+  for (const [origem, b2] of buscas) {
+    const r2 = await tenta(() => meliGet("/products/search", { status: "active", site_id: SITE, domain_id: item.domain_id, ...b2, limit: 5 }));
+    if (r2.ok) {
+      for (const p of r2.v.results || []) if (!vistos.has(p.id)) vistos.set(p.id, origem);
+    }
+    if (vistos.size >= 8) break;
+  }
+  return [...vistos.entries()].slice(0, 8);
+}
+var ATTRS_LADO = ["GTIN", "BRAND", "MODEL", "UNITS_PER_PACK", "SALE_FORMAT", "VOLTAGE", "POWER", "DIAMETER", "LENGTH", "WIDTH", "HEIGHT", "CAPACITY", "COLOR", "MATERIAL"];
+function lado(titulo, attrs, foto, link) {
+  const A4 = attrMap(attrs);
+  const d2 = {};
+  for (const k2 of ATTRS_LADO) if (A4[k2]) d2[k2] = A4[k2];
+  const q2 = Number(A4.UNITS_PER_PACK) || quantidade(titulo);
+  return { titulo, quantidade: q2 ?? "n\xE3o informa", ...d2, foto, link };
+}
+function paraDono(item, p, c2) {
+  return {
+    anuncio: item.id,
+    veredito: c2.veredito,
+    nosso_produto: lado(item.title, item.attributes, item.pictures?.[0]?.secure_url || item.pictures?.[0]?.url, item.permalink),
+    produto_catalogo: lado(p.name, p.attributes, p.pictures?.[0]?.url, `https://www.mercadolivre.com.br/p/${p.id}`),
+    catalog_product_id: p.id,
+    bate: c2.motivos,
+    nao_bate: c2.conflitos,
+    atencao: c2.avisos
+  };
+}
+async function analisar(item_id) {
+  const ir2 = await tenta(() => meliGet(`/items/${item_id}`));
+  if (!ir2.ok) return { item: item_id, erro: ir2.e };
+  const item = ir2.v;
+  const lista = [];
+  for (const [pid, origem] of await candidatos(item)) {
+    const p = await produto(pid);
+    if (p) lista.push({ p, origem, c: comparar(item, p) });
+  }
+  const ordem = { mesmo: 0, incerto: 1, diferente: 2 };
+  lista.sort((a2, b2) => ordem[a2.c.veredito] - ordem[b2.c.veredito]);
+  const melhor = lista[0];
+  const variosMesmo = lista.filter((x2) => x2.c.veredito === "mesmo").length > 1;
+  let resultado = melhor ? melhor.c.veredito : "sem_candidato";
+  if (variosMesmo) resultado = "incerto";
+  if (resultado === "incerto" && melhor) anotar("duvidas", paraDono(item, melhor.p, melhor.c));
+  if (resultado === "diferente" || resultado === "sem_candidato")
+    anotar("navegador", { item: item.id, titulo: item.title, motivo: resultado === "sem_candidato" ? "n\xE3o achei o produto no cat\xE1logo" : `cat\xE1logo sugerido \xE9 outro produto (${melhor.c.conflitos.join("; ")})`, catalogo: melhor?.p.id });
+  return {
+    anuncio: slim(item),
+    resultado,
+    catalogo: melhor ? { id: melhor.p.id, nome: melhor.p.name, origem: melhor.origem, ...melhor.c } : void 0,
+    outros: lista.slice(1, 4).map((x2) => ({ id: x2.p.id, nome: x2.p.name, veredito: x2.c.veredito }))
+  };
+}
+var ROTEIRO = `ROTEIRO \u2014 CONSERTAR AN\xDANCIOS COM PROBLEMA (JadyponHidro)
+
+Regras do dono:
+- V\xE1 at\xE9 o FIM sem pedir confirma\xE7\xE3o de passos \xF3bvios e sem narrar cada passo; no final revise um por um e entregue o resumo.
+- NUNCA ligue um an\xFAncio a um produto do cat\xE1logo que n\xE3o seja EXATAMENTE o mesmo produto.
+  O mesmo c\xF3digo de barras pode ser unidade de um lado e kit com 10 do outro: confira a QUANTIDADE sempre.
+  Texto diferente do ML n\xE3o quer dizer produto diferente (o ML escreve do jeito dele), por isso confira tudo:
+  c\xF3digo de barras, marca, modelo, quantidade, medidas, pot\xEAncia, voltagem, cor e fotos.
+- TUDO o que ficar na d\xFAvida vai para o dono: mostre no chat o NOSSO produto e o produto do CAT\xC1LOGO lado a lado
+  (reparar_duvidas) e espere ele dizer o que fazer. S\xF3 ligue um caso incerto/diferente depois do "sim" dele para aquele par.
+- Pre\xE7o: nunca mude sem o "sim" do dono para aquele an\xFAncio.
+- N\xE3o trate "Pr\xF3ximos a serem pausados".
+- O que n\xE3o der pela API vai para o relat\xF3rio; o dono faz pelo navegador.
+
+Passos:
+0. reparar_testar_api (primeira vez ou se der erro).
+1. reparar_listar (todos).
+2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) \u2192 corrija s\xF3 o que foi apontado (fotos, ficha t\xE9cnica, t\xEDtulo) com reparar_editar \u2192 reparar_reativar se continuar pausado. Se a API n\xE3o aceitar, reparar_anotar.
+3. PARA VENDER NOVAMENTE e ELEG\xCDVEL PARA CONCORR\xCANCIA: reparar_comparar_catalogo em lotes de at\xE9 20 \u2192
+   - "mesmo": reparar_ligar_catalogo.
+   - "incerto": N\xC3O ligue; j\xE1 fica em reparar_duvidas para o dono decidir.
+   - "diferente" / "sem_candidato": N\xC3O ligue; fica no relat\xF3rio para o dono marcar "n\xE3o \xE9 o mesmo produto" no navegador.
+4. INATIVOS POR DESCUMPRIR POL\xCDTICAS: s\xF3 reparar_infracoes e anotar o motivo (n\xE3o d\xE1 para recuperar).
+5. GANHAR DA CONCORR\xCANCIA: reparar_concorrencia em lotes de at\xE9 50; n\xE3o mude pre\xE7o, as sugest\xF5es v\xE3o para o dono aprovar.
+6. reparar_conferir em todos os an\xFAncios mexidos.
+7. Mostre ao dono: reparar_duvidas (lado a lado) e reparar_relatorio (feito / fazer no navegador / pre\xE7os para aprovar / erros).`;
+function registrarReparador(registerTool2) {
+  registerTool2("reparar_roteiro", {
+    description: "LER PRIMEIRO para consertar an\xFAncios com problema (pendentes, vender novamente, inativos, concorr\xEAncia, eleg\xEDveis). Passo a passo e regras do dono.",
+    inputSchema: {}
+  }, async () => out(ROTEIRO));
+  registerTool2("reparar_testar_api", {
+    description: "Somente leitura. Testa cada endere\xE7o da API usado pelo reparador e diz o que funciona.",
+    inputSchema: {}
+  }, async () => {
+    try {
+      const u2 = await userId2();
+      const r2 = {};
+      const t5 = async (nome, f2) => {
+        const x2 = await tenta(f2);
+        r2[nome] = x2.ok ? "OK" : `ERRO: ${x2.e}`;
+        return x2;
+      };
+      const rev = await t5("listar_em_revisao", () => meliGet(`/users/${u2}/items/search`, { status: "under_review", limit: 5 }));
+      await t5("listar_pausados_penalidade", () => meliGet(`/users/${u2}/items/search`, { status: "paused", tags: "moderation_penalty", limit: 1 }));
+      const el = await t5("listar_elegiveis", () => meliGet(`/users/${u2}/items/search`, { tags: "catalog_listing_eligible", status: "active", limit: 1 }));
+      const cat = await t5("listar_catalogo", () => meliGet(`/users/${u2}/items/search`, { catalog_listing: "true", status: "active", limit: 1 }));
+      const ids = rev.ok ? rev.v.results || [] : [];
+      if (ids.length) await t5("anuncios_em_lote", () => meliGet("/items/bulk", { ids: ids.slice(0, 2).join(",") }));
+      await t5("infracoes", () => meliGet(`/moderations/infractions/${u2}`, { language: "PT", limit: 1 }));
+      if (ids[0]) await t5("ultima_moderacao", () => meliGet(`/moderations/last_moderation/${ids[0]}-ITM`));
+      const eid = el.ok ? (el.v.results || [])[0] : void 0;
+      if (eid) await t5("elegibilidade", () => meliGet(`/items/${eid}/catalog_listing_eligibility`));
+      const cid = cat.ok ? (cat.v.results || [])[0] : void 0;
+      if (cid) await t5("preco_para_ganhar", () => meliGet(`/items/${cid}/price_to_win`, { siteId: SITE, version: "v2" }));
+      await t5("busca_catalogo", () => meliGet("/products/search", { status: "active", site_id: SITE, q: "registro esfera 3/4", limit: 1 }));
+      return out({ user_id: u2, resultado: r2 });
+    } catch (e3) {
+      return erro(e3);
+    }
+  });
+  registerTool2("reparar_listar", {
+    description: "Somente leitura. Lista an\xFAncios por filtro: pendentes_corrigir, para_vender_novamente, inativos_politicas, concorrencia, elegiveis_concorrencia.",
+    inputSchema: { tipo: external_exports.enum(["pendentes_corrigir", "para_vender_novamente", "inativos_politicas", "concorrencia", "elegiveis_concorrencia", "todos"]).default("todos") }
+  }, async ({ tipo }) => {
+    try {
+      const quer = (k2) => tipo === "todos" || tipo === k2;
+      const g2 = { pendentes_corrigir: [], para_vender_novamente: [], inativos_politicas: [], concorrencia: [], elegiveis_concorrencia: [] };
+      const erros = {};
+      if (quer("pendentes_corrigir") || quer("para_vender_novamente") || quer("inativos_politicas")) {
+        const ids = /* @__PURE__ */ new Set();
+        for (const q2 of [{ status: "under_review" }, { status: "paused", tags: "moderation_penalty" }]) {
+          const r2 = await tenta(() => buscarIds(q2));
+          if (r2.ok) r2.v.forEach((i2) => ids.add(i2));
+          else erros[JSON.stringify(q2)] = r2.e;
+        }
+        for (const it2 of await bulk([...ids])) {
+          const c2 = classificar(it2);
+          if (g2[c2] && quer(c2)) g2[c2].push(slim(it2));
+        }
+      }
+      if (quer("concorrencia")) {
+        const r2 = await tenta(() => buscarIds({ catalog_listing: "true", status: "active" }));
+        if (r2.ok) g2.concorrencia = r2.v;
+        else erros.concorrencia = r2.e;
+      }
+      if (quer("elegiveis_concorrencia")) {
+        const r2 = await tenta(() => buscarIds({ tags: "catalog_listing_eligible", status: "active" }));
+        if (r2.ok) g2.elegiveis_concorrencia = r2.v;
+        else erros.elegiveis = r2.e;
+      }
+      return out({ resumo: Object.fromEntries(Object.entries(g2).map(([k2, v2]) => [k2, v2.length])), grupos: g2, erros });
+    } catch (e3) {
+      return erro(e3);
+    }
+  });
+  registerTool2("reparar_infracoes", {
+    description: "Somente leitura. Motivo de cada infra\xE7\xE3o e como corrigir. Com item_ids, traz a \xFAltima modera\xE7\xE3o de cada an\xFAncio.",
+    inputSchema: { item_ids: external_exports.array(external_exports.string()).max(30).optional(), desde: external_exports.string().optional() }
+  }, async ({ item_ids, desde }) => {
+    try {
+      if (item_ids?.length) {
+        const res = [];
+        for (const id of item_ids) {
+          const r3 = await tenta(() => meliGet(`/moderations/last_moderation/${id}-ITM`));
+          res.push(r3.ok ? { item: id, moderacao: r3.v } : { item: id, erro: r3.e });
+        }
+        return out(res);
+      }
+      const u2 = await userId2();
+      const r2 = await meliGet(`/moderations/infractions/${u2}`, { language: "PT", date_created_since: desde, limit: 20 });
+      return out((r2.infractions || []).map((i2) => ({
+        item: i2.element_id || i2.related_item_id,
+        data: i2.date_created,
+        filtro: i2.filter?.name || i2.name,
+        secao: i2.section_name,
+        motivo: i2.reason || (i2.wordings || []).find((w2) => w2.type === "REASON")?.value,
+        como_corrigir: i2.remedy || (i2.wordings || []).find((w2) => w2.type === "REMEDY")?.value
+      })));
+    } catch (e3) {
+      return erro(e3);
+    }
+  });
+  registerTool2("reparar_comparar_catalogo", {
+    description: "Somente leitura. Compara an\xFAncios com o cat\xE1logo (sugest\xE3o do ML, c\xF3digo de barras, marca+modelo, t\xEDtulo), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Incertos v\xE3o para reparar_duvidas.",
+    inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(20) }
+  }, async ({ item_ids }) => {
+    const res = [];
+    for (const id of item_ids) res.push(await analisar(id));
+    return out(res);
+  });
+  registerTool2("reparar_duvidas", {
+    description: "Somente leitura. Lista, lado a lado, NOSSO produto x produto do CAT\xC1LOGO de cada caso em d\xFAvida, para mostrar ao dono no chat e ele decidir.",
+    inputSchema: {}
+  }, async () => out({ total: rel.duvidas.length, casos: rel.duvidas }));
+  registerTool2("reparar_ligar_catalogo", {
+    description: "ESCREVE: liga o an\xFAncio ao cat\xE1logo. O plugin compara de novo e s\xF3 liga se for 'mesmo'. Incerto/diferente s\xF3 com aprovado_pelo_dono=true, depois do 'sim' dele no chat para este par.",
+    inputSchema: { item_id: external_exports.string(), catalog_product_id: external_exports.string(), variation_id: external_exports.number().optional(), aprovado_pelo_dono: external_exports.boolean().default(false) }
+  }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono }) => {
+    try {
+      const item = await meliGet(`/items/${item_id}`);
+      const p = await produto(catalog_product_id);
+      if (!p) return out({ recusado: true, motivo: "produto do cat\xE1logo n\xE3o encontrado" });
+      const c2 = comparar(item, p);
+      if (c2.veredito !== "mesmo" && !aprovado_pelo_dono) {
+        if (!rel.duvidas.some((d2) => d2.anuncio === item_id && d2.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c2));
+        return out({ recusado: true, veredito: c2.veredito, nao_bate: c2.conflitos, atencao: c2.avisos, motivo: "N\xE3o \xE9 certeza que \xE9 o mesmo produto. Mostre ao dono (reparar_duvidas) e s\xF3 ligue com o 'sim' dele." });
+      }
+      if ((item.variations || []).length && !variation_id) return out({ recusado: true, motivo: "An\xFAncio tem varia\xE7\xF5es: informe variation_id." });
+      const r2 = await meliPost("/items/catalog_listings", { item_id, catalog_product_id, ...variation_id ? { variation_id } : {} });
+      anotar("feitos", { item: item_id, titulo: item.title, acao: `ligado ao cat\xE1logo ${catalog_product_id}`, veredito: c2.veredito, aprovado_pelo_dono });
+      return out({ ok: true, veredito: c2.veredito, anuncio_catalogo: r2.id });
+    } catch (e3) {
+      anotar("erros", { item: item_id, acao: "ligar ao cat\xE1logo", erro: msg(e3) });
+      return erro(e3);
+    }
+  });
+  registerTool2("reparar_concorrencia", {
+    description: "Somente leitura. An\xFAncios de cat\xE1logo: ganhando/perdendo, pre\xE7o atual, pre\xE7o para ganhar, fatores (Full, parcelas) e se h\xE1 automa\xE7\xE3o de pre\xE7o. Sugest\xF5es v\xE3o para o dono aprovar.",
+    inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(50) }
+  }, async ({ item_ids }) => {
+    const res = [];
+    for (const id of item_ids) {
+      const p = await tenta(() => meliGet(`/items/${id}/price_to_win`, { siteId: SITE, version: "v2" }));
+      if (!p.ok) {
+        res.push({ item: id, erro: p.e });
+        continue;
+      }
+      const a2 = await tenta(() => meliGet(`/pricing-automation/items/${id}/rules`));
+      const automacao = a2.ok && /"status"\s*:\s*"active"/i.test(JSON.stringify(a2.v)) ? "LIGADA (API n\xE3o muda o pre\xE7o)" : "n\xE3o";
+      const l2 = { item: id, status: p.v.status, preco_atual: p.v.current_price, preco_para_ganhar: p.v.price_to_win, fatores: (p.v.boosts || []).filter((b2) => b2.status !== "boosted").map((b2) => b2.description), automacao_preco: automacao };
+      if (p.v.status && p.v.status !== "winning") anotar("precos", l2);
+      res.push(l2);
+    }
+    return out(res);
+  });
+  registerTool2("reparar_editar", {
+    description: "ESCREVE: corrige campos do an\xFAncio apontados na infra\xE7\xE3o (title, pictures, attributes...). Mudar pre\xE7o exige aprovado_pelo_dono=true.",
+    inputSchema: { item_id: external_exports.string(), campos: external_exports.record(external_exports.any()), aprovado_pelo_dono: external_exports.boolean().default(false) }
+  }, async ({ item_id, campos, aprovado_pelo_dono }) => {
+    if (("price" in campos || "base_price" in campos) && !aprovado_pelo_dono) return out({ recusado: true, motivo: "Mudan\xE7a de pre\xE7o s\xF3 com o 'sim' do dono." });
+    try {
+      const r2 = await meliPut(`/items/${item_id}`, campos);
+      anotar("feitos", { item: item_id, titulo: r2.title, acao: `editado: ${Object.keys(campos).join(", ")}` });
+      return out({ ok: true, item: slim(r2) });
+    } catch (e3) {
+      anotar("erros", { item: item_id, acao: `editar ${Object.keys(campos).join(",")}`, erro: msg(e3) });
+      return erro(e3);
+    }
+  });
+  registerTool2("reparar_reativar", {
+    description: "ESCREVE: reativa um an\xFAncio pausado depois de corrigido.",
+    inputSchema: { item_id: external_exports.string() }
+  }, async ({ item_id }) => {
+    try {
+      const r2 = await meliPut(`/items/${item_id}`, { status: "active" });
+      anotar("feitos", { item: item_id, titulo: r2.title, acao: "reativado" });
+      return out({ ok: true, item: slim(r2) });
+    } catch (e3) {
+      anotar("erros", { item: item_id, acao: "reativar", erro: msg(e3) });
+      return erro(e3);
+    }
+  });
+  registerTool2("reparar_conferir", {
+    description: "Somente leitura. Rel\xEA an\xFAncios depois da corre\xE7\xE3o: status, sub_status e alertas.",
+    inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(50) }
+  }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
+  registerTool2("reparar_anotar", {
+    description: "Anota no relat\xF3rio algo que n\xE3o deu pela API e que o dono vai fazer pelo navegador.",
+    inputSchema: { item_id: external_exports.string(), titulo: external_exports.string().optional(), motivo: external_exports.string() }
+  }, async ({ item_id, titulo, motivo }) => {
+    anotar("navegador", { item: item_id, titulo, motivo });
+    return out({ ok: true });
+  });
+  registerTool2("reparar_relatorio", {
+    description: "Relat\xF3rio final curto: feito, fazer no navegador, d\xFAvidas para o dono, pre\xE7os para aprovar e erros. Tamb\xE9m salva em arquivo.",
+    inputSchema: {}
+  }, async () => {
+    const unico = (a2) => [...new Map(a2.map((x2) => [`${x2.item}|${x2.motivo}`, x2])).values()];
+    const r2 = {
+      data: (/* @__PURE__ */ new Date()).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }),
+      totais: { feitos: rel.feitos.length, fazer_no_navegador: unico(rel.navegador).length, duvidas_para_o_dono: rel.duvidas.length, precos_para_aprovar: rel.precos.length, erros: rel.erros.length },
+      feitos: rel.feitos,
+      fazer_no_navegador: unico(rel.navegador),
+      duvidas_para_o_dono: rel.duvidas.map((d2) => ({ anuncio: d2.anuncio, catalogo: d2.catalog_product_id, nao_bate: d2.nao_bate, atencao: d2.atencao })),
+      precos_para_aprovar: rel.precos,
+      erros: rel.erros
+    };
+    let arquivo;
+    try {
+      const dir2 = path8.dirname(config2.tokensFile);
+      fs9.mkdirSync(dir2, { recursive: true });
+      arquivo = path8.join(dir2, `relatorio-reparador-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`);
+      fs9.writeFileSync(arquivo, JSON.stringify(r2, null, 2));
+    } catch {
+    }
+    return out({ ...r2, arquivo });
+  });
+}
+
+// src/candidatos.ts
+import fs10 from "node:fs";
+import os6 from "node:os";
+import path9 from "node:path";
 var cache = null;
 function semAcento2(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -76519,33 +77069,33 @@ var PARADA2 = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "com", "p
 function tokens2(t5) {
   return Array.from(new Set(semAcento2(t5).split(/[^a-z0-9]+/).filter((w2) => w2.length >= 2 && !PARADA2.has(w2))));
 }
-function casou(produto, titulo) {
-  const tk = tokens2(produto);
+function casou(produto2, titulo) {
+  const tk = tokens2(produto2);
   const alvo = semAcento2(titulo);
   return tk.length ? tk.filter((t5) => alvo.includes(t5)).length / tk.length : 0;
 }
 async function paralelo(lista, n2, fn2) {
-  const out = new Array(lista.length);
+  const out2 = new Array(lista.length);
   let i2 = 0;
   await Promise.all(
     Array.from({ length: Math.min(n2, lista.length) }, async () => {
       while (i2 < lista.length) {
         const k2 = i2++;
-        out[k2] = await fn2(lista[k2]);
+        out2[k2] = await fn2(lista[k2]);
       }
     })
   );
-  return out;
+  return out2;
 }
 var tentativas = [];
-async function listarIds(get, userId2) {
+async function listarIds(get, userId3) {
   const ids = /* @__PURE__ */ new Set();
   for (const status of ["active", "paused"]) {
     let ok2 = false;
     try {
       let scroll;
       for (let n2 = 0; n2 < 30; n2++) {
-        const r2 = await get(`/users/${userId2}/items/search`, {
+        const r2 = await get(`/users/${userId3}/items/search`, {
           search_type: "scan",
           status,
           limit: 100,
@@ -76563,7 +77113,7 @@ async function listarIds(get, userId2) {
     if (ok2) continue;
     try {
       for (let offset = 0; offset < 1e3; offset += 100) {
-        const r2 = await get(`/users/${userId2}/items/search`, { status, limit: 100, offset });
+        const r2 = await get(`/users/${userId3}/items/search`, { status, limit: 100, offset });
         const l2 = r2.results ?? [];
         l2.forEach((x2) => ids.add(x2));
         if (l2.length < 100) break;
@@ -76574,10 +77124,10 @@ async function listarIds(get, userId2) {
   }
   return [...ids];
 }
-async function meusAnuncios(get, userId2, forcar = false) {
+async function meusAnuncios(get, userId3, forcar = false) {
   if (!forcar && cache && Date.now() - cache.em < 10 * 6e4) return cache.itens;
   tentativas.length = 0;
-  const ids = await listarIds(get, userId2);
+  const ids = await listarIds(get, userId3);
   const blocos = [];
   for (let i2 = 0; i2 < ids.length; i2 += 20) blocos.push(ids.slice(i2, i2 + 20));
   const partes = await paralelo(blocos, 4, async (b2) => {
@@ -76595,20 +77145,20 @@ async function meusAnuncios(get, userId2, forcar = false) {
   if (itens.length) cache = { em: Date.now(), itens };
   return itens;
 }
-async function avaliarProdutos(get, userId2, produtos) {
+async function avaliarProdutos(get, userId3, produtos) {
   let meus = [];
   let erroMeus = "";
   try {
-    meus = await meusAnuncios(get, userId2);
+    meus = await meusAnuncios(get, userId3);
   } catch (e3) {
     erroMeus = e3.message.slice(0, 120);
   }
   let fonte = "api";
   if (!meus.length) {
     try {
-      const dir2 = path8.join(os6.homedir(), ".mcp-mercadolivre", "fichas");
-      for (const f2 of fs9.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
-        const j2 = JSON.parse(fs9.readFileSync(path8.join(dir2, f2), "utf8"));
+      const dir2 = path9.join(os6.homedir(), ".mcp-mercadolivre", "fichas");
+      for (const f2 of fs10.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
+        const j2 = JSON.parse(fs10.readFileSync(path9.join(dir2, f2), "utf8"));
         const t5 = j2.titulo || j2.nome_produto;
         if (t5) meus.push({ id: `SKU ${j2.sku ?? f2.replace(/\.json$/, "")}`, title: t5, status: "ficha", price: 0 });
       }
@@ -76617,17 +77167,17 @@ async function avaliarProdutos(get, userId2, produtos) {
       fonte = "nenhuma (API bloqueada e sem fichas): confira duplicados pelo painel do Mercado Livre";
     }
   }
-  const linhas = await paralelo(produtos.slice(0, 30), 4, async (produto) => {
-    const l2 = { produto };
-    const parecidos = meus.filter((m2) => casou(produto, m2.title) >= 0.75).slice(0, 3);
+  const linhas = await paralelo(produtos.slice(0, 30), 4, async (produto2) => {
+    const l2 = { produto: produto2 };
+    const parecidos = meus.filter((m2) => casou(produto2, m2.title) >= 0.75).slice(0, 3);
     if (parecidos.length) l2.ja_tenho = parecidos.map((m2) => ({ id: m2.id, titulo: m2.title.slice(0, 60), status: m2.status }));
     try {
       const busca = await get("/products/search", {
         site_id: "MLB",
-        q: produto,
+        q: produto2,
         limit: 5
       });
-      const melhor = (busca.results ?? []).map((p) => ({ p, c: casou(produto, p.name ?? "") })).sort((a2, b2) => b2.c - a2.c)[0];
+      const melhor = (busca.results ?? []).map((p) => ({ p, c: casou(produto2, p.name ?? "") })).sort((a2, b2) => b2.c - a2.c)[0];
       if (!melhor || melhor.c < 0.6 || !melhor.p.id) {
         l2.obs = (l2.obs ? l2.obs + "; " : "") + "sem produto igual no cat\xE1logo (demanda n\xE3o confirmada)";
         return l2;
@@ -76674,17 +77224,17 @@ Produto novo ou lote (1 a 20) = este fluxo (meta: 20 em 15-20 min). Texto comple
 An\xFAncio J\xC1 publicado: n\xE3o altere pre\xE7o/t\xEDtulo/dados sem "sim" do Khalil. N\xE3o anunciar Tigre, caixas d'\xE1gua, tanques.`;
 
 // src/presets.ts
-import fs10 from "node:fs";
+import fs11 from "node:fs";
 import os7 from "node:os";
-import path9 from "node:path";
+import path10 from "node:path";
 function file() {
-  const dir2 = path9.join(os7.homedir(), ".mcp-mercadolivre");
-  fs10.mkdirSync(dir2, { recursive: true });
-  return path9.join(dir2, "presets.json");
+  const dir2 = path10.join(os7.homedir(), ".mcp-mercadolivre");
+  fs11.mkdirSync(dir2, { recursive: true });
+  return path10.join(dir2, "presets.json");
 }
 function readAll() {
   try {
-    return JSON.parse(fs10.readFileSync(file(), "utf8"));
+    return JSON.parse(fs11.readFileSync(file(), "utf8"));
   } catch {
     return {};
   }
@@ -76695,7 +77245,7 @@ function getPreset(key) {
 function savePreset(key, preset) {
   const all = readAll();
   all[key] = preset;
-  fs10.writeFileSync(file(), JSON.stringify(all, null, 1));
+  fs11.writeFileSync(file(), JSON.stringify(all, null, 1));
 }
 function listPresets() {
   return Object.entries(readAll()).map(([key, p]) => ({
@@ -76769,10 +77319,10 @@ function fotosDaFicha(f2) {
   const root = findPhotosDir();
   const existe = (x2) => {
     if (/^https?:|^\d+-MLB/.test(x2)) return true;
-    if (fs11.existsSync(x2)) return true;
+    if (fs12.existsSync(x2)) return true;
     if (!root) return true;
     const nome = x2.split(/[\\/]/).pop();
-    return fs11.existsSync(path10.join(root, f2.pasta_fotos ?? "", nome)) || findImagesByName(f2.nome_produto ?? f2.titulo ?? "").some((y2) => y2.endsWith(nome));
+    return fs12.existsSync(path11.join(root, f2.pasta_fotos ?? "", nome)) || findImagesByName(f2.nome_produto ?? f2.titulo ?? "").some((y2) => y2.endsWith(nome));
   };
   const lista = (f2.fotos ?? []).filter(existe);
   const nomes = new Set(lista.map((x2) => x2.split(/[\\/]/).pop().toLowerCase()));
@@ -76823,11 +77373,11 @@ Meli response body: ${JSON.stringify(err.details)}`;
   };
 }
 function errText(err) {
-  let msg = err instanceof Error ? err.message : String(err);
+  let msg2 = err instanceof Error ? err.message : String(err);
   if (err instanceof MeliApiError && err.details !== void 0) {
-    msg += ` | ${JSON.stringify(err.details)}`;
+    msg2 += ` | ${JSON.stringify(err.details)}`;
   }
-  return msg;
+  return msg2;
 }
 async function getMyUserId() {
   const me2 = await meliGet("/users/me");
@@ -76954,8 +77504,8 @@ registerTool(
   },
   async ({ status, limit, offset }) => {
     try {
-      const userId2 = await getMyUserId();
-      const search = await meliGet(`/users/${userId2}/items/search`, { status, limit, offset });
+      const userId3 = await getMyUserId();
+      const search = await meliGet(`/users/${userId3}/items/search`, { status, limit, offset });
       const ids = search.results ?? [];
       if (ids.length === 0) {
         return ok({ total: search.paging?.total ?? 0, items: [] });
@@ -77533,11 +78083,11 @@ registerTool(
         await fn2();
         applied.push(name);
       } catch (err) {
-        let msg = err.message;
+        let msg2 = err.message;
         if (err instanceof MeliApiError && err.details !== void 0) {
-          msg += ` | ${JSON.stringify(err.details)}`;
+          msg2 += ` | ${JSON.stringify(err.details)}`;
         }
-        errors.push(`${name}: ${msg}`);
+        errors.push(`${name}: ${msg2}`);
       }
     };
     try {
@@ -77785,7 +78335,7 @@ registerTool(
   },
   async ({ file_path }) => {
     try {
-      const ext = path10.extname(file_path).toLowerCase();
+      const ext = path11.extname(file_path).toLowerCase();
       if (!VIDEO_EXTENSIONS.has(ext)) {
         return fail(
           new Error(
@@ -77803,7 +78353,7 @@ registerTool(
       form.append(
         "file",
         new Blob([new Uint8Array(buffer)]),
-        path10.basename(file_path)
+        path11.basename(file_path)
       );
       const video = await meliPostForm(
         "/pictures",
@@ -77882,9 +78432,9 @@ registerTool(
         "application/pdf"
       );
       const ext = response_type === "zpl2" ? "zpl" : "pdf";
-      const labelsDir = path10.join(rootDir, "labels");
+      const labelsDir = path11.join(rootDir, "labels");
       await mkdir(labelsDir, { recursive: true });
-      const filePath = path10.join(labelsDir, `label_${shipment_id}.${ext}`);
+      const filePath = path11.join(labelsDir, `label_${shipment_id}.${ext}`);
       await writeFile(filePath, data);
       return ok({
         file_path: filePath,
@@ -78439,8 +78989,8 @@ registerTool(
   },
   async ({ produtos }) => {
     try {
-      const userId2 = await getMyUserId();
-      return ok(await avaliarProdutos(meliGet, userId2, produtos));
+      const userId3 = await getMyUserId();
+      return ok(await avaliarProdutos(meliGet, userId3, produtos));
     } catch (err) {
       return fail(err);
     }
@@ -78454,24 +79004,24 @@ registerTool(
       produto: external_exports.string().min(5).describe("Exact product name + brand + model/supplier code")
     }
   },
-  async ({ produto }) => {
+  async ({ produto: produto2 }) => {
     let erroGemini = "";
     if (temChaveGemini()) {
       try {
-        const cat = await meliGet("/products/search", { site_id: config2.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] }));
+        const cat = await meliGet("/products/search", { site_id: config2.siteId, q: produto2.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] }));
         const itens = (cat.results ?? []).map((p) => ({
           name: String(p.name ?? ""),
           attributes: Array.isArray(p.attributes) ? p.attributes.map((a2) => ({ id: a2.id, name: a2.name, value: a2.value_name })) : []
         }));
         const dicas = itens.slice(0, 3).map((p) => "Cat\xE1logo Mercado Livre (pode estar errado, confira): " + p.name).join("\n");
-        return ok(await pesquisarComGemini(produto, dicas, itens));
+        return ok(await pesquisarComGemini(produto2, dicas, itens));
       } catch (e3) {
         erroGemini = e3.message.slice(0, 300);
         console.error("pesquisar_dados_produto: Gemini falhou:", erroGemini);
       }
     }
     try {
-      const r2 = await pesquisarDadosProduto(produto, async (q2) => {
+      const r2 = await pesquisarDadosProduto(produto2, async (q2) => {
         const data = await meliGet("/products/search", {
           site_id: config2.siteId,
           q: q2,
@@ -78715,8 +79265,8 @@ registerTool(
   },
   async ({ category_id, limit }) => {
     try {
-      const path11 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
-      const data = await meliGet(path11);
+      const path12 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
+      const data = await meliGet(path12);
       const list = Array.isArray(data) ? data : data.results ?? [];
       const trends = list.slice(0, limit).map((t5) => ({ keyword: t5.keyword, url: t5.url }));
       return ok({ site: config2.siteId, category_id: category_id ?? null, trends });
@@ -79063,6 +79613,7 @@ registerTool(
     }
   }
 );
+registrarReparador(registerTool);
 var transport = new StdioServerTransport();
 await server.connect(transport);
 console.error("MCP Mercado Livre server running on stdio");

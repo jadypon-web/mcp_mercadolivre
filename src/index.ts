@@ -32,6 +32,7 @@ import { scriptUpseller, scriptFotosIA } from "./upseller.js";
 import { prepararLote, statusLote, nomeArquivo } from "./lote.js";
 import { HANDLERS } from "./handlers.js";
 import { publicarLote } from "./publicar.js";
+import { registrarReparador } from "./reparador.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini, temChaveGemini } from "./gemini.js";
@@ -3306,6 +3307,9 @@ registerTool(
     }
   }
 );
+
+// Reparador de anúncios com problema (funções novas, prefixo reparar_).
+registrarReparador(registerTool as never);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
