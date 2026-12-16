@@ -142,6 +142,23 @@ async function candidatos(item: Item): Promise<Array<[string, string]>> {
   return [...vistos.entries()].slice(0, 8);
 }
 
+// Cada variação (cor/tamanho) é comparada separadamente.
+function comVariacao(item: Item, v?: Item): Item {
+  if (!v) return item;
+  const combos = (v.attribute_combinations || []) as Item[];
+  const ids = new Set([...combos, ...((v.attributes || []) as Item[])].map((a) => a.id));
+  return {
+    ...item,
+    id: `${item.id}:${v.id}`,
+    title: `${item.title} ${combos.map((c) => c.value_name).filter(Boolean).join(" ")}`.trim(),
+    attributes: [...(item.attributes || []).filter((a: Item) => !ids.has(a.id)), ...(v.attributes || []), ...combos],
+    price: v.price ?? item.price,
+    catalog_product_id: v.catalog_product_id ?? item.catalog_product_id,
+    pictures: (v.picture_ids || []).length ? (item.pictures || []).filter((p: Item) => (v.picture_ids || []).includes(p.id)) : item.pictures,
+  };
+}
+const temProvaGtin = (c: Comparacao) => c.motivos.some((m) => m.includes("código de barras"));
+
 const ATTRS_LADO = ["GTIN", "BRAND", "MODEL", "UNITS_PER_PACK", "SALE_FORMAT", "VOLTAGE", "POWER", "DIAMETER", "LENGTH", "WIDTH", "HEIGHT", "CAPACITY", "COLOR", "MATERIAL"];
 function lado(titulo: string, attrs: Item[] | undefined, foto: string | undefined, link: string) {
   const A = attrMap(attrs);
@@ -167,12 +184,19 @@ function paraDono(item: Item, p: Item, c: Comparacao) {
 
 async function analisar(item_id: string) {
   const ir = await tenta(() => meliGet<Item>(`/items/${item_id}`));
-  if (!ir.ok) return { item: item_id, erro: ir.e };
-  const item = ir.v;
+  if (!ir.ok) return [{ item: item_id, erro: ir.e }];
+  const vars = (ir.v.variations || []) as Item[];
+  if (!vars.length) return [await analisarUm(ir.v)];
+  const res = [];
+  for (const v of vars) res.push({ variation_id: v.id, ...(await analisarUm(comVariacao(ir.v, v))) });
+  return res;
+}
+
+async function analisarUm(item: Item) {
   const lista: Array<{ p: Item; origem: string; c: Comparacao }> = [];
   for (const [pid, origem] of await candidatos(item)) {
     const p = await produto(pid);
-    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`) }) });
+    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price }) });
   }
   const ordem = { mesmo: 0, incerto: 1, diferente: 2 } as const;
   lista.sort((a, b) => ordem[a.c.veredito] - ordem[b.c.veredito]);
@@ -191,6 +215,7 @@ async function analisar(item_id: string) {
     catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : undefined,
     porque: melhor ? [...melhor.c.conflitos, ...(resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos)].slice(0, 4) : undefined,
     ...(variosMesmo ? { atencao: "mais de um produto do catálogo parece igual: o dono escolhe" } : {}),
+    ...(resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}),
   };
 }
 
@@ -201,7 +226,10 @@ Regras do dono:
 - NUNCA ligue um anúncio a um produto do catálogo que não seja EXATAMENTE o mesmo produto.
   O mesmo código de barras pode ser unidade de um lado e kit com 10 do outro: confira a QUANTIDADE sempre.
   Texto diferente do ML não quer dizer produto diferente (o ML escreve do jeito dele), por isso confira tudo:
-  código de barras, marca, modelo, quantidade, medidas, potência, voltagem, cor e fotos.
+  código de barras, marca, modelo, quantidade, tipo de peça (Tê, Joelho, Luva...), material (PVC, galvanizado, latão...),
+  ligação (rosca/soldável, BSP/NPT, macho/fêmea), linha (esgoto/água), bitola/mm/ângulo, voltagem, potência, cor e fotos.
+  Preço muito diferente do catálogo costuma ser kit x unidade: vira dúvida.
+  Anúncio com variações: cada variação é comparada e ligada separadamente (variation_id).
 - TUDO o que ficar na dúvida vai para o dono: mostre no chat o NOSSO produto e o produto do CATÁLOGO lado a lado
   (reparar_duvidas) e espere ele dizer o que fazer. Só ligue um caso incerto/diferente depois do "sim" dele para aquele par.
 - Preço: nunca mude sem o "sim" do dono para aquele anúncio.
@@ -213,7 +241,9 @@ Passos:
 1. reparar_listar (todos).
 2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) → corrija só o que foi apontado (fotos, ficha técnica, título) com reparar_editar → reparar_reativar se continuar pausado. Se a API não aceitar, reparar_anotar.
 3. PARA VENDER NOVAMENTE e ELEGÍVEL PARA CONCORRÊNCIA: reparar_comparar_catalogo em lotes de até 20 →
-   - "mesmo": reparar_ligar_catalogo.
+   - "mesmo" com prova pelo código de barras: reparar_ligar_catalogo.
+   - "mesmo" com conferir_fotos=true (sem código de barras): reparar_fotos → abra as fotos dos dois lados no Chrome e compare.
+     Se forem o mesmo produto, reparar_ligar_catalogo com fotos_conferidas=true. Se houver qualquer diferença, vira dúvida para o dono.
    - "incerto": NÃO ligue; já fica em reparar_duvidas para o dono decidir.
    - "diferente" / "sem_candidato": NÃO ligue; fica no relatório para o dono marcar "não é o mesmo produto" no navegador.
 4. INATIVOS POR DESCUMPRIR POLÍTICAS: só reparar_infracoes e anotar o motivo (não dá para recuperar).
@@ -336,7 +366,7 @@ export function registrarReparador(registerTool: Reg): void {
     inputSchema: { item_ids: z.array(z.string()).min(1).max(20) },
   }, async ({ item_ids }) => {
     const res = [];
-    for (const id of item_ids) res.push(await analisar(id));
+    for (const id of item_ids) res.push(...(await analisar(id)));
     return out(res);
   });
 
@@ -347,21 +377,24 @@ export function registrarReparador(registerTool: Reg): void {
 
   registerTool("reparar_ligar_catalogo", {
     description: "ESCREVE: liga o anúncio ao catálogo. O plugin compara de novo e só liga se for 'mesmo'. Incerto/diferente só com aprovado_pelo_dono=true, depois do 'sim' dele no chat para este par.",
-    inputSchema: { item_id: z.string(), catalog_product_id: z.string(), variation_id: z.number().optional(), aprovado_pelo_dono: z.boolean().default(false) },
-  }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono }) => {
+    inputSchema: { item_id: z.string(), catalog_product_id: z.string(), variation_id: z.number().optional(), aprovado_pelo_dono: z.boolean().default(false), fotos_conferidas: z.boolean().default(false) },
+  }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono, fotos_conferidas }) => {
     try {
-      const item = await meliGet<Item>(`/items/${item_id}`);
+      const bruto = await meliGet<Item>(`/items/${item_id}`);
+      if ((bruto.variations || []).length && !variation_id) return out({ recusado: true, motivo: "Anúncio tem variações: informe variation_id (cada variação é comparada separadamente)." });
+      const item = comVariacao(bruto, (bruto.variations || []).find((v: Item) => v.id === variation_id));
       const p = await produto(catalog_product_id);
       if (!p) return out({ recusado: true, motivo: "produto do catálogo não encontrado" });
-      if (!achadosPorGtin.has(`${item_id}|${catalog_product_id}`)) await candidatos(item);
-      const c = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item_id}|${catalog_product_id}`) });
+      if (!achadosPorGtin.has(`${item.id}|${catalog_product_id}`)) await candidatos(item);
+      const c = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${catalog_product_id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
       if (c.veredito !== "mesmo" && !aprovado_pelo_dono) {
         if (!rel.duvidas.some((d) => d.anuncio === item_id && d.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c));
         return out({ recusado: true, veredito: c.veredito, nao_bate: c.conflitos, atencao: c.avisos, motivo: "Não é certeza que é o mesmo produto. Mostre ao dono (reparar_duvidas) e só ligue com o 'sim' dele." });
       }
-      if ((item.variations || []).length && !variation_id) return out({ recusado: true, motivo: "Anúncio tem variações: informe variation_id." });
+      if (c.veredito === "mesmo" && !temProvaGtin(c) && !fotos_conferidas && !aprovado_pelo_dono)
+        return out({ recusado: true, veredito: c.veredito, motivo: "Sem código de barras como prova: confira as FOTOS dos dois lados (reparar_fotos) e chame de novo com fotos_conferidas=true se forem o mesmo produto." });
       const r = await meliPost<Item>("/items/catalog_listings", { item_id, catalog_product_id, ...(variation_id ? { variation_id } : {}) });
-      anotar("feitos", { item: item_id, titulo: item.title, acao: `ligado ao catálogo ${catalog_product_id}`, veredito: c.veredito, aprovado_pelo_dono });
+      anotar("feitos", { item: item_id, titulo: bruto.title, acao: `ligado ao catálogo ${catalog_product_id}${variation_id ? ` (variação ${variation_id})` : ""}`, veredito: c.veredito, aprovado_pelo_dono, fotos_conferidas });
       return out({ ok: true, veredito: c.veredito, anuncio_catalogo: r.id });
     } catch (e) { anotar("erros", { item: item_id, acao: "ligar ao catálogo", erro: msg(e) }); return erro(e); }
   });
@@ -411,6 +444,20 @@ export function registrarReparador(registerTool: Reg): void {
     inputSchema: { item_ids: z.array(z.string()).min(1).max(50) },
   }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
 
+  registerTool("reparar_fotos", {
+    description: "Somente leitura. Links das fotos do NOSSO anúncio e do produto do CATÁLOGO, para comparar a olho antes de ligar.",
+    inputSchema: { item_id: z.string(), catalog_product_id: z.string() },
+  }, async ({ item_id, catalog_product_id }) => {
+    try {
+      const it = await meliGet<Item>(`/items/${item_id}`);
+      const p = await produto(catalog_product_id);
+      return out({
+        nosso: { titulo: it.title, fotos: (it.pictures || []).slice(0, 3).map((x: Item) => x.secure_url || x.url) },
+        catalogo: { nome: p?.name, fotos: (p?.pictures || []).slice(0, 3).map((x: Item) => x.url), link: `https://www.mercadolivre.com.br/p/${catalog_product_id}` },
+      });
+    } catch (e) { return erro(e); }
+  });
+
   registerTool("reparar_ler_api", {
     description: "Somente leitura: GET em qualquer caminho da API do ML (para investigar um caso). Não escreve nada.",
     inputSchema: { caminho: z.string().startsWith("/"), parametros: z.record(z.string()).optional() },
@@ -449,6 +496,6 @@ export function registrarReparador(registerTool: Reg): void {
 export const REPARADOR_TOOLS = [
   "reparar_roteiro", "reparar_testar_api", "reparar_listar", "reparar_infracoes", "reparar_comparar_catalogo",
   "reparar_duvidas", "reparar_ligar_catalogo", "reparar_concorrencia", "reparar_editar", "reparar_reativar",
-  "reparar_conferir", "reparar_anotar", "reparar_relatorio", "reparar_ler_api",
+  "reparar_conferir", "reparar_anotar", "reparar_relatorio", "reparar_ler_api", "reparar_fotos",
 ] as const;
 export const REPARADOR_WRITE = ["reparar_ligar_catalogo", "reparar_editar", "reparar_reativar"] as const;

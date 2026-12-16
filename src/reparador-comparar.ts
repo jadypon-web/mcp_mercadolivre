@@ -84,12 +84,65 @@ export function medidasTexto(texto: unknown): Record<string, Set<string>> {
   return r;
 }
 
+
+// ---------- famílias por palavra-chave (tipo de peça, material, ligação, linha) ----------
+const semAcento = (t: unknown) => " " + String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+  // nomes do catálogo começam com o nome genérico da categoria do ML
+  .replace(/luvas? de conexao hidraulica/g, " ").replace(/conexao hidraulica/g, " ") + " ";
+
+const TIPOS: Array<[string, RegExp]> = [
+  ["cotovelo/joelho", /\b(cotovelos?|joelhos?)\b/], ["te", /\b(te|tes|tee|tees)\b/], ["curva", /\bcurvas?\b/],
+  ["luva", /\bluvas?\b/], ["niple", /\bniples?\b/], ["uniao", /\buni(ao|oes)\b/], ["bucha", /\bbuchas?\b/],
+  ["reducao", /\bredu(cao|coes)\b/], ["registro", /\bregistros?\b/], ["valvula", /\bvalvulas?\b/],
+  ["tubo/cano", /\b(tubos?|canos?)\b/], ["tampao/plug/cap", /\b(tampao|tampoes|plugs?|caps?)\b/], ["tampa", /\btampas?\b/],
+  ["adaptador", /\badaptador(es)?\b/], ["flange", /\bflanges?\b/], ["juncao", /\bjun(cao|coes)\b/], ["sifao", /\bsifo?(ao|oes)\b/],
+  ["ralo", /\bralos?\b/], ["caixa", /\bcaixas? (sifonada|d.agua|de gordura|de inspecao)\b/], ["boia", /\bboias?\b/],
+  ["torneira", /\btorneiras?\b/], ["misturador", /\bmisturador(es)?\b/], ["reparo", /\breparos?\b/], ["engate", /\bengates?\b/],
+  ["abracadeira", /\babracadeiras?\b/], ["prego", /\bpregos?\b/], ["parafuso", /\bparafusos?\b/], ["alicate", /\balicates?\b/],
+  ["chave", /\bchaves?\b/], ["resistencia", /\bresistencias?\b/], ["disjuntor", /\bdisjuntor(es)?\b/],
+  ["filtro/refil", /\b(filtros?|refil|refis)\b/], ["sifonagem/grelha", /\b(sifonagem|grelhas?|porta.grelha)\b/],
+  ["mangueira", /\bmangueiras?\b/], ["corda", /\bcordas?\b/], ["fita", /\bfitas?\b/], ["cola/adesivo", /\b(cola|adesivo)\b/],
+];
+const MATERIAIS: Array<[string, RegExp]> = [
+  ["pvc", /\bpvc\b/], ["ppr", /\bppr\b/], ["cpvc", /\bcpvc\b/], ["pead/polietileno", /\b(pead|polietileno)\b/],
+  ["ferro/galvanizado", /\b(galvanizad[oa]s?|ferro maleavel|ferro fundido)\b/], ["latao/bronze", /\b(latao|bronze)\b/],
+  ["inox", /\binox(idavel)?\b/], ["cobre", /\bcobre\b/], ["nylon", /\bn[yi]lon\b/], ["sisal", /\bsisal\b/],
+];
+const LIGACAO: Array<[string, RegExp]> = [
+  ["rosca", /\b(rosca|roscavel|roscado|bsp|npt)\b/], ["soldavel", /\b(soldavel|solda|soldar)\b/],
+];
+const ROSCA: Array<[string, RegExp]> = [["bsp", /\bbsp\b/], ["npt", /\bnpt\b/]];
+const LINHA: Array<[string, RegExp]> = [["esgoto", /\besgoto\b/], ["agua fria", /\bagua fria\b/], ["agua quente", /\bagua quente\b/]];
+
+function achar(t: string, lista: Array<[string, RegExp]>): Set<string> {
+  const r = new Set<string>();
+  for (const [nome, re] of lista) if (re.test(t)) r.add(nome);
+  return r;
+}
+function macho(t: string): Set<string> {
+  const r = new Set<string>();
+  if (/\bm\s*\/\s*f\b|\bmacho\s*(e|x|\/)\s*femea\b/.test(t)) { r.add("macho"); r.add("femea"); return r; }
+  if (/\bmacho\b/.test(t)) r.add("macho");
+  if (/\bfemea\b/.test(t)) r.add("femea");
+  return r;
+}
+function voltsWatts(t: string): { v: Set<string>; w: Set<string> } {
+  const v = new Set<string>(), w = new Set<string>();
+  let m: RegExpExecArray | null;
+  const rv = /\b(110|115|120|127|220|230|240|380)\s*v\b/g;
+  while ((m = rv.exec(t))) v.add(m[1] === "115" || m[1] === "120" ? "127" : m[1] === "230" || m[1] === "240" ? "220" : m[1]);
+  if (/\bbivolt\b/.test(t)) v.add("bivolt");
+  const rw = /\b(\d+(?:[.,]\d+)?)\s*(kw|w)\b/g;
+  while ((m = rw.exec(t))) w.add(String(Math.round(Number(m[1].replace(",", ".")) * (m[2] === "kw" ? 1000 : 1))));
+  return { v, w };
+}
+
 const CRITICOS = [
   "UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER",
   "DIAMETER", "NOMINAL_DIAMETER", "LENGTH", "WIDTH", "HEIGHT", "CAPACITY", "SIZE", "THREAD_SIZE",
   "GAUGE", "COLOR", "MAIN_COLOR", "PRESSURE", "FLOW_RATE",
 ];
-const DUROS = ["UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "ÂNGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
+const DUROS = ["TIPO DE PEÇA", "MATERIAL (família)", "LIGAÇÃO", "ROSCA", "MACHO/FÊMEA", "LINHA", "VOLTAGEM", "POTÊNCIA", "UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "ÂNGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
 const FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
 
 export function attrMap(list: Attr[] | undefined): Record<string, string> {
@@ -120,7 +173,7 @@ export interface Comparacao {
 export function comparar(
   item: { title?: string; attributes?: Attr[] },
   produto: { name?: string; attributes?: Attr[] },
-  opts: { achadoPeloGtin?: boolean } = {}
+  opts: { achadoPeloGtin?: boolean; precoNosso?: number; precoCatalogo?: number } = {}
 ): Comparacao {
   const A = attrMap(item.attributes), B = attrMap(produto.attributes);
   const motivos: string[] = [], conflitos: string[] = [], avisos: string[] = [];
@@ -180,12 +233,39 @@ export function comparar(
     } else if (a.length || b.length) avisos.push(`${nomes[k]} só aparece de um lado (${a.join(", ") || "?"} x ${b.join(", ") || "?"})`);
   }
 
+  // Tipo de peça, material, ligação, rosca, macho/fêmea, linha, voltagem e potência (título + dados).
+  const texto = (t: unknown, a: Record<string, string>) =>
+    semAcento([t, a.MATERIAL, a.CONNECTION_TYPE, a.THREAD_TYPE, a.CONNECTOR_TYPE, a.VOLTAGE, a.POWER, a.LINE].filter(Boolean).join(" "));
+  const tA = texto(item.title, A), tB = texto(produto.name, B);
+  const grupo = (rotulo: string, a: Set<string>, b: Set<string>, sozinhoEhDuvida = false) => {
+    if (a.size && b.size) {
+      if ([...a].some((x) => b.has(x))) motivos.push(`${rotulo} igual (${[...a].join("/")})`);
+      else conflitos.push(`${rotulo}: ${[...a].join("/")} x ${[...b].join("/")}`);
+    } else if (sozinhoEhDuvida && (a.size || b.size)) avisos.push(`${rotulo} só aparece de um lado (${[...a].join("/") || "?"} x ${[...b].join("/") || "?"})`);
+  };
+  grupo("TIPO DE PEÇA", achar(tA, TIPOS), achar(tB, TIPOS));
+  grupo("MATERIAL (família)", achar(tA, MATERIAIS), achar(tB, MATERIAIS));
+  grupo("LIGAÇÃO", achar(tA, LIGACAO), achar(tB, LIGACAO));
+  grupo("ROSCA", achar(tA, ROSCA), achar(tB, ROSCA));
+  grupo("LINHA", achar(tA, LINHA), achar(tB, LINHA));
+  const mfA = macho(tA), mfB = macho(tB);
+  if (mfA.size && mfB.size && [...mfA].sort().join() !== [...mfB].sort().join()) conflitos.push(`MACHO/FÊMEA: ${[...mfA].join("/")} x ${[...mfB].join("/")}`);
+  const vwA = voltsWatts(tA), vwB = voltsWatts(tB);
+  if (vwA.v.size && vwB.v.size && ![...vwA.v].some((x) => vwB.v.has(x))) conflitos.push(`VOLTAGEM: ${[...vwA.v].join("/")} x ${[...vwB.v].join("/")}`);
+  if (vwA.w.size && vwB.w.size && ![...vwA.w].some((x) => vwB.w.has(x))) conflitos.push(`POTÊNCIA: ${[...vwA.w].join("/")}W x ${[...vwB.w].join("/")}W`);
+
+  // Preço muito diferente do catálogo quase sempre é kit x unidade.
+  if (opts.precoNosso && opts.precoCatalogo) {
+    const r = opts.precoNosso / opts.precoCatalogo;
+    if (r > 2.5 || r < 0.4) avisos.push(`PREÇO muito diferente: nosso R$ ${opts.precoNosso} x catálogo R$ ${opts.precoCatalogo} — pode ser kit x unidade`);
+  }
+
   for (const id of FRACOS) {
     if (A[id] && B[id] && !iguaisValor(A[id], B[id])) avisos.push(`${id} escrito diferente: ${A[id]} x ${B[id]}`);
   }
 
   const duro = conflitos.some((c) => DUROS.some((d) => c.startsWith(d + ":")));
-  const qtdDuvida = avisos.some((a) => a.startsWith("quantidade só aparece") || a.includes("só aparece de um lado ("));
+  const qtdDuvida = avisos.some((a) => a.startsWith("quantidade só aparece") || a.includes("só aparece de um lado (") || a.startsWith("PREÇO muito diferente"));
   let veredito: Veredito;
   if (conflitos.length) {
     veredito = !duro && gtinIgual && conflitos.length <= 1 && marcaOk !== false ? "incerto" : "diferente";

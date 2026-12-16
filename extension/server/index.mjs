@@ -74115,7 +74115,8 @@ var ALL_TOOLS = [
   "reparar_conferir",
   "reparar_anotar",
   "reparar_relatorio",
-  "reparar_ler_api"
+  "reparar_ler_api",
+  "reparar_fotos"
 ];
 var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "set_flex",
@@ -76601,6 +76602,90 @@ function medidasTexto(texto) {
   while (m2 = reX.exec(s2)) r2.nxm.add(`${m2[1]}x${m2[2]}`);
   return r2;
 }
+var semAcento2 = (t5) => " " + String(t5 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/luvas? de conexao hidraulica/g, " ").replace(/conexao hidraulica/g, " ") + " ";
+var TIPOS = [
+  ["cotovelo/joelho", /\b(cotovelos?|joelhos?)\b/],
+  ["te", /\b(te|tes|tee|tees)\b/],
+  ["curva", /\bcurvas?\b/],
+  ["luva", /\bluvas?\b/],
+  ["niple", /\bniples?\b/],
+  ["uniao", /\buni(ao|oes)\b/],
+  ["bucha", /\bbuchas?\b/],
+  ["reducao", /\bredu(cao|coes)\b/],
+  ["registro", /\bregistros?\b/],
+  ["valvula", /\bvalvulas?\b/],
+  ["tubo/cano", /\b(tubos?|canos?)\b/],
+  ["tampao/plug/cap", /\b(tampao|tampoes|plugs?|caps?)\b/],
+  ["tampa", /\btampas?\b/],
+  ["adaptador", /\badaptador(es)?\b/],
+  ["flange", /\bflanges?\b/],
+  ["juncao", /\bjun(cao|coes)\b/],
+  ["sifao", /\bsifo?(ao|oes)\b/],
+  ["ralo", /\bralos?\b/],
+  ["caixa", /\bcaixas? (sifonada|d.agua|de gordura|de inspecao)\b/],
+  ["boia", /\bboias?\b/],
+  ["torneira", /\btorneiras?\b/],
+  ["misturador", /\bmisturador(es)?\b/],
+  ["reparo", /\breparos?\b/],
+  ["engate", /\bengates?\b/],
+  ["abracadeira", /\babracadeiras?\b/],
+  ["prego", /\bpregos?\b/],
+  ["parafuso", /\bparafusos?\b/],
+  ["alicate", /\balicates?\b/],
+  ["chave", /\bchaves?\b/],
+  ["resistencia", /\bresistencias?\b/],
+  ["disjuntor", /\bdisjuntor(es)?\b/],
+  ["filtro/refil", /\b(filtros?|refil|refis)\b/],
+  ["sifonagem/grelha", /\b(sifonagem|grelhas?|porta.grelha)\b/],
+  ["mangueira", /\bmangueiras?\b/],
+  ["corda", /\bcordas?\b/],
+  ["fita", /\bfitas?\b/],
+  ["cola/adesivo", /\b(cola|adesivo)\b/]
+];
+var MATERIAIS = [
+  ["pvc", /\bpvc\b/],
+  ["ppr", /\bppr\b/],
+  ["cpvc", /\bcpvc\b/],
+  ["pead/polietileno", /\b(pead|polietileno)\b/],
+  ["ferro/galvanizado", /\b(galvanizad[oa]s?|ferro maleavel|ferro fundido)\b/],
+  ["latao/bronze", /\b(latao|bronze)\b/],
+  ["inox", /\binox(idavel)?\b/],
+  ["cobre", /\bcobre\b/],
+  ["nylon", /\bn[yi]lon\b/],
+  ["sisal", /\bsisal\b/]
+];
+var LIGACAO = [
+  ["rosca", /\b(rosca|roscavel|roscado|bsp|npt)\b/],
+  ["soldavel", /\b(soldavel|solda|soldar)\b/]
+];
+var ROSCA = [["bsp", /\bbsp\b/], ["npt", /\bnpt\b/]];
+var LINHA = [["esgoto", /\besgoto\b/], ["agua fria", /\bagua fria\b/], ["agua quente", /\bagua quente\b/]];
+function achar(t5, lista) {
+  const r2 = /* @__PURE__ */ new Set();
+  for (const [nome, re2] of lista) if (re2.test(t5)) r2.add(nome);
+  return r2;
+}
+function macho(t5) {
+  const r2 = /* @__PURE__ */ new Set();
+  if (/\bm\s*\/\s*f\b|\bmacho\s*(e|x|\/)\s*femea\b/.test(t5)) {
+    r2.add("macho");
+    r2.add("femea");
+    return r2;
+  }
+  if (/\bmacho\b/.test(t5)) r2.add("macho");
+  if (/\bfemea\b/.test(t5)) r2.add("femea");
+  return r2;
+}
+function voltsWatts(t5) {
+  const v2 = /* @__PURE__ */ new Set(), w2 = /* @__PURE__ */ new Set();
+  let m2;
+  const rv = /\b(110|115|120|127|220|230|240|380)\s*v\b/g;
+  while (m2 = rv.exec(t5)) v2.add(m2[1] === "115" || m2[1] === "120" ? "127" : m2[1] === "230" || m2[1] === "240" ? "220" : m2[1]);
+  if (/\bbivolt\b/.test(t5)) v2.add("bivolt");
+  const rw = /\b(\d+(?:[.,]\d+)?)\s*(kw|w)\b/g;
+  while (m2 = rw.exec(t5)) w2.add(String(Math.round(Number(m2[1].replace(",", ".")) * (m2[2] === "kw" ? 1e3 : 1))));
+  return { v: v2, w: w2 };
+}
 var CRITICOS = [
   "UNITS_PER_PACK",
   "SALE_FORMAT",
@@ -76622,7 +76707,7 @@ var CRITICOS = [
   "PRESSURE",
   "FLOW_RATE"
 ];
-var DUROS = ["UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "\xC2NGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
+var DUROS = ["TIPO DE PE\xC7A", "MATERIAL (fam\xEDlia)", "LIGA\xC7\xC3O", "ROSCA", "MACHO/F\xCAMEA", "LINHA", "VOLTAGEM", "POT\xCANCIA", "UNITS_PER_PACK", "SALE_FORMAT", "PACKAGE_QUANTITY", "VOLTAGE", "MAX_SUPPORTED_VOLTAGE", "POWER", "QUANTIDADE", "BITOLA (pol)", "MEDIDA (mm)", "\xC2NGULO", "MEDIDA NxM", "DIAMETER", "NOMINAL_DIAMETER"];
 var FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
 function attrMap(list) {
   const m2 = {};
@@ -76694,11 +76779,33 @@ function comparar(item, produto2, opts = {}) {
       else conflitos.push(`${nomes[k2]}: ${a2.join(", ")} x ${b2.join(", ")}`);
     } else if (a2.length || b2.length) avisos.push(`${nomes[k2]} s\xF3 aparece de um lado (${a2.join(", ") || "?"} x ${b2.join(", ") || "?"})`);
   }
+  const texto = (t5, a2) => semAcento2([t5, a2.MATERIAL, a2.CONNECTION_TYPE, a2.THREAD_TYPE, a2.CONNECTOR_TYPE, a2.VOLTAGE, a2.POWER, a2.LINE].filter(Boolean).join(" "));
+  const tA = texto(item.title, A4), tB = texto(produto2.name, B2);
+  const grupo = (rotulo, a2, b2, sozinhoEhDuvida = false) => {
+    if (a2.size && b2.size) {
+      if ([...a2].some((x2) => b2.has(x2))) motivos.push(`${rotulo} igual (${[...a2].join("/")})`);
+      else conflitos.push(`${rotulo}: ${[...a2].join("/")} x ${[...b2].join("/")}`);
+    } else if (sozinhoEhDuvida && (a2.size || b2.size)) avisos.push(`${rotulo} s\xF3 aparece de um lado (${[...a2].join("/") || "?"} x ${[...b2].join("/") || "?"})`);
+  };
+  grupo("TIPO DE PE\xC7A", achar(tA, TIPOS), achar(tB, TIPOS));
+  grupo("MATERIAL (fam\xEDlia)", achar(tA, MATERIAIS), achar(tB, MATERIAIS));
+  grupo("LIGA\xC7\xC3O", achar(tA, LIGACAO), achar(tB, LIGACAO));
+  grupo("ROSCA", achar(tA, ROSCA), achar(tB, ROSCA));
+  grupo("LINHA", achar(tA, LINHA), achar(tB, LINHA));
+  const mfA = macho(tA), mfB = macho(tB);
+  if (mfA.size && mfB.size && [...mfA].sort().join() !== [...mfB].sort().join()) conflitos.push(`MACHO/F\xCAMEA: ${[...mfA].join("/")} x ${[...mfB].join("/")}`);
+  const vwA = voltsWatts(tA), vwB = voltsWatts(tB);
+  if (vwA.v.size && vwB.v.size && ![...vwA.v].some((x2) => vwB.v.has(x2))) conflitos.push(`VOLTAGEM: ${[...vwA.v].join("/")} x ${[...vwB.v].join("/")}`);
+  if (vwA.w.size && vwB.w.size && ![...vwA.w].some((x2) => vwB.w.has(x2))) conflitos.push(`POT\xCANCIA: ${[...vwA.w].join("/")}W x ${[...vwB.w].join("/")}W`);
+  if (opts.precoNosso && opts.precoCatalogo) {
+    const r2 = opts.precoNosso / opts.precoCatalogo;
+    if (r2 > 2.5 || r2 < 0.4) avisos.push(`PRE\xC7O muito diferente: nosso R$ ${opts.precoNosso} x cat\xE1logo R$ ${opts.precoCatalogo} \u2014 pode ser kit x unidade`);
+  }
   for (const id of FRACOS) {
     if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) avisos.push(`${id} escrito diferente: ${A4[id]} x ${B2[id]}`);
   }
   const duro = conflitos.some((c2) => DUROS.some((d2) => c2.startsWith(d2 + ":")));
-  const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece") || a2.includes("s\xF3 aparece de um lado ("));
+  const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece") || a2.includes("s\xF3 aparece de um lado (") || a2.startsWith("PRE\xC7O muito diferente"));
   let veredito;
   if (conflitos.length) {
     veredito = !duro && gtinIgual && conflitos.length <= 1 && marcaOk !== false ? "incerto" : "diferente";
@@ -76846,6 +76953,21 @@ async function candidatos(item) {
   }
   return [...vistos.entries()].slice(0, 8);
 }
+function comVariacao(item, v2) {
+  if (!v2) return item;
+  const combos = v2.attribute_combinations || [];
+  const ids = new Set([...combos, ...v2.attributes || []].map((a2) => a2.id));
+  return {
+    ...item,
+    id: `${item.id}:${v2.id}`,
+    title: `${item.title} ${combos.map((c2) => c2.value_name).filter(Boolean).join(" ")}`.trim(),
+    attributes: [...(item.attributes || []).filter((a2) => !ids.has(a2.id)), ...v2.attributes || [], ...combos],
+    price: v2.price ?? item.price,
+    catalog_product_id: v2.catalog_product_id ?? item.catalog_product_id,
+    pictures: (v2.picture_ids || []).length ? (item.pictures || []).filter((p) => (v2.picture_ids || []).includes(p.id)) : item.pictures
+  };
+}
+var temProvaGtin = (c2) => c2.motivos.some((m2) => m2.includes("c\xF3digo de barras"));
 var ATTRS_LADO = ["GTIN", "BRAND", "MODEL", "UNITS_PER_PACK", "SALE_FORMAT", "VOLTAGE", "POWER", "DIAMETER", "LENGTH", "WIDTH", "HEIGHT", "CAPACITY", "COLOR", "MATERIAL"];
 function lado(titulo, attrs, foto, link) {
   const A4 = attrMap(attrs);
@@ -76868,12 +76990,18 @@ function paraDono(item, p, c2) {
 }
 async function analisar(item_id) {
   const ir2 = await tenta(() => meliGet(`/items/${item_id}`));
-  if (!ir2.ok) return { item: item_id, erro: ir2.e };
-  const item = ir2.v;
+  if (!ir2.ok) return [{ item: item_id, erro: ir2.e }];
+  const vars = ir2.v.variations || [];
+  if (!vars.length) return [await analisarUm(ir2.v)];
+  const res = [];
+  for (const v2 of vars) res.push({ variation_id: v2.id, ...await analisarUm(comVariacao(ir2.v, v2)) });
+  return res;
+}
+async function analisarUm(item) {
   const lista = [];
   for (const [pid, origem] of await candidatos(item)) {
     const p = await produto(pid);
-    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`) }) });
+    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price }) });
   }
   const ordem = { mesmo: 0, incerto: 1, diferente: 2 };
   lista.sort((a2, b2) => ordem[a2.c.veredito] - ordem[b2.c.veredito]);
@@ -76890,7 +77018,8 @@ async function analisar(item_id) {
     resultado,
     catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : void 0,
     porque: melhor ? [...melhor.c.conflitos, ...resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos].slice(0, 4) : void 0,
-    ...variosMesmo ? { atencao: "mais de um produto do cat\xE1logo parece igual: o dono escolhe" } : {}
+    ...variosMesmo ? { atencao: "mais de um produto do cat\xE1logo parece igual: o dono escolhe" } : {},
+    ...resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}
   };
 }
 var ROTEIRO = `ROTEIRO \u2014 CONSERTAR AN\xDANCIOS COM PROBLEMA (JadyponHidro)
@@ -76900,7 +77029,10 @@ Regras do dono:
 - NUNCA ligue um an\xFAncio a um produto do cat\xE1logo que n\xE3o seja EXATAMENTE o mesmo produto.
   O mesmo c\xF3digo de barras pode ser unidade de um lado e kit com 10 do outro: confira a QUANTIDADE sempre.
   Texto diferente do ML n\xE3o quer dizer produto diferente (o ML escreve do jeito dele), por isso confira tudo:
-  c\xF3digo de barras, marca, modelo, quantidade, medidas, pot\xEAncia, voltagem, cor e fotos.
+  c\xF3digo de barras, marca, modelo, quantidade, tipo de pe\xE7a (T\xEA, Joelho, Luva...), material (PVC, galvanizado, lat\xE3o...),
+  liga\xE7\xE3o (rosca/sold\xE1vel, BSP/NPT, macho/f\xEAmea), linha (esgoto/\xE1gua), bitola/mm/\xE2ngulo, voltagem, pot\xEAncia, cor e fotos.
+  Pre\xE7o muito diferente do cat\xE1logo costuma ser kit x unidade: vira d\xFAvida.
+  An\xFAncio com varia\xE7\xF5es: cada varia\xE7\xE3o \xE9 comparada e ligada separadamente (variation_id).
 - TUDO o que ficar na d\xFAvida vai para o dono: mostre no chat o NOSSO produto e o produto do CAT\xC1LOGO lado a lado
   (reparar_duvidas) e espere ele dizer o que fazer. S\xF3 ligue um caso incerto/diferente depois do "sim" dele para aquele par.
 - Pre\xE7o: nunca mude sem o "sim" do dono para aquele an\xFAncio.
@@ -76912,7 +77044,9 @@ Passos:
 1. reparar_listar (todos).
 2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) \u2192 corrija s\xF3 o que foi apontado (fotos, ficha t\xE9cnica, t\xEDtulo) com reparar_editar \u2192 reparar_reativar se continuar pausado. Se a API n\xE3o aceitar, reparar_anotar.
 3. PARA VENDER NOVAMENTE e ELEG\xCDVEL PARA CONCORR\xCANCIA: reparar_comparar_catalogo em lotes de at\xE9 20 \u2192
-   - "mesmo": reparar_ligar_catalogo.
+   - "mesmo" com prova pelo c\xF3digo de barras: reparar_ligar_catalogo.
+   - "mesmo" com conferir_fotos=true (sem c\xF3digo de barras): reparar_fotos \u2192 abra as fotos dos dois lados no Chrome e compare.
+     Se forem o mesmo produto, reparar_ligar_catalogo com fotos_conferidas=true. Se houver qualquer diferen\xE7a, vira d\xFAvida para o dono.
    - "incerto": N\xC3O ligue; j\xE1 fica em reparar_duvidas para o dono decidir.
    - "diferente" / "sem_candidato": N\xC3O ligue; fica no relat\xF3rio para o dono marcar "n\xE3o \xE9 o mesmo produto" no navegador.
 4. INATIVOS POR DESCUMPRIR POL\xCDTICAS: s\xF3 reparar_infracoes e anotar o motivo (n\xE3o d\xE1 para recuperar).
@@ -77053,7 +77187,7 @@ function registrarReparador(registerTool2) {
     inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(20) }
   }, async ({ item_ids }) => {
     const res = [];
-    for (const id of item_ids) res.push(await analisar(id));
+    for (const id of item_ids) res.push(...await analisar(id));
     return out(res);
   });
   registerTool2("reparar_duvidas", {
@@ -77062,21 +77196,24 @@ function registrarReparador(registerTool2) {
   }, async () => out({ total: rel.duvidas.length, casos: rel.duvidas }));
   registerTool2("reparar_ligar_catalogo", {
     description: "ESCREVE: liga o an\xFAncio ao cat\xE1logo. O plugin compara de novo e s\xF3 liga se for 'mesmo'. Incerto/diferente s\xF3 com aprovado_pelo_dono=true, depois do 'sim' dele no chat para este par.",
-    inputSchema: { item_id: external_exports.string(), catalog_product_id: external_exports.string(), variation_id: external_exports.number().optional(), aprovado_pelo_dono: external_exports.boolean().default(false) }
-  }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono }) => {
+    inputSchema: { item_id: external_exports.string(), catalog_product_id: external_exports.string(), variation_id: external_exports.number().optional(), aprovado_pelo_dono: external_exports.boolean().default(false), fotos_conferidas: external_exports.boolean().default(false) }
+  }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono, fotos_conferidas }) => {
     try {
-      const item = await meliGet(`/items/${item_id}`);
+      const bruto = await meliGet(`/items/${item_id}`);
+      if ((bruto.variations || []).length && !variation_id) return out({ recusado: true, motivo: "An\xFAncio tem varia\xE7\xF5es: informe variation_id (cada varia\xE7\xE3o \xE9 comparada separadamente)." });
+      const item = comVariacao(bruto, (bruto.variations || []).find((v2) => v2.id === variation_id));
       const p = await produto(catalog_product_id);
       if (!p) return out({ recusado: true, motivo: "produto do cat\xE1logo n\xE3o encontrado" });
-      if (!achadosPorGtin.has(`${item_id}|${catalog_product_id}`)) await candidatos(item);
-      const c2 = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item_id}|${catalog_product_id}`) });
+      if (!achadosPorGtin.has(`${item.id}|${catalog_product_id}`)) await candidatos(item);
+      const c2 = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${catalog_product_id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
       if (c2.veredito !== "mesmo" && !aprovado_pelo_dono) {
         if (!rel.duvidas.some((d2) => d2.anuncio === item_id && d2.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c2));
         return out({ recusado: true, veredito: c2.veredito, nao_bate: c2.conflitos, atencao: c2.avisos, motivo: "N\xE3o \xE9 certeza que \xE9 o mesmo produto. Mostre ao dono (reparar_duvidas) e s\xF3 ligue com o 'sim' dele." });
       }
-      if ((item.variations || []).length && !variation_id) return out({ recusado: true, motivo: "An\xFAncio tem varia\xE7\xF5es: informe variation_id." });
+      if (c2.veredito === "mesmo" && !temProvaGtin(c2) && !fotos_conferidas && !aprovado_pelo_dono)
+        return out({ recusado: true, veredito: c2.veredito, motivo: "Sem c\xF3digo de barras como prova: confira as FOTOS dos dois lados (reparar_fotos) e chame de novo com fotos_conferidas=true se forem o mesmo produto." });
       const r2 = await meliPost("/items/catalog_listings", { item_id, catalog_product_id, ...variation_id ? { variation_id } : {} });
-      anotar("feitos", { item: item_id, titulo: item.title, acao: `ligado ao cat\xE1logo ${catalog_product_id}`, veredito: c2.veredito, aprovado_pelo_dono });
+      anotar("feitos", { item: item_id, titulo: bruto.title, acao: `ligado ao cat\xE1logo ${catalog_product_id}${variation_id ? ` (varia\xE7\xE3o ${variation_id})` : ""}`, veredito: c2.veredito, aprovado_pelo_dono, fotos_conferidas });
       return out({ ok: true, veredito: c2.veredito, anuncio_catalogo: r2.id });
     } catch (e3) {
       anotar("erros", { item: item_id, acao: "ligar ao cat\xE1logo", erro: msg(e3) });
@@ -77133,6 +77270,21 @@ function registrarReparador(registerTool2) {
     description: "Somente leitura. Rel\xEA an\xFAncios depois da corre\xE7\xE3o: status, sub_status e alertas.",
     inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(50) }
   }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
+  registerTool2("reparar_fotos", {
+    description: "Somente leitura. Links das fotos do NOSSO an\xFAncio e do produto do CAT\xC1LOGO, para comparar a olho antes de ligar.",
+    inputSchema: { item_id: external_exports.string(), catalog_product_id: external_exports.string() }
+  }, async ({ item_id, catalog_product_id }) => {
+    try {
+      const it2 = await meliGet(`/items/${item_id}`);
+      const p = await produto(catalog_product_id);
+      return out({
+        nosso: { titulo: it2.title, fotos: (it2.pictures || []).slice(0, 3).map((x2) => x2.secure_url || x2.url) },
+        catalogo: { nome: p?.name, fotos: (p?.pictures || []).slice(0, 3).map((x2) => x2.url), link: `https://www.mercadolivre.com.br/p/${catalog_product_id}` }
+      });
+    } catch (e3) {
+      return erro(e3);
+    }
+  });
   registerTool2("reparar_ler_api", {
     description: "Somente leitura: GET em qualquer caminho da API do ML (para investigar um caso). N\xE3o escreve nada.",
     inputSchema: { caminho: external_exports.string().startsWith("/"), parametros: external_exports.record(external_exports.string()).optional() }
@@ -77181,16 +77333,16 @@ import fs10 from "node:fs";
 import os6 from "node:os";
 import path9 from "node:path";
 var cache = null;
-function semAcento2(t5) {
+function semAcento3(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 var PARADA2 = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "com", "para", "em", "e", "a", "o", "x", "un", "kit", "cx", "caixa"]);
 function tokens2(t5) {
-  return Array.from(new Set(semAcento2(t5).split(/[^a-z0-9]+/).filter((w2) => w2.length >= 2 && !PARADA2.has(w2))));
+  return Array.from(new Set(semAcento3(t5).split(/[^a-z0-9]+/).filter((w2) => w2.length >= 2 && !PARADA2.has(w2))));
 }
 function casou(produto2, titulo) {
   const tk = tokens2(produto2);
-  const alvo = semAcento2(titulo);
+  const alvo = semAcento3(titulo);
   return tk.length ? tk.filter((t5) => alvo.includes(t5)).length / tk.length : 0;
 }
 async function paralelo(lista, n2, fn2) {
