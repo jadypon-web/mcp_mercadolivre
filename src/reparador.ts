@@ -192,28 +192,60 @@ async function analisar(item_id: string) {
   return res;
 }
 
+// O ML só deixa ligar ao produto que ELE associou ao anúncio (catalog_product_id) ou aos filhos dele.
+async function alvosPermitidos(item: Item): Promise<Item[]> {
+  if (!item.catalog_product_id) return [];
+  const p = await produto(item.catalog_product_id);
+  if (!p) return [];
+  const filhos: Item[] = [];
+  for (const id of (p.children_ids || []).slice(0, 10)) { const f = await produto(id); if (f) filhos.push(f); }
+  return filhos.length ? filhos : [p];
+}
+
+async function marcarGtin(item: Item) {
+  const gtin = attr(item, "GTIN");
+  if (!gtin) return;
+  const r = await tenta(() => meliGet<{ results?: Item[] }>("/products/search", { status: "active", site_id: SITE, product_identifier: gtin, limit: 5 }));
+  if (r.ok) for (const p of r.v.results || []) achadosPorGtin.add(`${item.id}|${p.id}`);
+}
+
+const cmp = (item: Item, p: Item) =>
+  comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${p.id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
+
 async function analisarUm(item: Item) {
-  const lista: Array<{ p: Item; origem: string; c: Comparacao }> = [];
-  for (const [pid, origem] of await candidatos(item)) {
-    const p = await produto(pid);
-    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price }) });
-  }
+  await marcarGtin(item);
+  const alvos = await alvosPermitidos(item);
   const ordem = { mesmo: 0, incerto: 1, diferente: 2 } as const;
-  lista.sort((a, b) => ordem[a.c.veredito] - ordem[b.c.veredito]);
+  const lista = alvos.map((p) => ({ p, c: cmp(item, p) })).sort((a, b) => ordem[a.c.veredito] - ordem[b.c.veredito]);
   const melhor = lista[0];
-  // Mais de um candidato "mesmo" também é dúvida: não dá para escolher sozinho.
   const variosMesmo = lista.filter((x) => x.c.veredito === "mesmo").length > 1;
-  let resultado: string = melhor ? melhor.c.veredito : "sem_candidato";
+  let resultado: string = melhor ? melhor.c.veredito : "sem_sugestao_do_ml";
   if (variosMesmo) resultado = "incerto";
+
+  // Se o ML associou o produto errado, procura o certo para o dono escolher no navegador.
+  let certo: { id: string; nome: string } | undefined;
+  if (resultado !== "mesmo") {
+    for (const [pid] of await candidatos(item)) {
+      if (alvos.some((a) => a.id === pid)) continue;
+      const p = await produto(pid);
+      if (p && cmp(item, p).veredito === "mesmo") { certo = { id: p.id, nome: p.name }; break; }
+    }
+  }
   if (resultado === "incerto" && melhor) anotar("duvidas", paraDono(item, melhor.p, melhor.c));
-  if (resultado === "diferente" || resultado === "sem_candidato")
-    anotar("navegador", { item: item.id, titulo: item.title, motivo: resultado === "sem_candidato" ? "não achei o produto no catálogo" : `catálogo sugerido é outro produto (${melhor!.c.conflitos.join("; ")})`, catalogo: melhor?.p.id });
+  if (resultado === "diferente" || resultado === "sem_sugestao_do_ml")
+    anotar("navegador", {
+      item: item.id, titulo: item.title,
+      motivo: resultado === "sem_sugestao_do_ml" ? "o ML não associou produto do catálogo"
+        : `o ML associou outro produto (${melhor!.p.id} ${curto(melhor!.p.name, 50)}: ${melhor!.c.conflitos.slice(0, 2).join("; ")}) — marcar "não é o mesmo produto"`,
+      ...(certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome, 60)}` } : {}),
+    });
   return {
     anuncio: item.id,
     titulo: curto(item.title),
     resultado,
     catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : undefined,
     porque: melhor ? [...melhor.c.conflitos, ...(resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos)].slice(0, 4) : undefined,
+    ...(certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome)} (ligar pelo navegador)` } : {}),
     ...(variosMesmo ? { atencao: "mais de um produto do catálogo parece igual: o dono escolhe" } : {}),
     ...(resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}),
   };
@@ -245,7 +277,9 @@ Passos:
    - "mesmo" com conferir_fotos=true (sem código de barras): reparar_fotos → abra as fotos dos dois lados no Chrome e compare.
      Se forem o mesmo produto, reparar_ligar_catalogo com fotos_conferidas=true. Se houver qualquer diferença, vira dúvida para o dono.
    - "incerto": NÃO ligue; já fica em reparar_duvidas para o dono decidir.
-   - "diferente" / "sem_candidato": NÃO ligue; fica no relatório para o dono marcar "não é o mesmo produto" no navegador.
+   - "diferente" / "sem_sugestao_do_ml": NÃO ligue; fica no relatório para o dono marcar "não é o mesmo produto" no navegador
+     (se aparecer produto_certo_no_catalogo, é o produto que o dono escolhe lá).
+   Atenção: o ML só aceita ligar ao produto que ELE associou ao anúncio (ou aos filhos dele). O plugin já compara só com esses.
 4. INATIVOS POR DESCUMPRIR POLÍTICAS: só reparar_infracoes e anotar o motivo (não dá para recuperar).
 5. GANHAR DA CONCORRÊNCIA: reparar_concorrencia em lotes de até 50; não mude preço, as sugestões vão para o dono aprovar.
 6. reparar_conferir em todos os anúncios mexidos.
@@ -307,6 +341,8 @@ export function registrarReparador(registerTool: Reg): void {
         }
         for (const it of await bulk([...ids])) {
           if (it.status !== "under_review" && it.status !== "paused") continue; // já resolvido
+          const ssub: string[] = it.sub_status || [];
+          if (it.status === "paused" && (ssub.includes("paused_by_seller") || ssub.includes("out_of_stock")) && !(it.tags || []).includes("moderation_penalty")) continue; // pausado por você ou sem estoque
           const i = inf.get(it.id);
           const c = classificar(it, i?.motivo);
           if (g[c] && quer(c)) g[c].push({ id: it.id, titulo: curto(it.title, 60), status: `${it.status}/${(it.sub_status || []).join(",")}`, motivo: i?.motivo, como_corrigir: i?.como_corrigir, secao: i?.secao });
@@ -320,10 +356,12 @@ export function registrarReparador(registerTool: Reg): void {
           // Só os que ainda podem entrar no catálogo (READY_FOR_OPTIN); os que já competem saem.
           const prontos: string[] = [], outros: Record<string, number> = {};
           let falhou = false;
-          for (let i = 0; i < r.v.length; i += 20) {
-            const e = await tenta(() => meliGet<Item[]>("/multiget/catalog_listing_eligibility", { ids: r.v.slice(i, i + 20).join(",") }));
-            if (!e.ok) { falhou = true; break; }
-            for (const x of e.v) {
+          for (let i = 0; i < r.v.length; i += 8) {
+            const lote = await Promise.all(r.v.slice(i, i + 8).map((id) => tenta(() => meliGet<Item>(`/items/${id}/catalog_listing_eligibility`))));
+            if (lote.every((e) => !e.ok)) { falhou = true; break; }
+            for (const e of lote) {
+              if (!e.ok) continue;
+              const x = e.v;
               const st = x.status || (x.variations || []).map((v: Item) => v.status).find((s: string) => s === "READY_FOR_OPTIN") || "SEM_STATUS";
               const pronto = st === "READY_FOR_OPTIN" || (x.variations || []).some((v: Item) => v.status === "READY_FOR_OPTIN");
               if (pronto) prontos.push(x.id); else outros[st] = (outros[st] || 0) + 1;
@@ -383,10 +421,11 @@ export function registrarReparador(registerTool: Reg): void {
       const bruto = await meliGet<Item>(`/items/${item_id}`);
       if ((bruto.variations || []).length && !variation_id) return out({ recusado: true, motivo: "Anúncio tem variações: informe variation_id (cada variação é comparada separadamente)." });
       const item = comVariacao(bruto, (bruto.variations || []).find((v: Item) => v.id === variation_id));
-      const p = await produto(catalog_product_id);
-      if (!p) return out({ recusado: true, motivo: "produto do catálogo não encontrado" });
-      if (!achadosPorGtin.has(`${item.id}|${catalog_product_id}`)) await candidatos(item);
-      const c = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${catalog_product_id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
+      const alvos = await alvosPermitidos(item);
+      const p = alvos.find((a) => a.id === catalog_product_id) || (item.catalog_product_id === catalog_product_id ? await produto(catalog_product_id) : null);
+      if (!p) return out({ recusado: true, motivo: `O ML só deixa ligar este anúncio ao produto que ele associou (${item.catalog_product_id || "nenhum"}${alvos.length ? `; opções: ${alvos.map((a) => a.id).join(", ")}` : ""}). Outro produto só pelo navegador.` });
+      await marcarGtin(item);
+      const c = cmp(item, p);
       if (c.veredito !== "mesmo" && !aprovado_pelo_dono) {
         if (!rel.duvidas.some((d) => d.anuncio === item_id && d.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c));
         return out({ recusado: true, veredito: c.veredito, nao_bate: c.conflitos, atencao: c.avisos, motivo: "Não é certeza que é o mesmo produto. Mostre ao dono (reparar_duvidas) e só ligue com o 'sim' dele." });

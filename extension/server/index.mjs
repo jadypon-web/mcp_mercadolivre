@@ -76591,14 +76591,17 @@ function medidasTexto(texto) {
   const sSemFrac = s2.replace(reFrac, " ");
   const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
   while (m2 = reInt.exec(sSemFrac)) r2.pol.add(frac(m2[1].replace(",", ".")));
+  const sSemNxM = s2.replace(/\b\d+\s*x\s*\d+\s*(cm|mm)?\b/g, " ");
   const reMm = /(\d+(?:[.,]\d+)?)\s*(mm|cm)\b/g;
-  while (m2 = reMm.exec(s2)) {
+  while (m2 = reMm.exec(sSemNxM)) {
     const n2 = Number(m2[1].replace(",", ".")) * (m2[2] === "cm" ? 10 : 1);
     r2.mm.add(String(Math.round(n2 * 10) / 10));
   }
+  const reM = /(\d+(?:[.,]\d+)?)\s*(?:m|metros?|mts?)\b/g;
+  while (m2 = reM.exec(sSemNxM)) r2.mm.add(String(Math.round(Number(m2[1].replace(",", ".")) * 1e3 * 10) / 10));
   const reG = /(\d{2,3})\s*(?:°|º|graus?\b)/g;
   while (m2 = reG.exec(s2)) r2.graus.add(m2[1]);
-  const reX = /\b(\d+)\s*x\s*(\d+)\b/g;
+  const reX = /\b(\d+)\s*x\s*(\d+)(?=\b|cm|mm)/g;
   while (m2 = reX.exec(s2)) r2.nxm.add(`${m2[1]}x${m2[2]}`);
   return r2;
 }
@@ -76750,10 +76753,10 @@ function comparar(item, produto2, opts = {}) {
       motivos.push(`modelo igual (${A4.MODEL})`);
     } else if (mA === mB) avisos.push(`modelo \xE9 s\xF3 o nome gen\xE9rico (${A4.MODEL}) \u2014 n\xE3o prova que \xE9 o mesmo`);
     else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, n\xE3o id\xEAntico (${A4.MODEL} x ${B2.MODEL})`);
-    else {
+    else if (/\d/.test(mA) && /\d/.test(mB)) {
       modeloOk = false;
       conflitos.push(`MODELO: ${A4.MODEL} x ${B2.MODEL}`);
-    }
+    } else avisos.push(`modelo escrito diferente (${A4.MODEL} x ${B2.MODEL})`);
   }
   const qtd = (titulo, a2) => {
     const t5 = quantidade(titulo), at2 = Number(a2.UNITS_PER_PACK) || null;
@@ -76769,7 +76772,7 @@ function comparar(item, produto2, opts = {}) {
     if (id === "UNITS_PER_PACK") continue;
     if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) conflitos.push(`${id}: ${A4[id]} x ${B2[id]}`);
   }
-  const txt = (t5, a2) => [t5, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL"].map((k2) => a2[k2])].join(" ");
+  const txt = (t5, a2) => [t5, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].map((k2) => a2[k2])].join(" ");
   const MA = medidasTexto(txt(item.title, A4)), MB = medidasTexto(txt(produto2.name, B2));
   const nomes = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "\xC2NGULO", nxm: "MEDIDA NxM" };
   for (const k2 of Object.keys(MA)) {
@@ -76796,6 +76799,7 @@ function comparar(item, produto2, opts = {}) {
   if (mfA.size && mfB.size && [...mfA].sort().join() !== [...mfB].sort().join()) conflitos.push(`MACHO/F\xCAMEA: ${[...mfA].join("/")} x ${[...mfB].join("/")}`);
   const vwA = voltsWatts(tA), vwB = voltsWatts(tB);
   if (vwA.v.size && vwB.v.size && ![...vwA.v].some((x2) => vwB.v.has(x2))) conflitos.push(`VOLTAGEM: ${[...vwA.v].join("/")} x ${[...vwB.v].join("/")}`);
+  else if (vwA.v.size && !vwB.v.size || vwB.v.size && !vwA.v.size) avisos.push(`VOLTAGEM s\xF3 aparece de um lado (${[...vwA.v].join("/") || "?"} x ${[...vwB.v].join("/") || "?"})`);
   if (vwA.w.size && vwB.w.size && ![...vwA.w].some((x2) => vwB.w.has(x2))) conflitos.push(`POT\xCANCIA: ${[...vwA.w].join("/")}W x ${[...vwB.w].join("/")}W`);
   if (opts.precoNosso && opts.precoCatalogo) {
     const r2 = opts.precoNosso / opts.precoCatalogo;
@@ -76997,27 +77001,59 @@ async function analisar(item_id) {
   for (const v2 of vars) res.push({ variation_id: v2.id, ...await analisarUm(comVariacao(ir2.v, v2)) });
   return res;
 }
-async function analisarUm(item) {
-  const lista = [];
-  for (const [pid, origem] of await candidatos(item)) {
-    const p = await produto(pid);
-    if (p) lista.push({ p, origem, c: comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${pid}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price }) });
+async function alvosPermitidos(item) {
+  if (!item.catalog_product_id) return [];
+  const p = await produto(item.catalog_product_id);
+  if (!p) return [];
+  const filhos = [];
+  for (const id of (p.children_ids || []).slice(0, 10)) {
+    const f2 = await produto(id);
+    if (f2) filhos.push(f2);
   }
+  return filhos.length ? filhos : [p];
+}
+async function marcarGtin(item) {
+  const gtin = attr(item, "GTIN");
+  if (!gtin) return;
+  const r2 = await tenta(() => meliGet("/products/search", { status: "active", site_id: SITE, product_identifier: gtin, limit: 5 }));
+  if (r2.ok) for (const p of r2.v.results || []) achadosPorGtin.add(`${item.id}|${p.id}`);
+}
+var cmp = (item, p) => comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${p.id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
+async function analisarUm(item) {
+  await marcarGtin(item);
+  const alvos = await alvosPermitidos(item);
   const ordem = { mesmo: 0, incerto: 1, diferente: 2 };
-  lista.sort((a2, b2) => ordem[a2.c.veredito] - ordem[b2.c.veredito]);
+  const lista = alvos.map((p) => ({ p, c: cmp(item, p) })).sort((a2, b2) => ordem[a2.c.veredito] - ordem[b2.c.veredito]);
   const melhor = lista[0];
   const variosMesmo = lista.filter((x2) => x2.c.veredito === "mesmo").length > 1;
-  let resultado = melhor ? melhor.c.veredito : "sem_candidato";
+  let resultado = melhor ? melhor.c.veredito : "sem_sugestao_do_ml";
   if (variosMesmo) resultado = "incerto";
+  let certo;
+  if (resultado !== "mesmo") {
+    for (const [pid] of await candidatos(item)) {
+      if (alvos.some((a2) => a2.id === pid)) continue;
+      const p = await produto(pid);
+      if (p && cmp(item, p).veredito === "mesmo") {
+        certo = { id: p.id, nome: p.name };
+        break;
+      }
+    }
+  }
   if (resultado === "incerto" && melhor) anotar("duvidas", paraDono(item, melhor.p, melhor.c));
-  if (resultado === "diferente" || resultado === "sem_candidato")
-    anotar("navegador", { item: item.id, titulo: item.title, motivo: resultado === "sem_candidato" ? "n\xE3o achei o produto no cat\xE1logo" : `cat\xE1logo sugerido \xE9 outro produto (${melhor.c.conflitos.join("; ")})`, catalogo: melhor?.p.id });
+  if (resultado === "diferente" || resultado === "sem_sugestao_do_ml")
+    anotar("navegador", {
+      item: item.id,
+      titulo: item.title,
+      motivo: resultado === "sem_sugestao_do_ml" ? "o ML n\xE3o associou produto do cat\xE1logo" : `o ML associou outro produto (${melhor.p.id} ${curto(melhor.p.name, 50)}: ${melhor.c.conflitos.slice(0, 2).join("; ")}) \u2014 marcar "n\xE3o \xE9 o mesmo produto"`,
+      ...certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome, 60)}` } : {}
+    });
   return {
     anuncio: item.id,
     titulo: curto(item.title),
     resultado,
     catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : void 0,
     porque: melhor ? [...melhor.c.conflitos, ...resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos].slice(0, 4) : void 0,
+    ...certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome)} (ligar pelo navegador)` } : {},
     ...variosMesmo ? { atencao: "mais de um produto do cat\xE1logo parece igual: o dono escolhe" } : {},
     ...resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}
   };
@@ -77048,7 +77084,9 @@ Passos:
    - "mesmo" com conferir_fotos=true (sem c\xF3digo de barras): reparar_fotos \u2192 abra as fotos dos dois lados no Chrome e compare.
      Se forem o mesmo produto, reparar_ligar_catalogo com fotos_conferidas=true. Se houver qualquer diferen\xE7a, vira d\xFAvida para o dono.
    - "incerto": N\xC3O ligue; j\xE1 fica em reparar_duvidas para o dono decidir.
-   - "diferente" / "sem_candidato": N\xC3O ligue; fica no relat\xF3rio para o dono marcar "n\xE3o \xE9 o mesmo produto" no navegador.
+   - "diferente" / "sem_sugestao_do_ml": N\xC3O ligue; fica no relat\xF3rio para o dono marcar "n\xE3o \xE9 o mesmo produto" no navegador
+     (se aparecer produto_certo_no_catalogo, \xE9 o produto que o dono escolhe l\xE1).
+   Aten\xE7\xE3o: o ML s\xF3 aceita ligar ao produto que ELE associou ao an\xFAncio (ou aos filhos dele). O plugin j\xE1 compara s\xF3 com esses.
 4. INATIVOS POR DESCUMPRIR POL\xCDTICAS: s\xF3 reparar_infracoes e anotar o motivo (n\xE3o d\xE1 para recuperar).
 5. GANHAR DA CONCORR\xCANCIA: reparar_concorrencia em lotes de at\xE9 50; n\xE3o mude pre\xE7o, as sugest\xF5es v\xE3o para o dono aprovar.
 6. reparar_conferir em todos os an\xFAncios mexidos.
@@ -77114,6 +77152,8 @@ function registrarReparador(registerTool2) {
         }
         for (const it2 of await bulk([...ids])) {
           if (it2.status !== "under_review" && it2.status !== "paused") continue;
+          const ssub = it2.sub_status || [];
+          if (it2.status === "paused" && (ssub.includes("paused_by_seller") || ssub.includes("out_of_stock")) && !(it2.tags || []).includes("moderation_penalty")) continue;
           const i2 = inf.get(it2.id);
           const c2 = classificar(it2, i2?.motivo);
           if (g2[c2] && quer(c2)) g2[c2].push({ id: it2.id, titulo: curto(it2.title, 60), status: `${it2.status}/${(it2.sub_status || []).join(",")}`, motivo: i2?.motivo, como_corrigir: i2?.como_corrigir, secao: i2?.secao });
@@ -77130,13 +77170,15 @@ function registrarReparador(registerTool2) {
         else {
           const prontos = [], outros = {};
           let falhou = false;
-          for (let i2 = 0; i2 < r2.v.length; i2 += 20) {
-            const e3 = await tenta(() => meliGet("/multiget/catalog_listing_eligibility", { ids: r2.v.slice(i2, i2 + 20).join(",") }));
-            if (!e3.ok) {
+          for (let i2 = 0; i2 < r2.v.length; i2 += 8) {
+            const lote = await Promise.all(r2.v.slice(i2, i2 + 8).map((id) => tenta(() => meliGet(`/items/${id}/catalog_listing_eligibility`))));
+            if (lote.every((e3) => !e3.ok)) {
               falhou = true;
               break;
             }
-            for (const x2 of e3.v) {
+            for (const e3 of lote) {
+              if (!e3.ok) continue;
+              const x2 = e3.v;
               const st2 = x2.status || (x2.variations || []).map((v2) => v2.status).find((s2) => s2 === "READY_FOR_OPTIN") || "SEM_STATUS";
               const pronto = st2 === "READY_FOR_OPTIN" || (x2.variations || []).some((v2) => v2.status === "READY_FOR_OPTIN");
               if (pronto) prontos.push(x2.id);
@@ -77202,10 +77244,11 @@ function registrarReparador(registerTool2) {
       const bruto = await meliGet(`/items/${item_id}`);
       if ((bruto.variations || []).length && !variation_id) return out({ recusado: true, motivo: "An\xFAncio tem varia\xE7\xF5es: informe variation_id (cada varia\xE7\xE3o \xE9 comparada separadamente)." });
       const item = comVariacao(bruto, (bruto.variations || []).find((v2) => v2.id === variation_id));
-      const p = await produto(catalog_product_id);
-      if (!p) return out({ recusado: true, motivo: "produto do cat\xE1logo n\xE3o encontrado" });
-      if (!achadosPorGtin.has(`${item.id}|${catalog_product_id}`)) await candidatos(item);
-      const c2 = comparar(item, p, { achadoPeloGtin: achadosPorGtin.has(`${item.id}|${catalog_product_id}`), precoNosso: item.price, precoCatalogo: p.buy_box_winner?.price });
+      const alvos = await alvosPermitidos(item);
+      const p = alvos.find((a2) => a2.id === catalog_product_id) || (item.catalog_product_id === catalog_product_id ? await produto(catalog_product_id) : null);
+      if (!p) return out({ recusado: true, motivo: `O ML s\xF3 deixa ligar este an\xFAncio ao produto que ele associou (${item.catalog_product_id || "nenhum"}${alvos.length ? `; op\xE7\xF5es: ${alvos.map((a2) => a2.id).join(", ")}` : ""}). Outro produto s\xF3 pelo navegador.` });
+      await marcarGtin(item);
+      const c2 = cmp(item, p);
       if (c2.veredito !== "mesmo" && !aprovado_pelo_dono) {
         if (!rel.duvidas.some((d2) => d2.anuncio === item_id && d2.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c2));
         return out({ recusado: true, veredito: c2.veredito, nao_bate: c2.conflitos, atencao: c2.avisos, motivo: "N\xE3o \xE9 certeza que \xE9 o mesmo produto. Mostre ao dono (reparar_duvidas) e s\xF3 ligue com o 'sim' dele." });

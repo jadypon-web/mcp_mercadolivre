@@ -75,11 +75,14 @@ export function medidasTexto(texto: unknown): Record<string, Set<string>> {
   const sSemFrac = s.replace(reFrac, " ");
   const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
   while ((m = reInt.exec(sSemFrac))) r.pol.add(frac(m[1].replace(",", ".")));
+  const sSemNxM = s.replace(/\b\d+\s*x\s*\d+\s*(cm|mm)?\b/g, " ");
   const reMm = /(\d+(?:[.,]\d+)?)\s*(mm|cm)\b/g;
-  while ((m = reMm.exec(s))) { const n = Number(m[1].replace(",", ".")) * (m[2] === "cm" ? 10 : 1); r.mm.add(String(Math.round(n * 10) / 10)); }
+  while ((m = reMm.exec(sSemNxM))) { const n = Number(m[1].replace(",", ".")) * (m[2] === "cm" ? 10 : 1); r.mm.add(String(Math.round(n * 10) / 10)); }
+  const reM = /(\d+(?:[.,]\d+)?)\s*(?:m|metros?|mts?)\b/g;
+  while ((m = reM.exec(sSemNxM))) r.mm.add(String(Math.round(Number(m[1].replace(",", ".")) * 1000 * 10) / 10));
   const reG = /(\d{2,3})\s*(?:°|º|graus?\b)/g;
   while ((m = reG.exec(s))) r.graus.add(m[1]);
-  const reX = /\b(\d+)\s*x\s*(\d+)\b/g;
+  const reX = /\b(\d+)\s*x\s*(\d+)(?=\b|cm|mm)/g;
   while ((m = reX.exec(s))) r.nxm.add(`${m[1]}x${m[2]}`);
   return r;
 }
@@ -201,7 +204,8 @@ export function comparar(
     if (mA === mB && /\d/.test(mA)) { modeloOk = true; motivos.push(`modelo igual (${A.MODEL})`); }
     else if (mA === mB) avisos.push(`modelo é só o nome genérico (${A.MODEL}) — não prova que é o mesmo`);
     else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, não idêntico (${A.MODEL} x ${B.MODEL})`);
-    else { modeloOk = false; conflitos.push(`MODELO: ${A.MODEL} x ${B.MODEL}`); }
+    else if (/\d/.test(mA) && /\d/.test(mB)) { modeloOk = false; conflitos.push(`MODELO: ${A.MODEL} x ${B.MODEL}`); }
+    else avisos.push(`modelo escrito diferente (${A.MODEL} x ${B.MODEL})`);
   }
 
   // Quantidade: o mesmo código de base pode ser unidade num lado e kit no outro.
@@ -222,7 +226,7 @@ export function comparar(
     if (A[id] && B[id] && !iguaisValor(A[id], B[id])) conflitos.push(`${id}: ${A[id]} x ${B[id]}`);
   }
   // Medidas do texto: bitola, mm, graus, NxM (ex.: 3/4 x 1 polegada; 90° x 45°).
-  const txt = (t: unknown, a: Record<string, string>) => [t, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL"].map((k) => a[k])].join(" ");
+  const txt = (t: unknown, a: Record<string, string>) => [t, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].map((k) => a[k])].join(" ");
   const MA = medidasTexto(txt(item.title, A)), MB = medidasTexto(txt(produto.name, B));
   const nomes: Record<string, string> = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "ÂNGULO", nxm: "MEDIDA NxM" };
   for (const k of Object.keys(MA)) {
@@ -252,6 +256,7 @@ export function comparar(
   if (mfA.size && mfB.size && [...mfA].sort().join() !== [...mfB].sort().join()) conflitos.push(`MACHO/FÊMEA: ${[...mfA].join("/")} x ${[...mfB].join("/")}`);
   const vwA = voltsWatts(tA), vwB = voltsWatts(tB);
   if (vwA.v.size && vwB.v.size && ![...vwA.v].some((x) => vwB.v.has(x))) conflitos.push(`VOLTAGEM: ${[...vwA.v].join("/")} x ${[...vwB.v].join("/")}`);
+  else if ((vwA.v.size && !vwB.v.size) || (vwB.v.size && !vwA.v.size)) avisos.push(`VOLTAGEM só aparece de um lado (${[...vwA.v].join("/") || "?"} x ${[...vwB.v].join("/") || "?"})`);
   if (vwA.w.size && vwB.w.size && ![...vwA.w].some((x) => vwB.w.has(x))) conflitos.push(`POTÊNCIA: ${[...vwA.w].join("/")}W x ${[...vwB.w].join("/")}W`);
 
   // Preço muito diferente do catálogo quase sempre é kit x unidade.
