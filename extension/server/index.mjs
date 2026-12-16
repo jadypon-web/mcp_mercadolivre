@@ -76586,7 +76586,7 @@ function medidasTexto(texto) {
     return String(Math.round(v2 * 1e3) / 1e3);
   };
   let m2;
-  const reFrac = /(?:(\d+)[\s.\-]+)?(\d+)\/(\d+)/g;
+  const reFrac = /(?:(?<!\d)(\d{1,2})[\s.\-]+)?(\d+)\/(\d+)/g;
   while (m2 = reFrac.exec(s2)) r2.pol.add(frac(m2[1] || "0", m2[2], m2[3]));
   const sSemFrac = s2.replace(reFrac, " ");
   const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
@@ -76749,13 +76749,21 @@ function comparar(item, produto2, opts = {}) {
   let marcaOk = null;
   const bA = norm2(A4.BRAND), bB = norm2(B2.BRAND);
   if (bA && bB) {
-    marcaOk = bA === bB || bA.includes(bB) || bB.includes(bA);
+    marcaOk = bA === bB || bA.includes(bB) || bB.includes(bA) || norm2(produto2.name).includes(bA) || norm2(item.title).includes(bB);
     if (marcaOk) motivos.push(`marca igual (${A4.BRAND})`);
     else conflitos.push(`MARCA: ${A4.BRAND} x ${B2.BRAND}`);
   }
+  const cods = (t5) => new Set(String(t5 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[\s,;()/]+/).map((w2) => w2.replace(/[^a-z0-9]/g, "")).filter((w2) => w2.length >= 4 && /\d/.test(w2) && !/^\d+(mm|cm|kg|ml|w|kw|v|l|m)$/.test(w2) && !/^\d{1,3}(x\d+)+$/.test(w2)).map((w2) => /^\d+$/.test(w2) ? w2.replace(/^0+/, "") : w2).filter((w2) => w2.length >= 4));
+  const cA = cods(`${item.title} ${A4.MODEL ?? ""}`), cB = cods(`${produto2.name} ${B2.MODEL ?? ""}`);
+  const codigoIgual = [...cA].find((x2) => cB.has(x2));
+  const DIMS = ["WIDTH", "HEIGHT", "LENGTH", "DIAMETER", "NOMINAL_DIAMETER", "SIZE"];
   let modeloOk = null;
-  const mA = norm2(A4.MODEL), mB = norm2(B2.MODEL);
-  if (mA && mB) {
+  const pareceMedida = (x2) => /\d\s*(mm|cm|m|w|kw|v|l|kg|g|pol)\b/i.test(String(x2 ?? ""));
+  const mA = pareceMedida(A4.MODEL) ? "" : norm2(A4.MODEL), mB = pareceMedida(B2.MODEL) ? "" : norm2(B2.MODEL);
+  if (codigoIgual) {
+    modeloOk = true;
+    motivos.push(`c\xF3digo do modelo igual (${codigoIgual})`);
+  } else if (mA && mB) {
     if (mA === mB && /\d/.test(mA)) {
       modeloOk = true;
       motivos.push(`modelo igual (${A4.MODEL})`);
@@ -76778,15 +76786,20 @@ function comparar(item, produto2, opts = {}) {
   else if (qA && qB) motivos.push(`mesma quantidade (${qA})`);
   for (const id of CRITICOS) {
     if (id === "UNITS_PER_PACK") continue;
-    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) conflitos.push(`${id}: ${A4[id]} x ${B2[id]}`);
+    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) {
+      if (codigoIgual && DIMS.includes(id)) avisos.push(`${id} diferente nos dados (${A4[id]} x ${B2[id]}), mas o c\xF3digo do modelo \xE9 o mesmo`);
+      else conflitos.push(`${id}: ${A4[id]} x ${B2[id]}`);
+    }
   }
-  const txt = (t5, a2) => [t5, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].map((k2) => a2[k2])].join(" ");
+  const txt = (t5, a2) => [t5, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].filter((k2) => !(codigoIgual && DIMS.includes(k2))).map((k2) => a2[k2])].join(" ");
   const MA = medidasTexto(txt(item.title, A4)), MB = medidasTexto(txt(produto2.name, B2));
   const nomes = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "\xC2NGULO", nxm: "MEDIDA NxM" };
   for (const k2 of Object.keys(MA)) {
     const a2 = [...MA[k2]].sort(), b2 = [...MB[k2]].sort();
     if (a2.length && b2.length) {
+      const contido = a2.every((x2) => b2.includes(x2)) || b2.every((x2) => a2.includes(x2));
       if (a2.join() === b2.join()) motivos.push(`${nomes[k2]} igual (${a2.join(", ")})`);
+      else if (contido) avisos.push(`${nomes[k2]}: um lado tem mais valores (${a2.join(", ")} x ${b2.join(", ")})`);
       else conflitos.push(`${nomes[k2]}: ${a2.join(", ")} x ${b2.join(", ")}`);
     } else if (a2.length || b2.length) avisos.push(`${nomes[k2]} s\xF3 aparece de um lado (${a2.join(", ") || "?"} x ${b2.join(", ") || "?"})`);
   }
@@ -76823,7 +76836,7 @@ function comparar(item, produto2, opts = {}) {
   }
   const nl = (x2) => norm2(x2);
   if (A4.LINE && B2.LINE && nl(A4.LINE) !== nl(B2.LINE) && !nl(A4.LINE).includes(nl(B2.LINE)) && !nl(B2.LINE).includes(nl(A4.LINE)))
-    conflitos.push(`LINHA/S\xC9RIE: ${A4.LINE} x ${B2.LINE}`);
+    avisos.push(`LINE escrito diferente: ${A4.LINE} x ${B2.LINE}`);
   const tierA = achar(semAcento2(item.title), TIERS), tierB = achar(semAcento2(produto2.name), TIERS);
   if (tierA.size && tierB.size && ![...tierA].some((x2) => tierB.has(x2)))
     conflitos.push(`LINHA/S\xC9RIE: ${[...tierA].join("/")} x ${[...tierB].join("/")}`);

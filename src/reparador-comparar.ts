@@ -73,7 +73,7 @@ export function medidasTexto(texto: unknown): Record<string, Set<string>> {
     return String(Math.round(v * 1000) / 1000);
   };
   let m: RegExpExecArray | null;
-  const reFrac = /(?:(\d+)[\s.\-]+)?(\d+)\/(\d+)/g;
+  const reFrac = /(?:(?<!\d)(\d{1,2})[\s.\-]+)?(\d+)\/(\d+)/g;
   while ((m = reFrac.exec(s))) r.pol.add(frac(m[1] || "0", m[2], m[3]));
   const sSemFrac = s.replace(reFrac, " ");
   const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
@@ -198,14 +198,24 @@ export function comparar(
   let marcaOk: boolean | null = null;
   const bA = norm(A.BRAND), bB = norm(B.BRAND);
   if (bA && bB) {
-    marcaOk = bA === bB || bA.includes(bB) || bB.includes(bA);
+    marcaOk = bA === bB || bA.includes(bB) || bB.includes(bA) || norm(produto.name).includes(bA) || norm(item.title).includes(bB);
     if (marcaOk) motivos.push(`marca igual (${A.BRAND})`);
     else conflitos.push(`MARCA: ${A.BRAND} x ${B.BRAND}`);
   }
 
+  const cods = (t: unknown) => new Set(String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[\s,;()/]+/)
+    .map((w) => w.replace(/[^a-z0-9]/g, "")).filter((w) => w.length >= 4 && /\d/.test(w) && !/^\d+(mm|cm|kg|ml|w|kw|v|l|m)$/.test(w) && !/^\d{1,3}(x\d+)+$/.test(w))
+    .map((w) => (/^\d+$/.test(w) ? w.replace(/^0+/, "") : w)).filter((w) => w.length >= 4));
+  const cA = cods(`${item.title} ${A.MODEL ?? ""}`), cB = cods(`${produto.name} ${B.MODEL ?? ""}`);
+  const codigoIgual = [...cA].find((x) => cB.has(x));
+  // Medidas só dos atributos (largura/altura/comprimento do produto x da embalagem) não valem quando o código do modelo é o mesmo.
+  const DIMS = ["WIDTH", "HEIGHT", "LENGTH", "DIAMETER", "NOMINAL_DIAMETER", "SIZE"];
+
   let modeloOk: boolean | null = null;
-  const mA = norm(A.MODEL), mB = norm(B.MODEL);
-  if (mA && mB) {
+  const pareceMedida = (x: unknown) => /\d\s*(mm|cm|m|w|kw|v|l|kg|g|pol)\b/i.test(String(x ?? ""));
+  const mA = pareceMedida(A.MODEL) ? "" : norm(A.MODEL), mB = pareceMedida(B.MODEL) ? "" : norm(B.MODEL);
+  if (codigoIgual) { modeloOk = true; motivos.push(`código do modelo igual (${codigoIgual})`); }
+  else if (mA && mB) {
     // Modelo só conta como prova se for um código (tem número). "Niple Duplo Galvanizado" não prova nada.
     if (mA === mB && /\d/.test(mA)) { modeloOk = true; motivos.push(`modelo igual (${A.MODEL})`); }
     else if (mA === mB) avisos.push(`modelo é só o nome genérico (${A.MODEL}) — não prova que é o mesmo`);
@@ -229,16 +239,21 @@ export function comparar(
 
   for (const id of CRITICOS) {
     if (id === "UNITS_PER_PACK") continue;
-    if (A[id] && B[id] && !iguaisValor(A[id], B[id])) conflitos.push(`${id}: ${A[id]} x ${B[id]}`);
+    if (A[id] && B[id] && !iguaisValor(A[id], B[id])) {
+      if (codigoIgual && DIMS.includes(id)) avisos.push(`${id} diferente nos dados (${A[id]} x ${B[id]}), mas o código do modelo é o mesmo`);
+      else conflitos.push(`${id}: ${A[id]} x ${B[id]}`);
+    }
   }
   // Medidas do texto: bitola, mm, graus, NxM (ex.: 3/4 x 1 polegada; 90° x 45°).
-  const txt = (t: unknown, a: Record<string, string>) => [t, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].map((k) => a[k])].join(" ");
+  const txt = (t: unknown, a: Record<string, string>) => [t, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].filter((k) => !(codigoIgual && DIMS.includes(k))).map((k) => a[k])].join(" ");
   const MA = medidasTexto(txt(item.title, A)), MB = medidasTexto(txt(produto.name, B));
   const nomes: Record<string, string> = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "ÂNGULO", nxm: "MEDIDA NxM" };
   for (const k of Object.keys(MA)) {
     const a = [...MA[k]].sort(), b = [...MB[k]].sort();
     if (a.length && b.length) {
+      const contido = a.every((x) => b.includes(x)) || b.every((x) => a.includes(x));
       if (a.join() === b.join()) motivos.push(`${nomes[k]} igual (${a.join(", ")})`);
+      else if (contido) avisos.push(`${nomes[k]}: um lado tem mais valores (${a.join(", ")} x ${b.join(", ")})`);
       else conflitos.push(`${nomes[k]}: ${a.join(", ")} x ${b.join(", ")}`);
     } else if (a.length || b.length) avisos.push(`${nomes[k]} só aparece de um lado (${a.join(", ") || "?"} x ${b.join(", ") || "?"})`);
   }
@@ -285,7 +300,7 @@ export function comparar(
   // Linha/série diferente (Master x Basic, Standard x Premium...) = produto diferente.
   const nl = (x: string) => norm(x);
   if (A.LINE && B.LINE && nl(A.LINE) !== nl(B.LINE) && !nl(A.LINE).includes(nl(B.LINE)) && !nl(B.LINE).includes(nl(A.LINE)))
-    conflitos.push(`LINHA/SÉRIE: ${A.LINE} x ${B.LINE}`);
+    avisos.push(`LINE escrito diferente: ${A.LINE} x ${B.LINE}`);
   const tierA = achar(semAcento(item.title), TIERS), tierB = achar(semAcento(produto.name), TIERS);
   if (tierA.size && tierB.size && ![...tierA].some((x) => tierB.has(x)))
     conflitos.push(`LINHA/SÉRIE: ${[...tierA].join("/")} x ${[...tierB].join("/")}`);
