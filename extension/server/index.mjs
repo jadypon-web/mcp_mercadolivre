@@ -11325,7 +11325,7 @@ var require_png = __commonJS({
     var Parser2 = require_parser_async();
     var Packer = require_packer_async();
     var PNGSync = require_png_sync();
-    var PNG3 = exports.PNG = function(options) {
+    var PNG4 = exports.PNG = function(options) {
       Stream2.call(this);
       options = options || {};
       this.width = options.width | 0;
@@ -11354,9 +11354,9 @@ var require_png = __commonJS({
       this._parser.on("close", this._handleClose.bind(this));
       this._packer.on("error", this.emit.bind(this, "error"));
     };
-    util2.inherits(PNG3, Stream2);
-    PNG3.sync = PNGSync;
-    PNG3.prototype.pack = function() {
+    util2.inherits(PNG4, Stream2);
+    PNG4.sync = PNGSync;
+    PNG4.prototype.pack = function() {
       if (!this.data || !this.data.length) {
         this.emit("error", "No data provided");
         return this;
@@ -11368,7 +11368,7 @@ var require_png = __commonJS({
       );
       return this;
     };
-    PNG3.prototype.parse = function(data, callback) {
+    PNG4.prototype.parse = function(data, callback) {
       if (callback) {
         let onParsed, onError;
         onParsed = function(parsedData) {
@@ -11386,27 +11386,27 @@ var require_png = __commonJS({
       this.end(data);
       return this;
     };
-    PNG3.prototype.write = function(data) {
+    PNG4.prototype.write = function(data) {
       this._parser.write(data);
       return true;
     };
-    PNG3.prototype.end = function(data) {
+    PNG4.prototype.end = function(data) {
       this._parser.end(data);
     };
-    PNG3.prototype._metadata = function(metadata) {
+    PNG4.prototype._metadata = function(metadata) {
       this.width = metadata.width;
       this.height = metadata.height;
       this.emit("metadata", metadata);
     };
-    PNG3.prototype._gamma = function(gamma) {
+    PNG4.prototype._gamma = function(gamma) {
       this.gamma = gamma;
     };
-    PNG3.prototype._handleClose = function() {
+    PNG4.prototype._handleClose = function() {
       if (!this._parser.writable && !this._packer.readable) {
         this.emit("close");
       }
     };
-    PNG3.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
+    PNG4.bitblt = function(src, dst, srcX, srcY, width, height, deltaX, deltaY) {
       srcX |= 0;
       srcY |= 0;
       width |= 0;
@@ -11428,11 +11428,11 @@ var require_png = __commonJS({
         );
       }
     };
-    PNG3.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
-      PNG3.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
+    PNG4.prototype.bitblt = function(dst, srcX, srcY, width, height, deltaX, deltaY) {
+      PNG4.bitblt(this, dst, srcX, srcY, width, height, deltaX, deltaY);
       return this;
     };
-    PNG3.adjustGamma = function(src) {
+    PNG4.adjustGamma = function(src) {
       if (src.gamma) {
         for (let y2 = 0; y2 < src.height; y2++) {
           for (let x2 = 0; x2 < src.width; x2++) {
@@ -11447,8 +11447,8 @@ var require_png = __commonJS({
         src.gamma = 0;
       }
     };
-    PNG3.prototype.adjustGamma = function() {
-      PNG3.adjustGamma(this);
+    PNG4.prototype.adjustGamma = function() {
+      PNG4.adjustGamma(this);
     };
   }
 });
@@ -76825,6 +76825,64 @@ function comparar(item, produto2, opts = {}) {
   return { veredito, motivos, conflitos, avisos };
 }
 
+// src/imagens.ts
+var import_jpeg_js3 = __toESM(require_jpeg_js(), 1);
+var import_pngjs3 = __toESM(require_png(), 1);
+function decodificar(buf) {
+  if (buf.length > 3 && buf[0] === 255 && buf[1] === 216) {
+    const j2 = import_jpeg_js3.default.decode(buf, { useTArray: true, maxMemoryUsageInMB: 256 });
+    return { width: j2.width, height: j2.height, data: j2.data };
+  }
+  if (buf.length > 8 && buf[0] === 137 && buf[1] === 80 && buf[2] === 78 && buf[3] === 71) {
+    const p = import_pngjs3.PNG.sync.read(buf);
+    return { width: p.width, height: p.height, data: p.data };
+  }
+  return null;
+}
+function reduzir(img, max) {
+  const k2 = Math.max(1, Math.ceil(Math.max(img.width, img.height) / max));
+  const w2 = Math.max(1, Math.floor(img.width / k2)), h2 = Math.max(1, Math.floor(img.height / k2));
+  const out2 = Buffer.alloc(w2 * h2 * 4);
+  for (let y2 = 0; y2 < h2; y2++) for (let x2 = 0; x2 < w2; x2++) {
+    let r2 = 0, g2 = 0, b2 = 0, n2 = 0;
+    for (let dy = 0; dy < k2; dy++) for (let dx = 0; dx < k2; dx++) {
+      const i2 = ((y2 * k2 + dy) * img.width + (x2 * k2 + dx)) * 4;
+      const a2 = img.data[i2 + 3] / 255;
+      r2 += img.data[i2] * a2 + 255 * (1 - a2);
+      g2 += img.data[i2 + 1] * a2 + 255 * (1 - a2);
+      b2 += img.data[i2 + 2] * a2 + 255 * (1 - a2);
+      n2++;
+    }
+    const o2 = (y2 * w2 + x2) * 4;
+    out2[o2] = r2 / n2;
+    out2[o2 + 1] = g2 / n2;
+    out2[o2 + 2] = b2 / n2;
+    out2[o2 + 3] = 255;
+  }
+  return { width: w2, height: h2, data: out2 };
+}
+async function baixar(url) {
+  const r2 = await fetch(url, { signal: AbortSignal.timeout(15e3), headers: { "user-agent": "Mozilla/5.0" } });
+  if (!r2.ok) return null;
+  return Buffer.from(await r2.arrayBuffer());
+}
+async function miniatura(url, max = 480) {
+  const tentativas2 = [url];
+  if (/\.webp(\?|$)/i.test(url)) tentativas2.push(url.replace(/\.webp(\?|$)/i, ".jpg$1"));
+  for (const u2 of tentativas2) {
+    try {
+      const buf = await baixar(u2);
+      if (!buf) continue;
+      const img = decodificar(buf);
+      if (!img) continue;
+      const peq = reduzir(img, max);
+      return { data: Buffer.from(import_jpeg_js3.default.encode(peq, 80).data).toString("base64"), mimeType: "image/jpeg" };
+    } catch {
+    }
+  }
+  return null;
+}
+
 // src/reparador.ts
 var SITE = "MLB";
 var out = (o2) => ({ content: [{ type: "text", text: typeof o2 === "string" ? o2 : JSON.stringify(o2) }] });
@@ -76989,7 +77047,10 @@ function paraDono(item, p, c2) {
     catalog_product_id: p.id,
     bate: c2.motivos,
     nao_bate: c2.conflitos,
-    atencao: c2.avisos
+    atencao: c2.avisos,
+    // Para levar ao dono SÓ depois de comparar as fotos: uma linha e as duas fotos.
+    fotos: { nosso: item.pictures?.[0]?.secure_url || item.pictures?.[0]?.url, catalogo: p.pictures?.[0]?.url },
+    resumo: `${item.id} x ${p.id}: ${curto(c2.conflitos[0] || c2.avisos[0] || "sem prova suficiente de que \xE9 o mesmo produto", 110)}`
   };
 }
 async function analisar(item_id) {
@@ -77054,7 +77115,7 @@ async function analisarUm(item) {
     catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : void 0,
     porque: melhor ? [...melhor.c.conflitos, ...resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos].slice(0, 4) : void 0,
     ...certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome)} (ligar pelo navegador)` } : {},
-    ...variosMesmo ? { atencao: "mais de um produto do cat\xE1logo parece igual: o dono escolhe" } : {},
+    ...variosMesmo ? { atencao: "mais de um produto do cat\xE1logo parece igual: compare as fotos de cada um (reparar_fotos) e s\xF3 leve ao dono se continuar em d\xFAvida" } : {},
     ...resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}
   };
 }
@@ -77069,8 +77130,13 @@ Regras do dono:
   liga\xE7\xE3o (rosca/sold\xE1vel, BSP/NPT, macho/f\xEAmea), linha (esgoto/\xE1gua), bitola/mm/\xE2ngulo, voltagem, pot\xEAncia, cor e fotos.
   Pre\xE7o muito diferente do cat\xE1logo costuma ser kit x unidade: vira d\xFAvida.
   An\xFAncio com varia\xE7\xF5es: cada varia\xE7\xE3o \xE9 comparada e ligada separadamente (variation_id).
-- TUDO o que ficar na d\xFAvida vai para o dono: mostre no chat o NOSSO produto e o produto do CAT\xC1LOGO lado a lado
-  (reparar_duvidas) e espere ele dizer o que fazer. S\xF3 ligue um caso incerto/diferente depois do "sim" dele para aquele par.
+- FOTOS: VOC\xCA compara as fotos dos dois lados, sozinho (reparar_fotos devolve as imagens na pr\xF3pria resposta).
+  NUNCA pe\xE7a ao dono para conferir fotos, abrir p\xE1gina de fotos ou decidir olhando imagens, e NUNCA gere p\xE1gina/arquivo
+  de fotos para ele abrir. Compare produto, modelo, cor, acabamento, formato, embalagem e quantidade nas imagens.
+- D\xDAVIDA que continuar DEPOIS de voc\xEA olhar as fotos vai para o dono, no chat, uma por linha: nosso an\xFAncio x produto do cat\xE1logo,
+  as duas fotos (os dois links) e o motivo em UMA linha (use o campo "resumo" de reparar_duvidas). Espere ele dizer o que fazer.
+  S\xF3 ligue um caso "diferente", ou "incerto" que ainda tenha d\xFAvida, depois do "sim" dele para aquele par.
+  Caso que as fotos e os dados confirmam que \xE9 o mesmo produto voc\xEA resolve sozinho (passo 3) e N\xC3O leva ao dono.
 - Pre\xE7o: nunca mude sem o "sim" do dono para aquele an\xFAncio.
 - N\xE3o trate "Pr\xF3ximos a serem pausados".
 - O que n\xE3o der pela API vai para o relat\xF3rio; o dono faz pelo navegador.
@@ -77081,16 +77147,20 @@ Passos:
 2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) \u2192 corrija s\xF3 o que foi apontado (fotos, ficha t\xE9cnica, t\xEDtulo) com reparar_editar \u2192 reparar_reativar se continuar pausado. Se a API n\xE3o aceitar, reparar_anotar.
 3. PARA VENDER NOVAMENTE e ELEG\xCDVEL PARA CONCORR\xCANCIA: reparar_comparar_catalogo em lotes de at\xE9 20 \u2192
    - "mesmo" com prova pelo c\xF3digo de barras: reparar_ligar_catalogo.
-   - "mesmo" com conferir_fotos=true (sem c\xF3digo de barras): reparar_fotos \u2192 abra as fotos dos dois lados no Chrome e compare.
+   - "mesmo" com conferir_fotos=true (sem c\xF3digo de barras): reparar_fotos \u2192 VOC\xCA compara as imagens que v\xEAm na resposta.
      Se forem o mesmo produto, reparar_ligar_catalogo com fotos_conferidas=true. Se houver qualquer diferen\xE7a, vira d\xFAvida para o dono.
-   - "incerto": N\xC3O ligue; j\xE1 fica em reparar_duvidas para o dono decidir.
+   - "incerto": reparar_fotos \u2192 VOC\xCA compara as imagens. Se as fotos e os dados confirmam o mesmo produto (inclusive quando a \xFAnica
+     diferen\xE7a \xE9 texto: cor/acabamento/linha/nome do modelo), reparar_ligar_catalogo com fotos_conferidas=true (o plugin s\xF3 aceita
+     se n\xE3o houver conflito de quantidade, medida, voltagem, pot\xEAncia ou tipo de pe\xE7a). Se as fotos mostram produto diferente ou a
+     d\xFAvida continua, N\xC3O ligue: o caso fica em reparar_duvidas e vai ao dono com as duas fotos e o motivo em uma linha.
    - "diferente" / "sem_sugestao_do_ml": N\xC3O ligue; fica no relat\xF3rio para o dono marcar "n\xE3o \xE9 o mesmo produto" no navegador
      (se aparecer produto_certo_no_catalogo, \xE9 o produto que o dono escolhe l\xE1).
    Aten\xE7\xE3o: o ML s\xF3 aceita ligar ao produto que ELE associou ao an\xFAncio (ou aos filhos dele). O plugin j\xE1 compara s\xF3 com esses.
 4. INATIVOS POR DESCUMPRIR POL\xCDTICAS: s\xF3 reparar_infracoes e anotar o motivo (n\xE3o d\xE1 para recuperar).
 5. GANHAR DA CONCORR\xCANCIA: reparar_concorrencia em lotes de at\xE9 50; n\xE3o mude pre\xE7o, as sugest\xF5es v\xE3o para o dono aprovar.
 6. reparar_conferir em todos os an\xFAncios mexidos.
-7. Mostre ao dono: reparar_duvidas (lado a lado) e reparar_relatorio (feito / fazer no navegador / pre\xE7os para aprovar / erros).`;
+7. Mostre ao dono s\xF3 o que sobrou: reparar_duvidas (s\xF3 as d\xFAvidas que continuaram depois de voc\xEA olhar as fotos, uma linha cada, com as duas fotos
+   e o motivo) e reparar_relatorio (feito / fazer no navegador / pre\xE7os para aprovar / erros). Nunca gere p\xE1gina de fotos.`;
 function registrarReparador(registerTool2) {
   registerTool2("reparar_roteiro", {
     description: "LER PRIMEIRO para consertar an\xFAncios com problema (pendentes, vender novamente, inativos, concorr\xEAncia, eleg\xEDveis). Passo a passo e regras do dono.",
@@ -77228,7 +77298,7 @@ function registrarReparador(registerTool2) {
     }
   });
   registerTool2("reparar_comparar_catalogo", {
-    description: "Somente leitura. Compara an\xFAncios com o cat\xE1logo (sugest\xE3o do ML, c\xF3digo de barras, marca+modelo, t\xEDtulo), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Incertos v\xE3o para reparar_duvidas.",
+    description: "Somente leitura. Compara an\xFAncios com o cat\xE1logo (sugest\xE3o do ML, c\xF3digo de barras, marca+modelo, t\xEDtulo), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Nos incertos (e nos 'mesmo' sem c\xF3digo de barras) VOC\xCA compara as fotos com reparar_fotos antes de decidir; s\xF3 o que continuar em d\xFAvida depois das fotos fica em reparar_duvidas para o dono. Nunca pe\xE7a ao dono para olhar fotos nem gere p\xE1gina de fotos.",
     inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(20) }
   }, async ({ item_ids }) => {
     const res = [];
@@ -77236,11 +77306,11 @@ function registrarReparador(registerTool2) {
     return out(res);
   });
   registerTool2("reparar_duvidas", {
-    description: "Somente leitura. Lista, lado a lado, NOSSO produto x produto do CAT\xC1LOGO de cada caso em d\xFAvida, para mostrar ao dono no chat e ele decidir.",
+    description: "Somente leitura. Casos ainda em d\xFAvida (os que voc\xEA ligou depois de comparar as fotos j\xE1 saem daqui). Antes de mostrar ao dono, compare as fotos com reparar_fotos e tire o que as fotos resolvem; mostre s\xF3 o que continuar em d\xFAvida, uma linha por caso: nosso an\xFAncio x cat\xE1logo, as duas fotos (campo 'fotos') e o motivo (campo 'resumo'). Nunca gere p\xE1gina de fotos.",
     inputSchema: {}
   }, async () => out({ total: rel.duvidas.length, casos: rel.duvidas }));
   registerTool2("reparar_ligar_catalogo", {
-    description: "ESCREVE: liga o an\xFAncio ao cat\xE1logo. O plugin compara de novo e s\xF3 liga se for 'mesmo'. Incerto/diferente s\xF3 com aprovado_pelo_dono=true, depois do 'sim' dele no chat para este par.",
+    description: "ESCREVE: liga o an\xFAncio ao cat\xE1logo. O plugin compara de novo e s\xF3 liga se for 'mesmo'. 'Incerto' liga com fotos_conferidas=true quando VOC\xCA comparou as fotos (reparar_fotos) e elas confirmam o mesmo produto e n\xE3o h\xE1 conflito de quantidade, medida, voltagem, pot\xEAncia ou tipo de pe\xE7a. 'Diferente', ou incerto que continuou em d\xFAvida, s\xF3 com aprovado_pelo_dono=true, depois do 'sim' do dono no chat para este par.",
     inputSchema: { item_id: external_exports.string(), catalog_product_id: external_exports.string(), variation_id: external_exports.number().optional(), aprovado_pelo_dono: external_exports.boolean().default(false), fotos_conferidas: external_exports.boolean().default(false) }
   }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono, fotos_conferidas }) => {
     try {
@@ -77252,14 +77322,17 @@ function registrarReparador(registerTool2) {
       if (!p) return out({ recusado: true, motivo: `O ML s\xF3 deixa ligar este an\xFAncio ao produto que ele associou (${item.catalog_product_id || "nenhum"}${alvos.length ? `; op\xE7\xF5es: ${alvos.map((a2) => a2.id).join(", ")}` : ""}). Outro produto s\xF3 pelo navegador.` });
       await marcarGtin(item);
       const c2 = cmp(item, p);
-      if (c2.veredito !== "mesmo" && !aprovado_pelo_dono) {
+      const soTexto = c2.conflitos.every((x2) => /^(COLOR|MAIN_COLOR|FINISH|MATERIAL|LINE)\b/i.test(x2) || /^MODELO\b/i.test(x2) && temProvaGtin(c2));
+      const fotoLibera = fotos_conferidas && c2.veredito === "incerto" && soTexto;
+      if (c2.veredito !== "mesmo" && !aprovado_pelo_dono && !fotoLibera) {
         if (!rel.duvidas.some((d2) => d2.anuncio === item_id && d2.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c2));
-        return out({ recusado: true, veredito: c2.veredito, nao_bate: c2.conflitos, atencao: c2.avisos, motivo: "N\xE3o \xE9 certeza que \xE9 o mesmo produto. Mostre ao dono (reparar_duvidas) e s\xF3 ligue com o 'sim' dele." });
+        return out({ recusado: true, veredito: c2.veredito, nao_bate: c2.conflitos, atencao: c2.avisos, motivo: "N\xE3o \xE9 certeza que \xE9 o mesmo produto. Compare as fotos voc\xEA mesmo (reparar_fotos); se confirmam e n\xE3o h\xE1 conflito de quantidade/medida/voltagem/pot\xEAncia, chame de novo com fotos_conferidas=true. Se a d\xFAvida continuar, leve ao dono em uma linha com as duas fotos e o motivo (reparar_duvidas) e s\xF3 ligue com o 'sim' dele." });
       }
       if (c2.veredito === "mesmo" && !temProvaGtin(c2) && !fotos_conferidas && !aprovado_pelo_dono)
-        return out({ recusado: true, veredito: c2.veredito, motivo: "Sem c\xF3digo de barras como prova: confira as FOTOS dos dois lados (reparar_fotos) e chame de novo com fotos_conferidas=true se forem o mesmo produto." });
+        return out({ recusado: true, veredito: c2.veredito, motivo: "Sem c\xF3digo de barras como prova: compare as FOTOS dos dois lados voc\xEA mesmo (reparar_fotos devolve as imagens) e chame de novo com fotos_conferidas=true se forem o mesmo produto." });
       const r2 = await meliPost("/items/catalog_listings", { item_id, catalog_product_id, ...variation_id ? { variation_id } : {} });
       anotar("feitos", { item: item_id, titulo: bruto.title, acao: `ligado ao cat\xE1logo ${catalog_product_id}${variation_id ? ` (varia\xE7\xE3o ${variation_id})` : ""}`, veredito: c2.veredito, aprovado_pelo_dono, fotos_conferidas });
+      rel.duvidas = rel.duvidas.filter((d2) => !(d2.anuncio === item_id && d2.catalog_product_id === catalog_product_id));
       return out({ ok: true, veredito: c2.veredito, anuncio_catalogo: r2.id });
     } catch (e3) {
       anotar("erros", { item: item_id, acao: "ligar ao cat\xE1logo", erro: msg(e3) });
@@ -77317,16 +77390,34 @@ function registrarReparador(registerTool2) {
     inputSchema: { item_ids: external_exports.array(external_exports.string()).min(1).max(50) }
   }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
   registerTool2("reparar_fotos", {
-    description: "Somente leitura. Links das fotos do NOSSO an\xFAncio e do produto do CAT\xC1LOGO, para comparar a olho antes de ligar.",
-    inputSchema: { item_id: external_exports.string(), catalog_product_id: external_exports.string() }
-  }, async ({ item_id, catalog_product_id }) => {
+    description: "Somente leitura. Devolve as FOTOS (imagens na pr\xF3pria resposta) do NOSSO an\xFAncio e do produto do CAT\xC1LOGO para VOC\xCA comparar sozinho antes de ligar: mesmo produto, modelo, cor, acabamento, formato, embalagem e quantidade. N\xE3o pe\xE7a ao dono para olhar fotos e n\xE3o gere p\xE1gina de fotos.",
+    inputSchema: { item_id: external_exports.string(), catalog_product_id: external_exports.string(), quantas: external_exports.number().int().min(1).max(3).default(2) }
+  }, async ({ item_id, catalog_product_id, quantas }) => {
     try {
       const it2 = await meliGet(`/items/${item_id}`);
       const p = await produto(catalog_product_id);
-      return out({
-        nosso: { titulo: it2.title, fotos: (it2.pictures || []).slice(0, 3).map((x2) => x2.secure_url || x2.url) },
-        catalogo: { nome: p?.name, fotos: (p?.pictures || []).slice(0, 3).map((x2) => x2.url), link: `https://www.mercadolivre.com.br/p/${catalog_product_id}` }
-      });
+      const nossas = (it2.pictures || []).slice(0, quantas).map((x2) => x2.secure_url || x2.url);
+      const deles = (p?.pictures || []).slice(0, quantas).map((x2) => x2.url);
+      const info2 = {
+        nosso: { titulo: it2.title, fotos: nossas },
+        catalogo: { nome: p?.name, fotos: deles, link: `https://www.mercadolivre.com.br/p/${catalog_product_id}` }
+      };
+      const content = [{ type: "text", text: JSON.stringify(info2) }];
+      let semImagem = 0;
+      for (const [lado2, urls] of [["NOSSO", nossas], ["CAT\xC1LOGO", deles]]) {
+        let n2 = 0;
+        for (const u2 of urls) {
+          n2++;
+          const m2 = await miniatura(u2);
+          if (!m2) {
+            semImagem++;
+            continue;
+          }
+          content.push({ type: "text", text: `${lado2} \u2014 foto ${n2}` }, { type: "image", data: m2.data, mimeType: m2.mimeType });
+        }
+      }
+      if (semImagem) content.push({ type: "text", text: `${semImagem} foto(s) n\xE3o puderam ser baixadas aqui (links acima). Abra os links no navegador voc\xEA mesmo para comparar; n\xE3o passe isso ao dono.` });
+      return { content };
     } catch (e3) {
       return erro(e3);
     }

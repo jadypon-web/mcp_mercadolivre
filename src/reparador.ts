@@ -8,8 +8,9 @@ import { z } from "zod";
 import { config } from "./config.js";
 import { meliGet, meliPost, meliPut, MeliApiError } from "./meli-client.js";
 import { comparar, attrMap, quantidade, type Comparacao } from "./reparador-comparar.js";
+import { miniatura } from "./imagens.js";
 
-type Result = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
+type Result = { content: Array<{ type: "text"; text: string } | { type: "image"; data: string; mimeType: string }>; isError?: boolean };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Reg = (name: string, meta: { description: string; inputSchema: any }, handler: (a: any) => Promise<Result>) => void;
 type Item = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -179,6 +180,9 @@ function paraDono(item: Item, p: Item, c: Comparacao) {
     bate: c.motivos,
     nao_bate: c.conflitos,
     atencao: c.avisos,
+    // Para levar ao dono SÓ depois de comparar as fotos: uma linha e as duas fotos.
+    fotos: { nosso: item.pictures?.[0]?.secure_url || item.pictures?.[0]?.url, catalogo: p.pictures?.[0]?.url },
+    resumo: `${item.id} x ${p.id}: ${curto(c.conflitos[0] || c.avisos[0] || "sem prova suficiente de que é o mesmo produto", 110)}`,
   };
 }
 
@@ -246,7 +250,7 @@ async function analisarUm(item: Item) {
     catalogo: melhor ? `${melhor.p.id} ${curto(melhor.p.name)}` : undefined,
     porque: melhor ? [...melhor.c.conflitos, ...(resultado === "mesmo" ? melhor.c.motivos : melhor.c.avisos)].slice(0, 4) : undefined,
     ...(certo ? { produto_certo_no_catalogo: `${certo.id} ${curto(certo.nome)} (ligar pelo navegador)` } : {}),
-    ...(variosMesmo ? { atencao: "mais de um produto do catálogo parece igual: o dono escolhe" } : {}),
+    ...(variosMesmo ? { atencao: "mais de um produto do catálogo parece igual: compare as fotos de cada um (reparar_fotos) e só leve ao dono se continuar em dúvida" } : {}),
     ...(resultado === "mesmo" && melhor && !temProvaGtin(melhor.c) ? { conferir_fotos: true } : {}),
   };
 }
@@ -262,8 +266,13 @@ Regras do dono:
   ligação (rosca/soldável, BSP/NPT, macho/fêmea), linha (esgoto/água), bitola/mm/ângulo, voltagem, potência, cor e fotos.
   Preço muito diferente do catálogo costuma ser kit x unidade: vira dúvida.
   Anúncio com variações: cada variação é comparada e ligada separadamente (variation_id).
-- TUDO o que ficar na dúvida vai para o dono: mostre no chat o NOSSO produto e o produto do CATÁLOGO lado a lado
-  (reparar_duvidas) e espere ele dizer o que fazer. Só ligue um caso incerto/diferente depois do "sim" dele para aquele par.
+- FOTOS: VOCÊ compara as fotos dos dois lados, sozinho (reparar_fotos devolve as imagens na própria resposta).
+  NUNCA peça ao dono para conferir fotos, abrir página de fotos ou decidir olhando imagens, e NUNCA gere página/arquivo
+  de fotos para ele abrir. Compare produto, modelo, cor, acabamento, formato, embalagem e quantidade nas imagens.
+- DÚVIDA que continuar DEPOIS de você olhar as fotos vai para o dono, no chat, uma por linha: nosso anúncio x produto do catálogo,
+  as duas fotos (os dois links) e o motivo em UMA linha (use o campo "resumo" de reparar_duvidas). Espere ele dizer o que fazer.
+  Só ligue um caso "diferente", ou "incerto" que ainda tenha dúvida, depois do "sim" dele para aquele par.
+  Caso que as fotos e os dados confirmam que é o mesmo produto você resolve sozinho (passo 3) e NÃO leva ao dono.
 - Preço: nunca mude sem o "sim" do dono para aquele anúncio.
 - Não trate "Próximos a serem pausados".
 - O que não der pela API vai para o relatório; o dono faz pelo navegador.
@@ -274,16 +283,20 @@ Passos:
 2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) → corrija só o que foi apontado (fotos, ficha técnica, título) com reparar_editar → reparar_reativar se continuar pausado. Se a API não aceitar, reparar_anotar.
 3. PARA VENDER NOVAMENTE e ELEGÍVEL PARA CONCORRÊNCIA: reparar_comparar_catalogo em lotes de até 20 →
    - "mesmo" com prova pelo código de barras: reparar_ligar_catalogo.
-   - "mesmo" com conferir_fotos=true (sem código de barras): reparar_fotos → abra as fotos dos dois lados no Chrome e compare.
+   - "mesmo" com conferir_fotos=true (sem código de barras): reparar_fotos → VOCÊ compara as imagens que vêm na resposta.
      Se forem o mesmo produto, reparar_ligar_catalogo com fotos_conferidas=true. Se houver qualquer diferença, vira dúvida para o dono.
-   - "incerto": NÃO ligue; já fica em reparar_duvidas para o dono decidir.
+   - "incerto": reparar_fotos → VOCÊ compara as imagens. Se as fotos e os dados confirmam o mesmo produto (inclusive quando a única
+     diferença é texto: cor/acabamento/linha/nome do modelo), reparar_ligar_catalogo com fotos_conferidas=true (o plugin só aceita
+     se não houver conflito de quantidade, medida, voltagem, potência ou tipo de peça). Se as fotos mostram produto diferente ou a
+     dúvida continua, NÃO ligue: o caso fica em reparar_duvidas e vai ao dono com as duas fotos e o motivo em uma linha.
    - "diferente" / "sem_sugestao_do_ml": NÃO ligue; fica no relatório para o dono marcar "não é o mesmo produto" no navegador
      (se aparecer produto_certo_no_catalogo, é o produto que o dono escolhe lá).
    Atenção: o ML só aceita ligar ao produto que ELE associou ao anúncio (ou aos filhos dele). O plugin já compara só com esses.
 4. INATIVOS POR DESCUMPRIR POLÍTICAS: só reparar_infracoes e anotar o motivo (não dá para recuperar).
 5. GANHAR DA CONCORRÊNCIA: reparar_concorrencia em lotes de até 50; não mude preço, as sugestões vão para o dono aprovar.
 6. reparar_conferir em todos os anúncios mexidos.
-7. Mostre ao dono: reparar_duvidas (lado a lado) e reparar_relatorio (feito / fazer no navegador / preços para aprovar / erros).`;
+7. Mostre ao dono só o que sobrou: reparar_duvidas (só as dúvidas que continuaram depois de você olhar as fotos, uma linha cada, com as duas fotos
+   e o motivo) e reparar_relatorio (feito / fazer no navegador / preços para aprovar / erros). Nunca gere página de fotos.`;
 
 export function registrarReparador(registerTool: Reg): void {
   registerTool("reparar_roteiro", {
@@ -401,7 +414,7 @@ export function registrarReparador(registerTool: Reg): void {
   });
 
   registerTool("reparar_comparar_catalogo", {
-    description: "Somente leitura. Compara anúncios com o catálogo (sugestão do ML, código de barras, marca+modelo, título), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Incertos vão para reparar_duvidas.",
+    description: "Somente leitura. Compara anúncios com o catálogo (sugestão do ML, código de barras, marca+modelo, título), conferindo QUANTIDADE (unidade x kit). Veredito: mesmo / incerto / diferente. Nos incertos (e nos 'mesmo' sem código de barras) VOCÊ compara as fotos com reparar_fotos antes de decidir; só o que continuar em dúvida depois das fotos fica em reparar_duvidas para o dono. Nunca peça ao dono para olhar fotos nem gere página de fotos.",
     inputSchema: { item_ids: z.array(z.string()).min(1).max(20) },
   }, async ({ item_ids }) => {
     const res = [];
@@ -410,12 +423,12 @@ export function registrarReparador(registerTool: Reg): void {
   });
 
   registerTool("reparar_duvidas", {
-    description: "Somente leitura. Lista, lado a lado, NOSSO produto x produto do CATÁLOGO de cada caso em dúvida, para mostrar ao dono no chat e ele decidir.",
+    description: "Somente leitura. Casos ainda em dúvida (os que você ligou depois de comparar as fotos já saem daqui). Antes de mostrar ao dono, compare as fotos com reparar_fotos e tire o que as fotos resolvem; mostre só o que continuar em dúvida, uma linha por caso: nosso anúncio x catálogo, as duas fotos (campo 'fotos') e o motivo (campo 'resumo'). Nunca gere página de fotos.",
     inputSchema: {},
   }, async () => out({ total: rel.duvidas.length, casos: rel.duvidas }));
 
   registerTool("reparar_ligar_catalogo", {
-    description: "ESCREVE: liga o anúncio ao catálogo. O plugin compara de novo e só liga se for 'mesmo'. Incerto/diferente só com aprovado_pelo_dono=true, depois do 'sim' dele no chat para este par.",
+    description: "ESCREVE: liga o anúncio ao catálogo. O plugin compara de novo e só liga se for 'mesmo'. 'Incerto' liga com fotos_conferidas=true quando VOCÊ comparou as fotos (reparar_fotos) e elas confirmam o mesmo produto e não há conflito de quantidade, medida, voltagem, potência ou tipo de peça. 'Diferente', ou incerto que continuou em dúvida, só com aprovado_pelo_dono=true, depois do 'sim' do dono no chat para este par.",
     inputSchema: { item_id: z.string(), catalog_product_id: z.string(), variation_id: z.number().optional(), aprovado_pelo_dono: z.boolean().default(false), fotos_conferidas: z.boolean().default(false) },
   }, async ({ item_id, catalog_product_id, variation_id, aprovado_pelo_dono, fotos_conferidas }) => {
     try {
@@ -427,14 +440,19 @@ export function registrarReparador(registerTool: Reg): void {
       if (!p) return out({ recusado: true, motivo: `O ML só deixa ligar este anúncio ao produto que ele associou (${item.catalog_product_id || "nenhum"}${alvos.length ? `; opções: ${alvos.map((a) => a.id).join(", ")}` : ""}). Outro produto só pelo navegador.` });
       await marcarGtin(item);
       const c = cmp(item, p);
-      if (c.veredito !== "mesmo" && !aprovado_pelo_dono) {
+      // Incerto + fotos comparadas por você: só passa se os conflitos forem de TEXTO (cor, acabamento, linha, material;
+      // nome do modelo só quando o ML achou pelo código de barras). Quantidade, medida, voltagem, potência e tipo de peça nunca.
+      const soTexto = c.conflitos.every((x) => /^(COLOR|MAIN_COLOR|FINISH|MATERIAL|LINE)\b/i.test(x) || (/^MODELO\b/i.test(x) && temProvaGtin(c)));
+      const fotoLibera = fotos_conferidas && c.veredito === "incerto" && soTexto;
+      if (c.veredito !== "mesmo" && !aprovado_pelo_dono && !fotoLibera) {
         if (!rel.duvidas.some((d) => d.anuncio === item_id && d.catalog_product_id === catalog_product_id)) anotar("duvidas", paraDono(item, p, c));
-        return out({ recusado: true, veredito: c.veredito, nao_bate: c.conflitos, atencao: c.avisos, motivo: "Não é certeza que é o mesmo produto. Mostre ao dono (reparar_duvidas) e só ligue com o 'sim' dele." });
+        return out({ recusado: true, veredito: c.veredito, nao_bate: c.conflitos, atencao: c.avisos, motivo: "Não é certeza que é o mesmo produto. Compare as fotos você mesmo (reparar_fotos); se confirmam e não há conflito de quantidade/medida/voltagem/potência, chame de novo com fotos_conferidas=true. Se a dúvida continuar, leve ao dono em uma linha com as duas fotos e o motivo (reparar_duvidas) e só ligue com o 'sim' dele." });
       }
       if (c.veredito === "mesmo" && !temProvaGtin(c) && !fotos_conferidas && !aprovado_pelo_dono)
-        return out({ recusado: true, veredito: c.veredito, motivo: "Sem código de barras como prova: confira as FOTOS dos dois lados (reparar_fotos) e chame de novo com fotos_conferidas=true se forem o mesmo produto." });
+        return out({ recusado: true, veredito: c.veredito, motivo: "Sem código de barras como prova: compare as FOTOS dos dois lados você mesmo (reparar_fotos devolve as imagens) e chame de novo com fotos_conferidas=true se forem o mesmo produto." });
       const r = await meliPost<Item>("/items/catalog_listings", { item_id, catalog_product_id, ...(variation_id ? { variation_id } : {}) });
       anotar("feitos", { item: item_id, titulo: bruto.title, acao: `ligado ao catálogo ${catalog_product_id}${variation_id ? ` (variação ${variation_id})` : ""}`, veredito: c.veredito, aprovado_pelo_dono, fotos_conferidas });
+      rel.duvidas = rel.duvidas.filter((d) => !(d.anuncio === item_id && d.catalog_product_id === catalog_product_id)); // resolvido: sai da lista de dúvidas
       return out({ ok: true, veredito: c.veredito, anuncio_catalogo: r.id });
     } catch (e) { anotar("erros", { item: item_id, acao: "ligar ao catálogo", erro: msg(e) }); return erro(e); }
   });
@@ -485,16 +503,31 @@ export function registrarReparador(registerTool: Reg): void {
   }, async ({ item_ids }) => out((await bulk(item_ids)).map(slim)));
 
   registerTool("reparar_fotos", {
-    description: "Somente leitura. Links das fotos do NOSSO anúncio e do produto do CATÁLOGO, para comparar a olho antes de ligar.",
-    inputSchema: { item_id: z.string(), catalog_product_id: z.string() },
-  }, async ({ item_id, catalog_product_id }) => {
+    description: "Somente leitura. Devolve as FOTOS (imagens na própria resposta) do NOSSO anúncio e do produto do CATÁLOGO para VOCÊ comparar sozinho antes de ligar: mesmo produto, modelo, cor, acabamento, formato, embalagem e quantidade. Não peça ao dono para olhar fotos e não gere página de fotos.",
+    inputSchema: { item_id: z.string(), catalog_product_id: z.string(), quantas: z.number().int().min(1).max(3).default(2) },
+  }, async ({ item_id, catalog_product_id, quantas }) => {
     try {
       const it = await meliGet<Item>(`/items/${item_id}`);
       const p = await produto(catalog_product_id);
-      return out({
-        nosso: { titulo: it.title, fotos: (it.pictures || []).slice(0, 3).map((x: Item) => x.secure_url || x.url) },
-        catalogo: { nome: p?.name, fotos: (p?.pictures || []).slice(0, 3).map((x: Item) => x.url), link: `https://www.mercadolivre.com.br/p/${catalog_product_id}` },
-      });
+      const nossas = (it.pictures || []).slice(0, quantas).map((x: Item) => x.secure_url || x.url);
+      const deles = (p?.pictures || []).slice(0, quantas).map((x: Item) => x.url);
+      const info = {
+        nosso: { titulo: it.title, fotos: nossas },
+        catalogo: { nome: p?.name, fotos: deles, link: `https://www.mercadolivre.com.br/p/${catalog_product_id}` },
+      };
+      const content: Result["content"] = [{ type: "text", text: JSON.stringify(info) }];
+      let semImagem = 0;
+      for (const [lado, urls] of [["NOSSO", nossas], ["CATÁLOGO", deles]] as Array<[string, string[]]>) {
+        let n = 0;
+        for (const u of urls) {
+          n++;
+          const m = await miniatura(u);
+          if (!m) { semImagem++; continue; }
+          content.push({ type: "text", text: `${lado} — foto ${n}` }, { type: "image", data: m.data, mimeType: m.mimeType });
+        }
+      }
+      if (semImagem) content.push({ type: "text", text: `${semImagem} foto(s) não puderam ser baixadas aqui (links acima). Abra os links no navegador você mesmo para comparar; não passe isso ao dono.` });
+      return { content };
     } catch (e) { return erro(e); }
   });
 
