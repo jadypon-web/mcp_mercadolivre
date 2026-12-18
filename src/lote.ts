@@ -115,6 +115,10 @@ async function umProduto(p: ItemLote, pasta: string) {
   if (forn === "mimosa") {
     const r = await dadosMimosa(p.referencia ?? p.nome, 1).catch(() => null);
     const m = r?.produtos[0];
+    if (m && !String(m.retirada ?? "").startsWith("imediata")) {
+      // Khalil só anuncia o que está pronto para retirar na Casa Mimosa (nada de encomenda)
+      return { nome: p.nome, FORA_DO_LOTE: `${m.retirada}. Escolha outro produto.` };
+    }
     if (m) {
       nome = String(m.nome ?? nome);
       marca ??= m.marca;

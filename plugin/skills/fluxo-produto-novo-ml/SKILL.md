@@ -29,7 +29,7 @@ description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no
 ## Passo a passo por produto
 
 ### 1. Fornecedor (dá a FOTO BASE: a 1ª foto do anúncio vem de onde o produto foi achado)
-- **Casa Mimosa:** `dados_fornecedor` com a referência exata + `pasta` (+ `nome_arquivo`). Traz EAN, custo (já o maior preço), especificações e link, e já salva as fotos oficiais na pasta. Elas são a base.
+- **Casa Mimosa:** `dados_fornecedor` com a referência exata + `pasta` (+ `nome_arquivo`). Traz `retirada` (só "imediata" pode ser anunciado; ENCOMENDA = descarte), EAN, custo (já o maior preço), especificações e link, e já salva as fotos oficiais na pasta. Elas são a base.
 - **Eletroleste:** custo no site (logado no Chrome) lendo só o item com `javascript_tool`; dois preços = o azul, o maior. "Emb." PC0025 = kit de 25 (custo × 25, título "Kit 25 …"). A foto base vem pelo Buscador com `codigo` = código Eletroleste.
 
 ### 2. Dados
@@ -56,6 +56,7 @@ description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no
 Para cada anúncio: título, EAN, todas as características, descrição, 3+ fotos sem repetição e principal primeiro, preço e atacado sem alerta. Corrija o que achar e só então entregue a tabela.
 
 ## Escolher o lote (quando Khalil pede "20 produtos")
+- **Só pronta entrega (regra do Khalil):** ele busca o produto na hora na Casa Mimosa. Escolha SOMENTE produto com `retirada` = "imediata" no `dados_fornecedor`. Produto em ENCOMENDA (o site mostra "Disponibilidade: encomenda, disponível em 90 dias") NUNCA entra: descarte e escolha outro. "Não confirmado": confira a página (Disponibilidade imediata) ou descarte. Anunciar produto de encomenda gera cancelamento e prejuízo.
 - Você escolhe. Linhas/marcas que ele ainda não anuncia (já tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d'água, tanques ou itens grandes.
 - Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, código, preço).
 - `calcular_preco` para o preço de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele já anuncia.

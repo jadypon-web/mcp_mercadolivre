@@ -17,6 +17,7 @@ Pelas ferramentas do servidor Mercado Livre (API). Chrome só na conferência fi
 
 ## Antes
 - Precisa do SKU do UpSeller. Khalil mandou só o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.
+- Casa Mimosa: só produto pronto para retirar (`dados_fornecedor` com `retirada` = imediata). ENCOMENDA (ex.: 90 dias) nunca se anuncia.
 - Não anunciar: marca Tigre, caixas d'água, tanques, itens muito grandes. Nunca ligar ao catálogo.
 - Anúncio JÁ EXISTENTE: autorização antes de mudar preço, título ou dados (completar o vazio pode direto).
 

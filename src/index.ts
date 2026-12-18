@@ -2646,7 +2646,7 @@ registerTool(
   "dados_fornecedor",
   {
     description:
-      "Casa Mimosa supplier data in ONE free call (public site API, no browser, no Gemini): name, brand, reference, EAN, cost (highest price), official photo URLs, specs, description, link. Use it FIRST for every Casa Mimosa product; the EAN is valid without a second source. With pasta (+ the exact reference in busca) it also saves the official photos in the photos folder: they are the BASE photos and go FIRST in the sheet; the Buscador de Fotos only completes up to 3+. Search by product name or Mimosa reference code.",
+      "Casa Mimosa supplier data in ONE free call (public site API, no browser, no Gemini): name, brand, reference, EAN, cost (highest price), official photo URLs, specs, description, link. Use it FIRST for every Casa Mimosa product; the EAN is valid without a second source. With pasta (+ the exact reference in busca) it also saves the official photos in the photos folder: they are the BASE photos and go FIRST in the sheet; the Buscador de Fotos only completes up to 3+. Search by product name or Mimosa reference code. Each product has `retirada`: only \"imediata (pronta entrega)\" can be chosen/advertised; ENCOMENDA (e.g. 90 days) or unconfirmed must NEVER be chosen.",
     inputSchema: {
       busca: z.string().min(2).describe("Nome do produto ou referência da Casa Mimosa"),
       max: z.number().int().min(1).max(5).optional().describe("Quantos produtos devolver (padrão 3)"),

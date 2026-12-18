@@ -36,6 +36,45 @@ async function buscar(termo: string, fq?: string): Promise<Vtex[]> {
   return Array.isArray(data) ? data : [];
 }
 
+
+// "Disponível" na API do site (AvailableQuantity) NÃO quer dizer pronto para
+// retirar: produto de encomenda também aparece com quantidade (99999) e o site
+// mostra "Disponibilidade: encomenda / Disponível em 90 dias". O sinal real é o
+// prazo da simulação de entrega do carrinho: pronta entrega = 0 a 2 dias úteis
+// (0bd = retirada); encomenda = 90 dias úteis ou mais.
+const SIMULACAO = "https://www.casamimosa.com.br/api/checkout/pub/orderForms/simulation";
+
+function diasDoPrazo(t: string): number | null {
+  const m = String(t ?? "").trim().match(/^(\d+)\s*(bd|d|h|m)$/i);
+  if (!m) return null;
+  const n = Number(m[1]);
+  return /^(h|m)$/i.test(m[2]) ? 0 : n;
+}
+
+export async function prazoMimosa(itemId: string): Promise<{ retirada: "imediata" | "ENCOMENDA" | "nao_confirmado"; prazo_dias?: number }> {
+  for (let t = 0; t < 2; t++) {
+    try {
+      const res = await fetch(SIMULACAO, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json", "User-Agent": "Mozilla/5.0 (JadyponHidro MCP)" },
+        body: JSON.stringify({ items: [{ id: String(itemId), quantity: 1, seller: "1" }], country: "BRA", postalCode: "03561010" }),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!res.ok) continue;
+      const o: any = await res.json();
+      const dias = ((o?.logisticsInfo?.[0]?.slas ?? []) as Array<{ shippingEstimate?: string }>)
+        .map((x) => diasDoPrazo(x.shippingEstimate ?? ""))
+        .filter((x): x is number => x !== null);
+      if (!dias.length) continue;
+      const menor = Math.min(...dias);
+      return { retirada: menor <= 2 ? "imediata" : "ENCOMENDA", prazo_dias: menor };
+    } catch {
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  return { retirada: "nao_confirmado" };
+}
+
 function compacto(p: Vtex) {
   const item = (p.items ?? [])[0] ?? {};
   const oferta = item.sellers?.[0]?.commertialOffer ?? {};
@@ -57,7 +96,8 @@ function compacto(p: Vtex) {
     referencia: p.productReference ?? item.referenceId?.[0]?.Value,
     ean: item.ean || undefined,
     custo_site: preco || undefined,
-    disponivel: (oferta.AvailableQuantity ?? 0) > 0,
+    itemId: String(item.itemId ?? ""),
+    em_estoque_site: (oferta.AvailableQuantity ?? 0) > 0,
     unidades: item.unitMultiplier && item.unitMultiplier !== 1 ? item.unitMultiplier : undefined,
     fotos,
     especificacoes: Object.keys(specs).length ? specs : undefined,
@@ -78,9 +118,20 @@ export async function dadosMimosa(busca: string, max = 3) {
   }
   return {
     fonte: "Casa Mimosa (site, API pública)",
-    produtos: lista.slice(0, max).map(compacto),
+    produtos: await Promise.all(
+      lista.slice(0, max).map(async (p) => {
+        const c = compacto(p);
+        const r = c.itemId && c.em_estoque_site ? await prazoMimosa(c.itemId) : { retirada: "ENCOMENDA" as const };
+        const { itemId: _i, em_estoque_site: _e, ...resto } = c;
+        return {
+          ...resto,
+          disponivel: r.retirada === "imediata",
+          retirada: r.retirada === "imediata" ? "imediata (pronta entrega)" : r.retirada === "ENCOMENDA" ? `ENCOMENDA${"prazo_dias" in r && r.prazo_dias ? ` (${r.prazo_dias} dias úteis)` : ""}: NÃO ANUNCIAR` : "não confirmado: confira o aviso Disponibilidade na página antes de anunciar",
+        };
+      })
+    ),
     regra:
-      "Custo = custo_site (já é o maior preço). Fotos: passe TODAS em urls_imagem do Buscador de Fotos, na ordem, como referência; a 1ª é a principal. EAN daqui é do fornecedor: vale sem segunda fonte.",
+      "SÓ anuncie produto com retirada = imediata (pronta entrega, para o Khalil buscar na hora). ENCOMENDA ou não confirmado: não escolha, não cadastre, não anuncie. Custo = custo_site (já é o maior preço). Fotos: passe TODAS em urls_imagem do Buscador de Fotos, na ordem, como referência; a 1ª é a principal. EAN daqui é do fornecedor: vale sem segunda fonte.",
   };
 }
 
