@@ -6,9 +6,11 @@
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
+// API paga DESLIGADA (21/12/2026): o crédito acabou e Khalil não vai recarregar.
+// Nenhuma chamada paga é feita, mesmo com chave configurada: a pesquisa é pelo
+// Gemini grátis no Chrome, pela pesquisa grátis de sites e pelo WebSearch.
 function apiKey(): string {
-  const v = (process.env.GEMINI_API_KEY ?? "").trim();
-  return v.startsWith("${") ? "" : v;
+  return "";
 }
 
 // Modelos tentados em ordem; o primeiro que aceitar a pesquisa no Google no
@@ -21,7 +23,7 @@ function models(): string[] {
 
 // Mensagem padrão: o caminho grátis é o site do Gemini no Chrome (sem chave, sem custo).
 const SEM_API =
-  "A API do Gemini não pesquisa no Google no plano grátis. NÃO tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
+  "A API paga do Gemini está DESLIGADA (sem crédito; não vai ser recarregada). NÃO chame de novo: abra o Gemini grátis no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba. No máximo mais 1 mensagem \"Faltou\" por produto. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
 
 export interface GeminiAnswer {
   aviso?: string;

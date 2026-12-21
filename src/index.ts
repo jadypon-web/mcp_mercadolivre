@@ -64,7 +64,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.0.18",
+  version: "2.1.0",
 });
 
 const safety = resolveSafety();
@@ -2439,7 +2439,7 @@ registerTool(
   "pesquisar_dados_produto",
   {
     description:
-      "Product-data research by Gemini with Google Search (paid key, billing on). Use it FIRST for missing data. One call does everything: it asks Gemini, checks the answer and keeps insisting (up to 6 rounds, with the conversation history) only on what is still missing, until EAN, weight, height, width, length, NCM and CEST are filled, and also returns pages with professional photos of the exact model (fotos_paginas). Give exact name + brand + model/code. EAN RULE: if the Mercado Livre catalog entry is the SAME product, the catalog EAN is used (even if Gemini found another; the other is shown in ean_gemini_divergente) so there is no conflict with Mercado Livre. Result: achou {field:{valor,site,parecido?}}, nao_achei, fotos_paginas. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). EAN is already checked (valid check digit, exact model only). If a key is not set, it falls back to a free site scan. Fields still in nao_achei after the rounds: try WebSearch, then Gemini in Chrome.",
+      "FREE product-data research (the paid Gemini API is OFF: no credit, it will not be recharged; this tool never spends money). It scans the Mercado Livre catalog and free search results for EAN, weight, height, width, length, NCM and CEST. Give exact name + brand + model/code. Result: achou {field:{valor,site,parecido?}} and nao_achei. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). For fields in nao_achei: free Gemini in Chrome (gemini.google.com, max 2 messages per product), then WebSearch/WebFetch.",
     inputSchema: {
       produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
     },
@@ -2491,7 +2491,7 @@ registerTool(
   "perguntar_gemini",
   {
     description:
-      "Free-text question to Gemini with Google Search (billing is on). For product data prefer pesquisar_dados_produto, which already insists until all fields are found. Returns the answer text and source sites.",
+      "DISABLED: the paid Gemini API is off (no credit, it will not be recharged). Do NOT call this; it only returns how to use the free Gemini in Chrome (gemini.google.com, max 2 messages per product).",
     inputSchema: {
       pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
     },
