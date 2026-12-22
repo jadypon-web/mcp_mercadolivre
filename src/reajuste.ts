@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { config } from "./config.js";
-import { meliGet, meliPut, meliDelete } from "./meli-client.js";
+import { meliGet, meliGetWith, meliPut, meliDelete } from "./meli-client.js";
 import { setWholesalePrices } from "./listing.js";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -18,7 +18,7 @@ interface Linha {
   id: string; titulo: string; sku?: string;
   cheio: number; atual: number; novo: number;
   promocoes: string[]; fixas: string[];
-  atacado: Array<{ min: number; preco: number }>;
+  atacado: Array<{ min: number; preco: number; bruto?: unknown }>;
   variacoes: Array<{ id: number; preco: number }>;
   passa_79: boolean;
   feito?: boolean; erro?: string;
@@ -40,13 +40,23 @@ async function paralelo<T>(itens: T[], n: number, f: (x: T) => Promise<void>) {
   await Promise.all(Array.from({ length: Math.min(n, itens.length) }, async () => { while (k < itens.length) await f(itens[k++]); }));
 }
 
+// O ML responde 409/429 "capacity constraints" quando há muitas chamadas: espera e tenta de novo.
+async function insiste<T>(f: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try { return await f(); } catch (e: any) {
+      if (i >= 6 || !/HTTP (409|429|5\d\d)|capacity|fetch failed/i.test(String(e?.message))) throw e;
+      await new Promise((r) => setTimeout(r, Math.min(1000 * 2 ** i, 20_000)));
+    }
+  }
+}
+
 async function idsAtivos(): Promise<string[]> {
   const me = await meliGet<{ id: number }>("/users/me");
   const ids: string[] = [];
   let scroll: string | undefined;
   for (;;) {
     // search_type=scan: a busca normal para em 1000 anúncios
-    const r = await meliGet<{ results?: string[]; scroll_id?: string }>(`/users/${me.id}/items/search`, { status: "active", search_type: "scan", limit: 100, scroll_id: scroll });
+    const r = await insiste(() => meliGet<{ results?: string[]; scroll_id?: string }>(`/users/${me.id}/items/search`, { status: "active", search_type: "scan", limit: 100, scroll_id: scroll }));
     if (!r.results?.length) break;
     ids.push(...r.results);
     scroll = r.scroll_id;
@@ -56,14 +66,14 @@ async function idsAtivos(): Promise<string[]> {
 }
 
 const promocoesDe = async (id: string): Promise<any[]> => {
-  const r = await meliGet<any>(`/seller-promotions/items/${id}`, { app_version: "v2" });
+  const r = await insiste(() => meliGet<any>(`/seller-promotions/items/${id}`, { app_version: "v2" }));
   return (Array.isArray(r) ? r : r?.results ?? []).filter((p: any) => ["started", "pending"].includes(p.status));
 };
 // Oferta relâmpago e oferta do dia já ativadas não podem ser removidas.
 const fixa = (p: any) => (p.type === "LIGHTNING" || p.type === "DOD") && p.status === "started";
 
 async function precos(id: string) {
-  const r = await meliGet<{ prices?: any[] }>(`/items/${id}/prices`);
+  const r = await insiste(() => meliGetWith<{ prices?: any[] }>(`/items/${id}/prices`, { "show-all-prices": "true" }));
   const std = (r.prices ?? []).filter((p) => p.type === "standard");
   const regular = std.filter((p) => !p.conditions?.min_purchase_unit);
   const base = regular.find((p) => !(p.conditions?.context_restrictions ?? []).length) ?? regular[0];
@@ -71,7 +81,7 @@ async function precos(id: string) {
   return {
     cheio: Number(base?.amount),
     promo: promo.length ? Math.min(...promo) : undefined,
-    atacado: std.filter((p) => p.conditions?.min_purchase_unit).map((p) => ({ min: p.conditions.min_purchase_unit as number, preco: Number(p.amount) })),
+    atacado: (r.prices ?? []).filter((p) => p.conditions?.min_purchase_unit).map((p) => ({ min: p.conditions.min_purchase_unit as number, preco: Number(p.amount) || 0, bruto: p })),
   };
 }
 
@@ -80,7 +90,7 @@ function csv(p: Plano): string {
   const txt = (s: unknown) => `"${String(s ?? "").replace(/"/g, '""')}"`;
   const linhas = [["anuncio", "sku", "titulo", "preco_cheio", "preco_hoje", "preco_novo", "promocoes", "atacado", "passa_de_79"].join(";")];
   for (const l of p.linhas) linhas.push([l.id, txt(l.sku), txt(l.titulo), num(l.cheio), num(l.atual), num(l.novo),
-    txt(l.promocoes.join(", ")), txt(l.atacado.map((t) => `${t.min}+ = ${num(t.preco)}`).join(" | ")), l.passa_79 ? "SIM" : ""].join(";"));
+    txt(l.promocoes.join(", ")), txt(l.atacado.map((t) => (t.preco ? `${t.min}+ = ${num(t.preco)}` : `${t.min}+ = ${JSON.stringify(t.bruto)}`)).join(" | ")), l.passa_79 ? "SIM" : ""].join(";"));
   const downloads = path.join(os.homedir(), "Downloads");
   const dir = fs.existsSync(downloads) ? downloads : pasta();
   const arq = path.join(dir, `copia-precos-mercado-livre-${p.criado.slice(0, 19).replace(/[:T]/g, "-")}.csv`);
@@ -95,10 +105,10 @@ async function simular(percentual: number) {
   const plano: Plano = { criado: new Date().toISOString(), percentual, linhas: [], falhas_leitura: {} };
   const itens = new Map<string, any>();
   for (let i = 0; i < ids.length; i += 20) {
-    const r = await meliGet<any[]>("/items/bulk", { ids: ids.slice(i, i + 20).join(",") });
+    const r = await insiste(() => meliGet<any[]>("/items/bulk", { ids: ids.slice(i, i + 20).join(",") }));
     for (const e of r) { const it = e.body ?? e; if (it?.id) itens.set(it.id, it); }
   }
-  await paralelo(ids, 6, async (id) => {
+  const lerUm = async (id: string) => {
     try {
       const it = itens.get(id);
       if (!it) throw new Error("anúncio não veio na leitura em lote");
@@ -114,9 +124,11 @@ async function simular(percentual: number) {
         variacoes: (it.variations ?? []).map((v: any) => ({ id: v.id, preco: Number(v.price) })),
         passa_79: cheio < 79 && novo >= 79,
       });
+      delete plano.falhas_leitura[id];
     } catch (e) { plano.falhas_leitura[id] = msg(e); }
-    trabalho!.feitos++;
-  });
+  };
+  await paralelo(ids, 3, async (id) => { await lerUm(id); trabalho!.feitos++; });
+  for (const id of Object.keys(plano.falhas_leitura)) await lerUm(id);
   plano.csv = csv(plano);
   salvar(plano);
 }
@@ -149,8 +161,10 @@ async function reajustar(p: Plano, l: Linha) {
     const depois = await precos(l.id);
     if (!perto(depois.cheio, l.novo)) throw new Error(`o ML não gravou o preço novo (ficou ${depois.cheio})`);
   }
-  if (l.atacado.length) {
-    try { await setWholesalePrices(l.id, l.atacado.map((t) => ({ min_quantity: t.min, price: cent(t.preco * (1 + p.percentual / 100)) }))); }
+  // Atacado em % acompanha o preço sozinho; só os de valor fixo precisam subir.
+  const fixos = l.atacado.filter((t) => t.preco > 0);
+  if (fixos.length) {
+    try { await setWholesalePrices(l.id, fixos.map((t) => ({ min_quantity: t.min, price: cent(t.preco * (1 + p.percentual / 100)) }))); }
     catch (e) { throw new Error(`preço aplicado, mas o atacado falhou: ${msg(e)}`); }
   }
 }

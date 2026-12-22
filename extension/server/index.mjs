@@ -73959,7 +73959,8 @@ async function request(method, path13, opts = {}, retried = false) {
   }
   const headers = {
     Authorization: `Bearer ${token}`,
-    Accept: "application/json"
+    Accept: "application/json",
+    ...opts.headers
   };
   let body;
   if (opts.formData) {
@@ -74004,6 +74005,7 @@ async function request(method, path13, opts = {}, retried = false) {
   return await res.json();
 }
 var meliGet = (path13, params) => request("GET", path13, { params });
+var meliGetWith = (path13, headers, params) => request("GET", path13, { params, headers });
 var meliPost = (path13, body, params) => request("POST", path13, { body, params });
 var meliPut = (path13, body, params) => request("PUT", path13, { body, params });
 var meliDelete = (path13, params) => request("DELETE", path13, { params });
@@ -77580,12 +77582,22 @@ async function paralelo(itens, n2, f2) {
     while (k2 < itens.length) await f2(itens[k2++]);
   }));
 }
+async function insiste(f2) {
+  for (let i2 = 0; ; i2++) {
+    try {
+      return await f2();
+    } catch (e3) {
+      if (i2 >= 6 || !/HTTP (409|429|5\d\d)|capacity|fetch failed/i.test(String(e3?.message))) throw e3;
+      await new Promise((r2) => setTimeout(r2, Math.min(1e3 * 2 ** i2, 2e4)));
+    }
+  }
+}
 async function idsAtivos() {
   const me2 = await meliGet("/users/me");
   const ids = [];
   let scroll;
   for (; ; ) {
-    const r2 = await meliGet(`/users/${me2.id}/items/search`, { status: "active", search_type: "scan", limit: 100, scroll_id: scroll });
+    const r2 = await insiste(() => meliGet(`/users/${me2.id}/items/search`, { status: "active", search_type: "scan", limit: 100, scroll_id: scroll }));
     if (!r2.results?.length) break;
     ids.push(...r2.results);
     scroll = r2.scroll_id;
@@ -77594,12 +77606,12 @@ async function idsAtivos() {
   return [...new Set(ids)];
 }
 var promocoesDe = async (id) => {
-  const r2 = await meliGet(`/seller-promotions/items/${id}`, { app_version: "v2" });
+  const r2 = await insiste(() => meliGet(`/seller-promotions/items/${id}`, { app_version: "v2" }));
   return (Array.isArray(r2) ? r2 : r2?.results ?? []).filter((p) => ["started", "pending"].includes(p.status));
 };
 var fixa = (p) => (p.type === "LIGHTNING" || p.type === "DOD") && p.status === "started";
 async function precos(id) {
-  const r2 = await meliGet(`/items/${id}/prices`);
+  const r2 = await insiste(() => meliGetWith(`/items/${id}/prices`, { "show-all-prices": "true" }));
   const std = (r2.prices ?? []).filter((p) => p.type === "standard");
   const regular = std.filter((p) => !p.conditions?.min_purchase_unit);
   const base = regular.find((p) => !(p.conditions?.context_restrictions ?? []).length) ?? regular[0];
@@ -77607,7 +77619,7 @@ async function precos(id) {
   return {
     cheio: Number(base?.amount),
     promo: promo.length ? Math.min(...promo) : void 0,
-    atacado: std.filter((p) => p.conditions?.min_purchase_unit).map((p) => ({ min: p.conditions.min_purchase_unit, preco: Number(p.amount) }))
+    atacado: (r2.prices ?? []).filter((p) => p.conditions?.min_purchase_unit).map((p) => ({ min: p.conditions.min_purchase_unit, preco: Number(p.amount) || 0, bruto: p }))
   };
 }
 function csv(p) {
@@ -77622,7 +77634,7 @@ function csv(p) {
     num(l2.atual),
     num(l2.novo),
     txt(l2.promocoes.join(", ")),
-    txt(l2.atacado.map((t5) => `${t5.min}+ = ${num(t5.preco)}`).join(" | ")),
+    txt(l2.atacado.map((t5) => t5.preco ? `${t5.min}+ = ${num(t5.preco)}` : `${t5.min}+ = ${JSON.stringify(t5.bruto)}`).join(" | ")),
     l2.passa_79 ? "SIM" : ""
   ].join(";"));
   const downloads = path9.join(os6.homedir(), "Downloads");
@@ -77638,13 +77650,13 @@ async function simular(percentual) {
   const plano = { criado: (/* @__PURE__ */ new Date()).toISOString(), percentual, linhas: [], falhas_leitura: {} };
   const itens = /* @__PURE__ */ new Map();
   for (let i2 = 0; i2 < ids.length; i2 += 20) {
-    const r2 = await meliGet("/items/bulk", { ids: ids.slice(i2, i2 + 20).join(",") });
+    const r2 = await insiste(() => meliGet("/items/bulk", { ids: ids.slice(i2, i2 + 20).join(",") }));
     for (const e3 of r2) {
       const it2 = e3.body ?? e3;
       if (it2?.id) itens.set(it2.id, it2);
     }
   }
-  await paralelo(ids, 6, async (id) => {
+  const lerUm = async (id) => {
     try {
       const it2 = itens.get(id);
       if (!it2) throw new Error("an\xFAncio n\xE3o veio na leitura em lote");
@@ -77665,11 +77677,16 @@ async function simular(percentual) {
         variacoes: (it2.variations ?? []).map((v2) => ({ id: v2.id, preco: Number(v2.price) })),
         passa_79: cheio < 79 && novo >= 79
       });
+      delete plano.falhas_leitura[id];
     } catch (e3) {
       plano.falhas_leitura[id] = msg2(e3);
     }
+  };
+  await paralelo(ids, 3, async (id) => {
+    await lerUm(id);
     trabalho.feitos++;
   });
+  for (const id of Object.keys(plano.falhas_leitura)) await lerUm(id);
   plano.csv = csv(plano);
   salvar(plano);
 }
@@ -77708,9 +77725,10 @@ async function reajustar(p, l2) {
     const depois = await precos(l2.id);
     if (!perto(depois.cheio, l2.novo)) throw new Error(`o ML n\xE3o gravou o pre\xE7o novo (ficou ${depois.cheio})`);
   }
-  if (l2.atacado.length) {
+  const fixos = l2.atacado.filter((t5) => t5.preco > 0);
+  if (fixos.length) {
     try {
-      await setWholesalePrices(l2.id, l2.atacado.map((t5) => ({ min_quantity: t5.min, price: cent(t5.preco * (1 + p.percentual / 100)) })));
+      await setWholesalePrices(l2.id, fixos.map((t5) => ({ min_quantity: t5.min, price: cent(t5.preco * (1 + p.percentual / 100)) })));
     } catch (e3) {
       throw new Error(`pre\xE7o aplicado, mas o atacado falhou: ${msg2(e3)}`);
     }
@@ -77985,7 +78003,7 @@ function listPresets() {
 
 // src/index.ts
 var server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.8.0" },
+  { name: "mcp-mercadolivre", version: "2.8.1" },
   { instructions: INSTRUCOES }
 );
 var safety = resolveSafety();

@@ -19,6 +19,7 @@ interface RequestOptions {
   params?: QueryParams;
   body?: unknown;
   formData?: FormData;
+  headers?: Record<string, string>;
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -41,6 +42,7 @@ async function request<T>(
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     Accept: "application/json",
+    ...opts.headers,
   };
   let body: BodyInit | undefined;
   if (opts.formData) {
@@ -97,6 +99,9 @@ async function request<T>(
 
 export const meliGet = <T>(path: string, params?: QueryParams): Promise<T> =>
   request<T>("GET", path, { params });
+
+export const meliGetWith = <T>(path: string, headers: Record<string, string>, params?: QueryParams): Promise<T> =>
+  request<T>("GET", path, { params, headers });
 
 export const meliPost = <T>(
   path: string,
