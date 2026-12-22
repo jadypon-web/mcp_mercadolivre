@@ -76,6 +76,9 @@ export const ALL_TOOLS: readonly string[] = [
   "reparar_relatorio",
   "reparar_ler_api",
   "reparar_fotos",
+  "reajuste_simular",
+  "reajuste_aplicar",
+  "reajuste_status",
 ];
 
 export const WRITE_TOOLS: Set<string> = new Set([
@@ -95,6 +98,7 @@ export const WRITE_TOOLS: Set<string> = new Set([
   "reparar_ligar_catalogo",
   "reparar_editar",
   "reparar_reativar",
+  "reajuste_aplicar",
 ]);
 
 const READ_TOOLS = ALL_TOOLS.filter((t) => !WRITE_TOOLS.has(t));

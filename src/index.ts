@@ -33,6 +33,7 @@ import { prepararLote, statusLote, nomeArquivo } from "./lote.js";
 import { HANDLERS } from "./handlers.js";
 import { publicarLote } from "./publicar.js";
 import { registrarReparador } from "./reparador.js";
+import { registrarReajuste } from "./reajuste.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
 import { perguntarGemini, temChaveGemini } from "./gemini.js";
@@ -71,7 +72,7 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.6.0" },
+  { name: "mcp-mercadolivre", version: "2.8.0" },
   { instructions: INSTRUCOES }
 );
 
@@ -3310,6 +3311,7 @@ registerTool(
 
 // Reparador de anúncios com problema (funções novas, prefixo reparar_).
 registrarReparador(registerTool as never);
+registrarReajuste(registerTool as never);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
