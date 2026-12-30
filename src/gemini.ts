@@ -60,6 +60,7 @@ interface Estado {
   semCota: string[];
   recusada?: string;
   chave?: string;
+  porProduto?: Record<string, number>;
 }
 function arquivoEstado(): string {
   return path.join(path.dirname(config.tokensFile), "gemini-gratis.json");
@@ -69,11 +70,11 @@ function lerEstado(): Estado {
   try {
     const e = JSON.parse(fs.readFileSync(arquivoEstado(), "utf8")) as Estado;
     // chave trocada: a recusa e a cota da chave antiga não valem para a nova
-    if (e.dia === hoje && e.chave === marcaChave()) return { dia: hoje, chamadas: e.chamadas ?? 0, semCota: e.semCota ?? [], recusada: e.recusada, chave: e.chave };
+    if (e.dia === hoje && e.chave === marcaChave()) return { dia: hoje, chamadas: e.chamadas ?? 0, semCota: e.semCota ?? [], recusada: e.recusada, chave: e.chave, porProduto: e.porProduto ?? {} };
   } catch {
     // primeiro uso do dia
   }
-  return { dia: hoje, chamadas: 0, semCota: [], chave: marcaChave() };
+  return { dia: hoje, chamadas: 0, semCota: [], chave: marcaChave(), porProduto: {} };
 }
 
 // Só os 4 últimos caracteres, para saber se a chave mudou (a chave não é gravada).
@@ -89,8 +90,14 @@ function salvarEstado(e: Estado): void {
   }
 }
 
+// Limite do Khalil (30/12/2026): no máximo 3 tentativas por produto, somando API e Chrome.
+export const MAX_TENTATIVAS = 3;
+
+export const PARAR_E_AVISAR =
+  "PARE de pesquisar este produto (limite de 3 tentativas). Peso/medidas/NCM/CEST que faltam: use o de produto MUITO parecido, sem pesquisar de novo. EAN que falta: o produto fica PENDENTE. No resumo final, avise o Khalil: produto + dado que faltou.";
+
 export const RESERVA_CHROME =
-  "Abra o Gemini grátis no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba no fim do lote. No máximo mais 1 mensagem \"Faltou\" por produto. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto). NÃO chame a API do Gemini de novo hoje.";
+  "Gemini grátis no Chrome (aba nova em https://gemini.google.com/app): UMA mensagem com nome, marca, modelo, código do fabricante, medida e TODOS os dados que faltam (peça o site de cada dado); leia só a última resposta. No máximo mais 1 mensagem \"Faltou\", com outras palavras (código do modelo + EAN, ficha técnica). Sem Chrome: 1 rodada de WebSearch/WebFetch. Depois disso: " + PARAR_E_AVISAR + " NÃO chame a API do Gemini de novo hoje.";
 
 export class GeminiIndisponivel extends Error {}
 
@@ -188,4 +195,33 @@ export async function perguntarGeminiGratis(prompt: string): Promise<GeminiAnswe
     }
   }
   throw new GeminiIndisponivel(`Gemini grátis não respondeu (${erros.join(" | ").slice(0, 240)}). ${RESERVA_CHROME}`);
+}
+
+// Nome do produto sem acento/maiúscula/pontuação, para contar as tentativas.
+export function chaveProduto(produto: string): string {
+  return produto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+// Quantas tentativas este produto já teve hoje (API do Gemini + chamadas da pesquisa).
+export function tentativasDoProduto(produto: string): number {
+  return lerEstado().porProduto?.[chaveProduto(produto)] ?? 0;
+}
+
+// Soma 1 tentativa ao produto. Devolve false se já chegou no limite (não pode tentar).
+export function usarTentativa(produto: string): boolean {
+  const e = lerEstado();
+  const k = chaveProduto(produto);
+  const mapa = e.porProduto ?? {};
+  if ((mapa[k] ?? 0) >= MAX_TENTATIVAS) return false;
+  mapa[k] = (mapa[k] ?? 0) + 1;
+  // guarda só os produtos de hoje (o arquivo zera todo dia)
+  e.porProduto = mapa;
+  salvarEstado(e);
+  return true;
 }
