@@ -159,3 +159,26 @@ export async function completarComGemini(produto: string, base: Resultado, pagin
     ...(nao_achei.length ? { proximo_passo: `Para o que está em nao_achei: ${RESERVA_CHROME}` } : {}),
   };
 }
+
+// Palavras de busca para a 2ª e 3ª tentativa: sempre DIFERENTES da anterior e
+// focadas no que faltou (marca + modelo/código + o dado). Nunca repete a busca.
+export function consultasExtras(produto: string, faltam: string[], rodada: number, marca = "", modelo = ""): string[] {
+  // código do fornecedor (6+ dígitos) não existe na internet
+  const limpo = produto.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim();
+  // marca + modelo/código do fabricante; sem modelo, as primeiras palavras do nome (que já trazem a marca)
+  const curto = modelo
+    ? [marca, modelo].filter(Boolean).join(" ").trim()
+    : limpo.split(" ").slice(0, 6).join(" ").replace(/\s+(x|de|da|do|com|para|e|-)$/i, "");
+  const falta = (r: RegExp) => faltam.some((f) => r.test(f));
+  const q: string[] = [];
+  if (rodada === 2) {
+    if (falta(/EAN/)) q.push(`${curto} EAN código de barras`);
+    if (falta(/peso|altura|largura|comprimento/)) q.push(`${limpo} peso dimensões embalagem especificações`);
+    if (falta(/NCM|CEST/)) q.push(`${curto} NCM`);
+  } else {
+    if (falta(/EAN/)) q.push(`${curto} GTIN`);
+    if (falta(/peso|altura|largura|comprimento/)) q.push(`${curto} ficha técnica`);
+    if (falta(/NCM|CEST/)) q.push(`${limpo} NCM CEST classificação fiscal`);
+  }
+  return [...new Set(q)].slice(0, 3);
+}
