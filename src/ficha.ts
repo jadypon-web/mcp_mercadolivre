@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
+import { eanLimpo } from "./exato.js";
 
 // Ficha do produto: o que a skill do UpSeller pesquisou e cadastrou (SKU,
 // título, EAN, peso, medidas, custo, descrição, fotos...). Fica guardada no
@@ -28,6 +29,7 @@ export const fichaInput = {
   link_fornecedor: z.string().optional(),
   categoria_ml: z.string().optional(),
   anuncio_id: z.string().optional(),
+  nome_pesquisa: z.string().optional().describe("Uso interno do lote"),
   ncm: z.string().optional(),
   cest: z.string().optional(),
   fotos: z.array(z.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
@@ -59,6 +61,11 @@ export function loadFicha(sku: string): Ficha | null {
 // Junta com a ficha que já existe: só os campos enviados mudam.
 export function saveFicha(data: Partial<Ficha> & { sku: string }): Ficha {
   const current = loadFicha(data.sku) ?? { sku: data.sku };
+  if (data.gtin !== undefined) {
+    const e = eanLimpo(data.gtin);
+    if (!e) throw new Error(`EAN ${data.gtin} é inválido (dígito verificador não bate). Confira o número; não invente.`);
+    data = { ...data, gtin: e };
+  }
   const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => v !== undefined));
   const merged: Ficha = {
     ...current,
@@ -68,6 +75,17 @@ export function saveFicha(data: Partial<Ficha> & { sku: string }): Ficha {
   };
   fs.writeFileSync(path.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
   return merged;
+}
+
+// Ficha já feita para o mesmo código do fornecedor e a mesma quantidade
+// (rodar o lote de novo não cria outro SKU).
+export function fichaDoFornecedor(fornecedor: string, codigo: string, kit: number): Ficha | null {
+  for (const nome of fs.readdirSync(dir())) {
+    if (!nome.endsWith(".json")) continue;
+    const f = loadFicha(nome.slice(0, -5));
+    if (f && f.codigo_fornecedor === codigo && f.fornecedor === fornecedor && (f.quantidade_kit ?? 1) === kit) return f;
+  }
+  return null;
 }
 
 export function listFichas(limit = 10): Array<{ sku: string; titulo?: string; atualizado?: string }> {

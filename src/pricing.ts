@@ -1,5 +1,5 @@
 import { config } from "./config.js";
-import { meliGet } from "./meli-client.js";
+import { meliGet, itensEmLote, meuUsuario } from "./meli-client.js";
 
 // Cálculo do preço de venda pela API, sem abrir o site:
 //   Você recebe = preço − tarifa do ML (porcentagem + taxa fixa, que depende
@@ -30,11 +30,7 @@ interface FeeInfo {
   fixed: number;
 }
 
-let userIdCache: number | undefined;
-async function userId(): Promise<number> {
-  userIdCache ??= (await meliGet<{ id: number }>("/users/me")).id;
-  return userIdCache;
-}
+const userId = meuUsuario;
 
 // Tipo de logística mais usado nos anúncios do vendedor (fora o Full), para a
 // taxa fixa sair igual à da tela. ML_LOGISTIC_TYPE força um valor.
@@ -50,12 +46,10 @@ export async function sellerLogisticType(): Promise<string> {
     });
     const ids = (s.results ?? []).slice(0, 20);
     if (ids.length) {
-      const items = await meliGet<Array<{ body?: { shipping?: { logistic_type?: string } } }>>(
-        `/items?ids=${ids.join(",")}&attributes=shipping`
-      );
+      const items = await itensEmLote(ids);
       const count = new Map<string, number>();
       for (const it of items) {
-        const t = it.body?.shipping?.logistic_type;
+        const t = it.shipping?.logistic_type as string | undefined;
         if (t && t !== "fulfillment") count.set(t, (count.get(t) ?? 0) + 1);
       }
       logisticCache = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
@@ -130,7 +124,7 @@ async function sellerShipping(
   >;
   const raw = cov.list_cost ?? cov.cost ?? (data as Record<string, unknown>).cost;
   const value = raw === undefined || raw === null || Number.isNaN(Number(raw)) ? null : Number(raw);
-  shipCache.set(key, value);
+  if (value !== null) shipCache.set(key, value); // falha passageira não fica guardada
   return value;
 }
 
@@ -160,14 +154,16 @@ async function breakdown(
   flex: boolean,
   freteManual?: number
 ): Promise<Breakdown> {
-  const f = await fee(price, categoryId, listingType, logistic, pkg?.weight_g);
+  const [f, api] = await Promise.all([
+    fee(price, categoryId, listingType, logistic, pkg?.weight_g),
+    freteManual === undefined && pkg ? sellerShipping(price, pkg, listingType, logistic, categoryId) : null,
+  ]);
   let frete = 0;
   let fonte = "sem embalagem: não calculado";
   if (freteManual !== undefined) {
     frete = freteManual;
     fonte = "informado (tela do ML)";
   } else if (pkg) {
-    const api = await sellerShipping(price, pkg, listingType, logistic, categoryId);
     if (api !== null && (api > 0 || price >= FREE_SHIPPING_MIN)) {
       frete = api;
       fonte = "API do ML";
@@ -249,6 +245,20 @@ export async function calcularPreco(input: PriceInput) {
       price = next;
     }
     price = Math.ceil(price * 100) / 100;
+    // As viradas (R$ 60 muda o lucro pedido, R$ 79 muda o frete) podiam deixar
+    // o preço parado antes da hora, com lucro menor que o pedido. Confere e sobe.
+    for (let i = 0; i < 12; i++) {
+      const b = await calc(price);
+      const falta = targetProfit(price, input.custo, lucro) - b.lucro;
+      if (falta <= 0.02) break;
+      price = Math.ceil((price + Math.max(0.01, falta / Math.max(0.5, 1 - b.tarifa_percent / 100 - NF - 0.1))) * 100) / 100;
+    }
+    // Logo acima de R$ 79 o frete é bem mais caro: se R$ 78,99 já dá o lucro, vende melhor.
+    if (price >= FREE_SHIPPING_MIN) {
+      const p = Math.round((FREE_SHIPPING_MIN - 0.01) * 100) / 100;
+      const b = await calc(p);
+      if (b.lucro + 0.02 >= targetProfit(p, input.custo, lucro)) price = p;
+    }
   }
   const final = await calc(price);
 
@@ -283,6 +293,8 @@ export async function calcularPreco(input: PriceInput) {
     logistica: logistic,
     atacado,
     atacado_removido: removidas.length ? removidas : undefined,
+    // sem o frete de verdade o lucro mostrado é falso: o publicar_lote não publica assim
+    frete_desconhecido: final.frete_fonte.startsWith("sem embalagem") || (final.preco >= FREE_SHIPPING_MIN && final.frete_fonte.startsWith("API não informou")) || undefined,
     obs: input.embalagem || input.frete_vendedor !== undefined ? undefined : "Sem embalagem: custo de envio não calculado",
   };
 }

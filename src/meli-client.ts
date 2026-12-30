@@ -61,12 +61,15 @@ async function request<T>(
   let res: Response | undefined;
   for (let attempt = 0; ; attempt++) {
     try {
-      res = await fetch(url, { method, headers, body });
+      // sem tempo máximo, uma conexão presa travava o lote para sempre
+      res = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(opts.formData ? 120_000 : 45_000) });
     } catch (err) {
       if (attempt < 3 && safeToRepeat) {
         await sleep(1000 * 2 ** attempt);
         continue;
       }
+      if (method === "POST" && path === "/items")
+        throw new Error(`O Mercado Livre não respondeu a tempo ao publicar (${(err as Error).message}). O anúncio PODE ter sido criado: confira pelo SKU antes de publicar de novo.`);
       throw err;
     }
     const retryable = res.status === 429 || (res.status >= 500 && safeToRepeat);
@@ -126,6 +129,41 @@ export const meliPostForm = <T>(
   params?: QueryParams
 ): Promise<T> => request<T>("POST", path, { formData, params });
 
+// Vários anúncios de uma vez. O /items?ids= foi desativado pelo ML (HTTP 410
+// desde out/2026) e o substituto /items/bulk devolve só o id quando se pede
+// "attributes": por isso a chamada vai sem esse parâmetro. Aceita os dois
+// formatos de resposta (com e sem {code, body}).
+export async function itensEmLote(ids: string[]): Promise<Array<Record<string, any>>> {
+  const blocos: string[][] = [];
+  for (let i = 0; i < ids.length; i += 20) blocos.push(ids.slice(i, i + 20));
+  const out: Array<Array<Record<string, any>>> = new Array(blocos.length);
+  let k = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(4, blocos.length) }, async () => {
+      while (k < blocos.length) {
+        const n = k++;
+        const r = await meliGet<Array<Record<string, any>>>("/items/bulk", { ids: blocos[n].join(",") });
+        out[n] = (Array.isArray(r) ? r : []).filter((e) => e && (e.code === undefined || e.code === 200)).map((e) => e.body ?? e);
+      }
+    })
+  );
+  return out.flat().filter((x) => x?.id);
+}
+
+let meuId: Promise<number> | undefined;
+export function meuUsuario(): Promise<number> {
+  meuId ??= meliGet<{ id: number }>("/users/me").then((m) => m.id).catch((e) => { meuId = undefined; throw e; });
+  return meuId;
+}
+
+// Anúncios meus (ativos, pausados, em revisão) com este SKU: evita publicar duas vezes.
+export async function anunciosDoSku(sku: string): Promise<string[]> {
+  const r = await meliGet<{ results?: string[] }>(`/users/${await meuUsuario()}/items/search`, { seller_sku: sku, limit: 20 });
+  const ids = r.results ?? [];
+  if (!ids.length) return [];
+  return (await itensEmLote(ids)).filter((i) => i.status !== "closed").map((i) => String(i.id));
+}
+
 // For endpoints that return binary content (e.g. shipping labels).
 export async function meliGetRaw(
   path: string,
@@ -143,6 +181,7 @@ export async function meliGetRaw(
   const res = await fetch(url, {
     method: "GET",
     headers: { Authorization: `Bearer ${token}`, Accept: accept },
+    signal: AbortSignal.timeout(60_000),
   });
   if (res.status === 401 && !retried) {
     await refreshTokens();

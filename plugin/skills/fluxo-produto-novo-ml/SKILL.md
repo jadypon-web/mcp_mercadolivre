@@ -5,60 +5,30 @@ description: Produto novo do começo ao fim na JadyponHidro - fotos, cadastro no
 
 # Produto novo: fornecedor → dados → fotos → UpSeller → Mercado Livre
 
-## Regras que valem acima de tudo (sem exceção)
+## Limites (iguais nas 3 skills, valem acima de tudo)
+- **Autorização:** produto novo já está autorizado do início ao fim. Não pergunte, não mande andamento. Responda só no final.
+- **Pesquisa: só grátis e no máximo 3 tentativas por produto.** Casa Mimosa: `dados_fornecedor` primeiro. Depois `pesquisar_dados_produto` UMA vez (nome exato + marca + modelo + medida): ele troca as palavras sozinho e para. Voltou `parar_e_avisar` ou `PARAR`: não pesquise mais em lugar nenhum. Só se voltar `gemini_aviso` com `proximo_passo` (sem chave ou sem cota): Gemini do Chrome, no máximo 2 mensagens por produto.
+- **O que faltou depois disso:** peso, medidas, NCM e CEST = valor de produto muito parecido, um pouco para cima (marque em `estimados`). EAN = nunca de parecido, nunca inventado: produto fica PENDENTE e vai para o resumo.
+- **EAN:** o do fornecedor vale sem segunda fonte; se o catálogo do ML tem EXATAMENTE o mesmo produto, vale o do catálogo.
+- **Fotos:** mínimo 3 diferentes do modelo exato, a do fornecedor primeiro. Faltou: IA de fotos do ML no editor (`script_fotos_ia`).
+- **Anúncio já publicado:** preço, título, atacado, fotos e dados só com "sim" do Khalil. Junte tudo numa tabela e peça um "sim" só. Anúncio publicado nas últimas 24 h pelo plugin pode ser ajustado direto. Produto sem estoque no fornecedor: pause direto, sem perguntar.
+- **Lote:** um produto travado não trava os outros. No final revise um por um e entregue UMA tabela.
 
-1. **O pedido já é a autorização.** Não pergunte nada, não peça permissão, não mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo já está liberado.
-2. **Nunca desista e nunca escreva "não achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. Não existe limite de tentativas: o Gemini é pago e ilimitado.
-3. **Ordem fixa de fontes** (passe para a próxima só quando a anterior não trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) → `pesquisar_dados_produto` → `pesquisar_dados_produto` de novo com o código do fabricante → WebSearch → `perguntar_gemini` só com o que falta → catálogo do ML (`search_catalog`).
-4. **Produto parecido** vale só para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**
-5. **EAN em conflito:** catálogo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.
-6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado não trava o lote: siga e volte nele no fim com outras fontes.
-7. **Economia de token:** nada de print ou página inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.
-8. **Entrega:** só no final, depois de revisar um por um. Uma tabela: SKU | título | link | preço | Você recebe | fotos | ok.
+## Passo a passo (1 a 20 produtos numa vez só)
+1. **Escolha** (quando ele pede "20 produtos", quem escolhe é você; prefira linha/marca que ele ainda não anuncia).
+   - Casa Mimosa: `dados_fornecedor` por termo. Só entra `retirada` = imediata. ENCOMENDA ou não confirmado: descarte.
+   - Eletroleste: UM `javascript_tool` na busca do site logado lê código, preço azul (o maior) e Emb. de vários itens. Emb. PC0025 = kit de 25.
+   - `avaliar_produtos_candidatos` UMA vez para tirar o que ele já anuncia. Concorrente mais barato não é motivo para descartar.
+   - Fora: Tigre, caixas d'água, tanques, cloro, itens muito grandes (piscina pode).
+2. **`preparar_lote`** com todos numa chamada (nome, marca, modelo, referencia; Eletroleste também `custo` da unidade e `quantidade_kit`) → `status_lote` até pronto. Baixa as fotos do fornecedor, pesquisa os dados, escreve título e descrição, cria o SKU e calcula o preço. Rodar de novo reaproveita a ficha, não cria outro SKU.
+3. **FALTA:** título/descrição você escreve com os dados da linha; medida/NCM/CEST de produto parecido; grave com `salvar_ficha_produto`. Sem EAN: PENDENTE.
+4. **Fotos:** as do fornecedor já estão na ficha. Só com `fotos_fornecedor` = 0 use o Buscador (`salvar_foto_produto`, no máximo 2 chamadas) e olhe a imagem: descarte repetida, logo, desenho técnico, ambiente e outro modelo.
+5. **UpSeller:** `script_upseller` de 3 em 3 (categoria: Água Fria, Ferramentas, Utilidades…) → `javascript_tool` numa aba de `https://app.upseller.com/pt/products/product-list?productType=single`. Leia só a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha e rode de novo.
+6. **Mercado Livre:** `publicar_lote` com os SKUs → `status_lote` até pronto. Ele confere se o SKU já tem anúncio, preenche as características e põe preço, atacado e Flex. Erro de característica: complete só o que o erro lista e `create_item` UMA vez.
+7. **FALTA_FOTO:** `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` + `script_fotos_ia` até 3 fotos; `get_item` e, se a 1ª não for a do fornecedor, `update_item` com a ordem certa.
+8. **Conferência no painel** (`https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, com `find`, sem print): exclamação vermelha no atacado = `set_wholesale_prices` com o preço sugerido pelo ML, se ainda sobra lucro (sem sugestão: tire a faixa). Linha com `conferir_voce_recebe`: compare o "Você recebe" da tela.
+9. **Tabela final:** SKU | título | link | preço | Você recebe | fotos | atacado | ok ou PENDENTE (o que faltou). Alerta vermelho primeiro.
 
-## Caminho rápido (lote de 1 a 20, meta 15-20 min): use sempre
-1. Escolha você os produtos. Casa Mimosa: `dados_fornecedor` por termo (grátis). Eletroleste: UM `javascript_tool` na busca do site logado lê código, preço azul (o maior) e Emb. de vários itens.
-2. `preparar_lote` com todos numa chamada → `status_lote` até pronto. Ele baixa TODAS as fotos do fornecedor (recorta a margem e amplia), e o Gemini pesquisa só dados (EAN, NCM, CEST, peso, medidas, título, descrição, características).
-3. `FALTA` de dado: `perguntar_gemini` em texto livre + `salvar_ficha_produto`. Medida estimada: produto parecido, um pouco para cima.
-4. Fotos: já estão na ficha. Não busque na internet; só se `fotos_fornecedor` = 0, `salvar_foto_produto`.
-5. UpSeller: `script_upseller` de 3 em 3 numa aba da lista de produtos do UpSeller.
-6. ML: `publicar_lote` com todos os SKUs → `status_lote` até pronto.
-7. `FALTA_FOTO`: no fim, editor de cada anúncio + `script_fotos_ia`.
-8. Tabela final.
-
-## Passo a passo por produto
-
-### 1. Fornecedor (dá a FOTO BASE: a 1ª foto do anúncio vem de onde o produto foi achado)
-- **Casa Mimosa:** `dados_fornecedor` com a referência exata + `pasta` (+ `nome_arquivo`). Traz `retirada` (só "imediata" pode ser anunciado; ENCOMENDA = descarte), EAN, custo (já o maior preço), especificações e link, e já salva as fotos oficiais na pasta. Elas são a base.
-- **Eletroleste:** custo no site (logado no Chrome) lendo só o item com `javascript_tool`; dois preços = o azul, o maior. "Emb." PC0025 = kit de 25 (custo × 25, título "Kit 25 …"). A foto base vem pelo Buscador com `codigo` = código Eletroleste.
-
-### 2. Dados
-- `pesquisar_dados_produto` com nome exato + marca + código do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.
-- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca peça "só JSON": aí o Gemini não pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita até completar.
-- Título de venda até 60 caracteres no padrão ML com as palavras que o cliente busca (kit: começa pela quantidade total). Descrição em texto puro, sem promessas de norma.
-
-### 3. Fotos (mínimo 3 diferentes; 1ª = foto base do fornecedor)
-- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).
-- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Disponível no Google Play"), desenho técnico, ambiente, pessoa, outro modelo.
-- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.
-- Menos de 3: chame de novo com outro termo/página. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).
-
-### 4. UpSeller (uma chamada de JavaScript)
-- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU só números e inédito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.
-- `script_upseller` (sku, categoria do UpSeller: Água Fria, Ferramentas, Utilidades…) → aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` → `javascript_tool` UMA vez com o script → leia só a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a página, sem clicar campo por campo.
-
-### 5. Mercado Livre
-- `preparar_anuncio` (ficha = SKU) → preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) → `create_item` uma vez (ficha, preço, estoque 25 para produto novo, atacado).
-- Conferência no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Você recebe" bate com o cálculo; exclamação vermelha no atacado = coloque o preço sugerido pelo ML.
-- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` → seção Fotos → "Gerar fotos" → "Adicionar" nas que mostram o produto certo até ter 3 ou mais → a IA põe a foto dela como capa: arraste a foto base (fundo branco) para a 1ª posição → "Confirmar". Característica vazia: "Sugerir características".
-
-### 6. Revisão final (obrigatória)
-Para cada anúncio: título, EAN, todas as características, descrição, 3+ fotos sem repetição e principal primeiro, preço e atacado sem alerta. Corrija o que achar e só então entregue a tabela.
-
-## Escolher o lote (quando Khalil pede "20 produtos")
-- **Só pronta entrega (regra do Khalil):** ele busca o produto na hora na Casa Mimosa. Escolha SOMENTE produto com `retirada` = "imediata" no `dados_fornecedor`. Produto em ENCOMENDA (o site mostra "Disponibilidade: encomenda, disponível em 90 dias") NUNCA entra: descarte e escolha outro. "Não confirmado": confira a página (Disponibilidade imediata) ou descarte. Anunciar produto de encomenda gera cancelamento e prejuízo.
-- Você escolhe. Linhas/marcas que ele ainda não anuncia (já tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d'água, tanques ou itens grandes.
-- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, código, preço).
-- `calcular_preco` para o preço de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele já anuncia.
-
-Anúncio JÁ publicado: não mude preço, título ou dados sem "sim" do Khalil (completar campo vazio pode).
+## Outras tarefas
+- "Confere o estoque": `conferir_estoque_fornecedor` com `pausar=true` (Casa Mimosa) → resumo do que pausou. Eletroleste: confira pelo site logado e `update_item_status` pause.
+- Resposta do lote se perdeu: `status_lote` com `tudo=true`.

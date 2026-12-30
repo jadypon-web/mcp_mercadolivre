@@ -3277,8 +3277,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path13) {
-      let input = path13;
+    function removeDotSegments(path15) {
+      let input = path15;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3687,8 +3687,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path13 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path13 && path13 !== "/" ? path13 : void 0;
+        const path15 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path15 && path15 !== "/" ? path15 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7201,12 +7201,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f2;
     };
-    function addFormats(ajv, list, fs14, exportName) {
+    function addFormats(ajv, list, fs16, exportName) {
       var _a2;
       var _b;
       (_a2 = (_b = ajv.opts.code).formats) !== null && _a2 !== void 0 ? _a2 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f2 of list)
-        ajv.addFormat(f2, fs14[f2]);
+        ajv.addFormat(f2, fs16[f2]);
     }
     module.exports = exports = formatsPlugin;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8797,9 +8797,9 @@ var require_decoder = __commonJS({
         return a2 < 0 ? 0 : a2 > 255 ? 255 : a2;
       }
       constructor.prototype = {
-        load: function load(path13) {
+        load: function load(path15) {
           var xhr = new XMLHttpRequest();
-          xhr.open("GET", path13, true);
+          xhr.open("GET", path15, true);
           xhr.responseType = "arraybuffer";
           xhr.onload = (function() {
             var data = new Uint8Array(xhr.response || xhr.mozResponseArrayBuffer);
@@ -15906,7 +15906,7 @@ function getDocument(t5 = {}) {
     });
   }).catch(n2._capability.reject).finally(n2._setupCapability.resolve), n2;
 }
-var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os4, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs7, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
+var e, t, n, r, i, a, o, s, c, l, u, d, f, m, h, g, _, v, y, b, x, S, C, w, T, E, D, O, k, j, M, PasswordException, UnknownErrorException, InvalidPDFException, ResponseException, FormatError, AbortException, FeatureTest, Util, N, ee, makeArr, makeMap, makeObj, makeSet, te, ne, re, ie, ae, F, oe, nonSerializable, L, R, RefSet, RefMap, BaseStream, se, ce, le, ue, de, fe, pe, me, MissingDataException, ParserEOFException, XRefEntryException, XRefParseException, he, ge, _e, ve, QCMS, ye, be, xe, Se, Ce, we, Te, Ee, AlternateCS, PatternCS, IndexedCS, DeviceGrayCS, DeviceRgbCS, DeviceRgbaCS, DeviceCmykCS, CalGrayCS, De, LabCS, Oe, ke, Ae, StringStream, NullStream, ChunkedStream, ChunkedStreamManager, je, Me, Ne, DecodeStream, StreamsSequenceStream, ColorSpaceUtils, JpegError, DNLMarkerError, EOIMarkerError, Pe, Fe, Ie, Le, Re, ze, Be, Ve, JpegImage, He, Ue, NullOptimizer, QueueOptimizer, We, CheckedOperatorList, Ge, Ke, qe, Je, BinaryCMapStream, BinaryCMapReader, Ye, Ascii85Stream, AsciiHexStream, makeBrotliDecode, Xe, BrotliStream, Ze, Qe, Jbig2Error, $e, CCITTFaxStream, et, tt, nt, rt, it, at, ot, JpxError, st, JpxStream, LZWStream, PredictorStream, RunLengthStream, Parser$1, ct, Lexer$1, Linearization, lt, ut, CMap, IdentityCMap, CMapFactory, dt, ft, pt, mt, ht, gt, _t, vt, yt, bt, xt, St, Ct, wt, Tt, Et, Dt, Ot, kt, At, jt, DataBuilder, Mt, Nt, Pt, Ft, It, CFFParser, CFF, CFFHeader, CFFStrings, CFFIndex, CFFDict, Lt, Rt, zt, Bt, Vt, CFFCharset, CFFEncoding, CFFFDSelect, CFFOffsetTracker, Ht, Ut, Wt, Gt, Kt, qt, Jt, Yt, Xt, Zt, Qt, GlyfTable, $t, en, Contour, tn, nn, ToUnicodeMap, IdentityToUnicodeMap, CFFFont, CSS_FONT_INFO, SYSTEM_FONT_INFO, FONT_INFO, PATTERN_INFO, InfoUtils, Commands, rn, TrueTypeCompiled, Type2Compiled, FontRendererFactory, an, on, sn, cn, ln, Type1CharString, un, Type1Parser, Type1Font, dn, fn, pn, mn, Glyph, hn, gn, Font$1, ErrorFont, _n, Pattern$1, BaseShading, RadialAxialShading, vn, MeshStreamReader, yn, bn, DummyShading, xn, Sn, Cn, wn, Tn, En, Dn, On, kn, An, jn, Mn, Nn, Pn, Fn, In, Ln, Rn, zn, Bn, Vn, Hn, Un, Wn, Gn, Kn, qn, Jn, Yn, Xn, Zn, Qn, $n, er, tr, nr, rr, ir, ar, or, sr, z, Token, cr, lr, V, PsNode, PsProgram, PsBlock, PsNumber, PsOperator, PsIf, PsIfElse, PsArgNode, PsConstNode, PsUnaryNode, PsBinaryNode, PsTernaryNode, ur, dr, H, fr, pr, PsJsCompiler, PSStackBasedInterpreter, U, mr, hr, gr, _r, vr, BaseLocalCache, LocalImageCache, LocalColorSpaceCache, LocalFunctionCache, LocalGStateCache, LocalTilingPatternCache, RegionalImageCache, GlobalColorSpaceCache, yr, br, xr, Sr, Cr, wr, Tr, Er, Dr, Or, kr, Ar, jr, Mr, Nr, Pr, Fr, Ir, MurmurHash3_64, Lr, Rr, zr, Vr, argIsDict, Hr, Ur, TranslatedFont, StateManager, TextState, EvalState, Wr, DefaultAppearanceEvaluator, AppearanceStreamEvaluator, Gr, Kr, qr, NameOrNumberTree, NameTree, NumberTree, Jr, Yr, Xr, SimpleDOMNode, SimpleXMLParser, MetadataParser, Zr, Qr, $r, StructElementNode, StructElement, StructTreePage, isRef, ei, ti, ni, ri, ii, ai, oi, si, ci, li, ui, di, W, fi, pi, G, mi, hi, gi, _i, vi, yi, bi, xi, Si, Ci, wi, Ti, Ei, Di, Oi, K, ki, Ai, ji, Mi, Ni, Pi, Fi, Ii, Ri, zi, Bi, Vi, Hi, Wi, Gi, Ki, qi, Ji, Yi, Xi, Zi, Qi, $i, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, q, fa, pa, ma, ha, ga, _a, va, J, FontFinder, FontInfo$2, FontSelector, TextMeasure, ya, ba, xa, Sa, Ca, wa, Ta, Ea, Y, Da, Oa, ka, Aa, ja, Ma, Na, Pa, Fa, Ia, La, Ra, za, Ba, Va, X, Z, XFAAttribute, Ha, ContentObject, OptionObject, StringObject, IntegerObject, Option01, Option10, Ua, Q, Wa, Ga, Ka, AppearanceFilter, Arc, Area$1, Assist, Barcode, Bind, BindItems, Bookend, BooleanElement, Border, Break, BreakAfter, BreakBefore, Button, Calculate, Caption, Certificate, Certificates, CheckButton, ChoiceList, Color, Comb, Connect, ContentArea, Corner, DateElement, DateTime, DateTimeEdit, Decimal, DefaultUi, Desc, DigestMethod, DigestMethods, Draw, Edge, Encoding, Encodings, Encrypt$1, EncryptData, Encryption$1, EncryptionMethod, EncryptionMethods, Event$1, ExData, ExObject, ExclGroup, Execute, Extras, Field, Fill, Filter, Float, Font, Format, Handler, Hyphenation, Image, ImageEdit, Integer, Issuers, Items, Keep, KeyUsage, Line, Linear, LockDocument, Manifest, Margin, Mdp, Medium, Message$1, NumericEdit, Occur, Oid, Oids, Overflow, PageArea, qa, Para, PasswordEdit, Pattern, Picture$1, Proto, Radial, Reason, Reasons, Rectangle, RefElement, Script$1, SetProperty, SignData, Signature$1, Signing, Solid, Speak, Stipple, Subform, SubformSet, SubjectDN, SubjectDNs, Submit, Template$1, Text, TextEdit, Time, TimeStamp, ToolTip, Traversal, Traverse, Ui, Validate$1, Value, Variables, Ja, Ya, Binder, DataHandler, $, Acrobat, Acrobat7, ADBE_JSConsole, ADBE_JSDebugger, AddSilentPrint, AddViewerPreferences, AdjustData, AdobeExtensionLevel, Agent, AlwaysEmbed, Amd, Area, Attributes, AutoSave, Base, BatchOutput, BehaviorOverride, Cache, Change, Common, Compress, CompressLogicalStructure, CompressObjectStream, Compression, Config, Conformance, ContentCopy, Copies, Creator, CurrentPage, Data$1, Debug, DefaultTypeface, Destination, DocumentAssembly, Driver, DuplexOption, DynamicRender, Embed, Encrypt, Encryption, EncryptionLevel, Enforce, Equate, EquateRange, Exclude, ExcludeNS, FlipLabel, FontInfo$1, FormFieldFilling, GroupParent, IfEmpty, IncludeXDPContent, IncrementalLoad, IncrementalMerge, Interactive, Jog, LabelPrinter, Layout, Level, Linearized, Locale$1, LocaleSet$1, Log, MapElement, MediumInfo, Message, Messaging, Mode, ModifyAnnots, MsgId, NameAttr, NeverEmbed, NumberOfCopies, OpenAction, Output, OutputBin, OutputXSL, Overprint, Packets, PageOffset, PageRange, Pagination, PaginationOverride, Part, Pcl, Pdf, Pdfa, Permissions, PickTrayByPDFSize, Picture, PlaintextMetadata, Presence, Present, Print, PrintHighQuality, PrintScaling, PrinterName, Producer, Ps, Range, Record, Relevant, Rename, RenderPolicy, RunScripts, Script, ScriptModel, Severity, SilentPrint, Staple, StartNode, StartPage, SubmitFormat, SubmitUrl, SubsetBelow, SuppressBanner, Tagged, Template, Threshold, To, TemplateCache, Trace, Transform, Type, Uri$1, Validate, ValidateApprovalSignatures, ValidationMessaging, Version, VersionControl, ViewerPreferences, WebClient, Whitespace, Window, Xdc, Xdp$1, Xsl, Zpl, Xa, Za, ConnectionSet, EffectiveInputPolicy, EffectiveOutputPolicy, Operation, RootElement, SoapAction, SoapAddress, Uri, WsdlAddress, WsdlConnection, XmlConnection, XsdConnection, Qa, $a, Data, Datasets, eo, to, CalendarSymbols, CurrencySymbol, CurrencySymbols, DatePattern, DatePatterns, DateTimeSymbols, Day, DayNames, Era, EraNames, Locale, LocaleSet, Meridiem, MeridiemNames, Month, MonthNames, NumberPattern, NumberPatterns, NumberSymbol, NumberSymbols, TimePattern, TimePatterns, TypeFace, TypeFaces, no, ro, Signature, io, ao, Stylesheet, oo, so, Xdp, co, lo, uo, fo, po, mo, ho, go, _o, XhtmlObject, A, B, Body, Br, Html, I, Li, Ol, P, Span, Sub, Sup, Ul, vo, yo, UnknownNamespace, Root, Empty, Builder, bo, xo, AnnotationFactory, Annotation, AnnotationBorderStyle, MarkupAnnotation, So, TextWidgetAnnotation, ButtonWidgetAnnotation, ChoiceWidgetAnnotation, SignatureWidgetAnnotation, TextAnnotation, LinkAnnotation, PopupAnnotation, FreeTextAnnotation, LineAnnotation, SquareAnnotation, CircleAnnotation, PolylineAnnotation, PolygonAnnotation, CaretAnnotation, InkAnnotation, HighlightAnnotation, UnderlineAnnotation, SquigglyAnnotation, StrikeOutAnnotation, StampAnnotation, FileAttachmentAnnotation, Co, wo, Eo, SoundAnnotation, Do, DatasetXMLParser, DatasetReader, SingleIntersector, Intersector, Word64, Oo, ko, DecryptStream, Ao, jo, ARCFourCipher, NullCipher, AESBaseCipher, AES128Cipher, AES256Cipher, PDFBase, PDF17, PDF20, CipherTransform, Mo, XRef, No, Po, Page, Fo, Io, Lo, PDFDocument, Ro, LocalPdfManager, NetworkPdfManager, zo, Bo, MessageHandler, Vo, PageData, DocumentData, XRefWrapper, PDFEditor, BasePDFStream, BasePDFStreamReader, BasePDFStreamRangeReader, PDFWorkerStream, PDFWorkerStreamReader, PDFWorkerStreamRangeReader, WorkerTask, WorkerMessageHandler, PixelsPerInch, RenderingCancelledException, Ho, Uo, Wo, Go, PDFDateString, Ko, CSSConstants, qo, AnnotationStorage, PrintAnnotationStorage, isRefProxy, isNameProxy, Jo, LoopbackPort, StatTimer, WebGPU, Yo, BaseCanvasFactory, BaseFilterFactory, BaseBinaryDataFactory, DOMBinaryDataFactory$1, DOMBinaryDataFactory, NodeFilterFactory, NodeCanvasFactory, NodeBinaryDataFactory, Xo, Zo, Qo, $o, es, ensureDebugMetadata, CanvasBBoxTracker, CanvasDependencyTracker, ts, ns, rs, is, BaseShadingPattern, RadialAxialShadingPattern, MeshShadingPattern, DummyShadingPattern, as, os3, ss, CanvasExtraState, TransferMapsFallback, cs, ls, us, ds, fs7, DOMCanvasFactory, DOMFilterFactory, FontLoader, FontFaceObject, PDFFetchStream, PDFFetchStreamReader, PDFFetchStreamRangeReader, PDFDataTransportStream, PDFDataTransportStreamReader, PDFDataTransportStreamRangeReader, PDFNetworkStream, PDFNetworkStreamReader, PDFNetworkStreamRangeReader, PDFNodeStream, PDFNodeStreamReader, PDFNodeStreamRangeReader, GlobalWorkerOptions, Metadata, CssFontInfo, SystemFontInfo, FontInfo, PatternInfo, FontPathInfo, ps, dataObj, PDFObjects, ObjectHandler, ms, OptionalContentGroup, hs, PagesMapper, gs, WorkerRenderTask, _s, vs, PDFDataRangeTransport, PDFDocumentProxy, ys, bs, WorkerTransport, RenderTask, xs, Ss, Cs;
 var init_pdfjs = __esm({
   "node_modules/unpdf/dist/pdfjs.mjs"() {
     if (polyfillDOMMatrix(), globalThis.FinalizationRegistry === void 0 && (globalThis.FinalizationRegistry = class FinalizationRegistry2 {
@@ -40251,7 +40251,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       }
     };
     as = { COLORED: 1, UNCOLORED: 2 };
-    os4 = class TilingPattern {
+    os3 = class TilingPattern {
       static MAX_PATTERN_SIZE = 3e3;
       constructor(e3, t5, n2, r2) {
         this.color = e3[1], this.operatorList = e3[2], this.matrix = e3[3], this.bbox = e3[4], this.xstep = e3[5], this.ystep = e3[6], this.paintType = e3[7], this.tilingType = e3[8], this.needsIsolation = e3[9] ?? true, this.ctx = t5, this.canvasGraphicsFactory = n2, this.baseTransform = r2, this.patternBaseMatrix = this.matrix ? Util.transform(r2, this.matrix) : r2;
@@ -40793,7 +40793,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         }
         i2 || (i2 = makePathFromDrawOPS(n2[0]), this._pathCache.set(e3, i2)), Util.axialAlignedBoundingBox(r2, getCurrentTransform(this.ctx), this.current.minMax);
         let a2 = this.current.tilingPatternDims;
-        if (a2 && t5 !== D.stroke && t5 !== D.closeStroke && this.current.fillColor instanceof os4) {
+        if (a2 && t5 !== D.stroke && t5 !== D.closeStroke && this.current.fillColor instanceof os3) {
           let e4 = Util.intersect(this.current.clipBox, this.current.minMax);
           e4 ? this.current.fillColor.updatePatternDims(e4, a2) : this.current.tilingPatternDims = null;
         }
@@ -41060,7 +41060,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
         let n2;
         if (t5[0] === `TilingPattern`) {
           let e4 = this.baseTransform || getCurrentTransform(this.ctx);
-          n2 = new os4(t5, this.ctx, { createCanvasGraphics: (e5, t6) => new CanvasGraphics(e5, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: this.optionalContentConfig, markedContentStack: this.markedContentStack, pixelRatio: this.pixelRatio }, void 0, void 0, this.dependencyTracker ? new ts(this.dependencyTracker, t6, true) : null) }, e4);
+          n2 = new os3(t5, this.ctx, { createCanvasGraphics: (e5, t6) => new CanvasGraphics(e5, this.commonObjs, this.objs, this.canvasFactory, this.filterFactory, { optionalContentConfig: this.optionalContentConfig, markedContentStack: this.markedContentStack, pixelRatio: this.pixelRatio }, void 0, void 0, this.dependencyTracker ? new ts(this.dependencyTracker, t6, true) : null) }, e4);
         } else n2 = this._getPattern(e3, t5[1], t5[2]);
         return n2;
       }
@@ -41070,7 +41070,7 @@ fn fs_main(in : VertexOutput) -> @location(0) vec4<f32> {
       setFillColorN(e3, ...t5) {
         this.dependencyTracker?.recordSimpleData(`fillColor`, e3);
         let n2 = this.current.fillColor = this.getColorN_Pattern(e3, t5);
-        this.current.patternFill = true, this.current.tilingPatternDims = n2 instanceof os4 ? [0, 0, 0, 0] : null;
+        this.current.patternFill = true, this.current.tilingPatternDims = n2 instanceof os3 ? [0, 0, 0, 0] : null;
       }
       #x(e3) {
         return this.current.transferMapsFallback?.applyToColor(e3) ?? e3;
@@ -59969,8 +59969,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path13, errorMaps, issueData } = params;
-  const fullPath = [...path13, ...issueData.path || []];
+  const { data, path: path15, errorMaps, issueData } = params;
+  const fullPath = [...path15, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -60086,11 +60086,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path13, key) {
+  constructor(parent, value, path15, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path13;
+    this._path = path15;
     this._key = key;
   }
   get path() {
@@ -63727,10 +63727,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj, path13) {
-  if (!path13)
+function getElementAtPath(obj, path15) {
+  if (!path15)
     return obj;
-  return path13.reduce((acc, key) => acc?.[key], obj);
+  return path15.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -64050,11 +64050,11 @@ function aborted(x2, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path13, issues) {
+function prefixIssues(path15, issues) {
   return issues.map((iss) => {
     var _a2;
     (_a2 = iss).path ?? (_a2.path = []);
-    iss.path.unshift(path13);
+    iss.path.unshift(path15);
     return iss;
   });
 }
@@ -67465,11 +67465,11 @@ function normalizeObjectSchema(schema) {
   }
   return void 0;
 }
-function getDotPath(path13) {
-  if (path13.length === 0) {
+function getDotPath(path15) {
+  if (path15.length === 0) {
     return "object root";
   }
-  return path13.reduce((acc, seg, index) => {
+  return path15.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -73727,8 +73727,8 @@ var StdioServerTransport = class {
 
 // src/index.ts
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import fs13 from "node:fs";
-import path12 from "node:path";
+import fs15 from "node:fs";
+import path14 from "node:path";
 
 // src/config.ts
 import fs from "node:fs";
@@ -73884,7 +73884,8 @@ async function requestToken(body) {
       "Content-Type": "application/x-www-form-urlencoded",
       Accept: "application/json"
     },
-    body: new URLSearchParams(body)
+    body: new URLSearchParams(body),
+    signal: AbortSignal.timeout(3e4)
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -73949,9 +73950,9 @@ var MeliApiError = class extends Error {
   details;
 };
 var sleep = (ms2) => new Promise((r2) => setTimeout(r2, ms2));
-async function request(method, path13, opts = {}, retried = false) {
+async function request(method, path15, opts = {}, retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path13);
+  const url = new URL(BASE_URL + path15);
   for (const [key, value] of Object.entries(opts.params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -73973,12 +73974,14 @@ async function request(method, path13, opts = {}, retried = false) {
   let res;
   for (let attempt = 0; ; attempt++) {
     try {
-      res = await fetch(url, { method, headers, body });
+      res = await fetch(url, { method, headers, body, signal: AbortSignal.timeout(opts.formData ? 12e4 : 45e3) });
     } catch (err) {
       if (attempt < 3 && safeToRepeat) {
         await sleep(1e3 * 2 ** attempt);
         continue;
       }
+      if (method === "POST" && path15 === "/items")
+        throw new Error(`O Mercado Livre n\xE3o respondeu a tempo ao publicar (${err.message}). O an\xFAncio PODE ter sido criado: confira pelo SKU antes de publicar de novo.`);
       throw err;
     }
     const retryable = res.status === 429 || res.status >= 500 && safeToRepeat;
@@ -73988,7 +73991,7 @@ async function request(method, path13, opts = {}, retried = false) {
   }
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return request(method, path13, opts, true);
+    return request(method, path15, opts, true);
   }
   if (!res.ok) {
     let message = res.statusText;
@@ -74004,15 +74007,45 @@ async function request(method, path13, opts = {}, retried = false) {
   if (res.status === 204) return void 0;
   return await res.json();
 }
-var meliGet = (path13, params) => request("GET", path13, { params });
-var meliGetWith = (path13, headers, params) => request("GET", path13, { params, headers });
-var meliPost = (path13, body, params) => request("POST", path13, { body, params });
-var meliPut = (path13, body, params) => request("PUT", path13, { body, params });
-var meliDelete = (path13, params) => request("DELETE", path13, { params });
-var meliPostForm = (path13, formData, params) => request("POST", path13, { formData, params });
-async function meliGetRaw(path13, params, accept = "application/octet-stream", retried = false) {
+var meliGet = (path15, params) => request("GET", path15, { params });
+var meliGetWith = (path15, headers, params) => request("GET", path15, { params, headers });
+var meliPost = (path15, body, params) => request("POST", path15, { body, params });
+var meliPut = (path15, body, params) => request("PUT", path15, { body, params });
+var meliDelete = (path15, params) => request("DELETE", path15, { params });
+var meliPostForm = (path15, formData, params) => request("POST", path15, { formData, params });
+async function itensEmLote(ids) {
+  const blocos = [];
+  for (let i2 = 0; i2 < ids.length; i2 += 20) blocos.push(ids.slice(i2, i2 + 20));
+  const out3 = new Array(blocos.length);
+  let k2 = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(4, blocos.length) }, async () => {
+      while (k2 < blocos.length) {
+        const n2 = k2++;
+        const r2 = await meliGet("/items/bulk", { ids: blocos[n2].join(",") });
+        out3[n2] = (Array.isArray(r2) ? r2 : []).filter((e3) => e3 && (e3.code === void 0 || e3.code === 200)).map((e3) => e3.body ?? e3);
+      }
+    })
+  );
+  return out3.flat().filter((x2) => x2?.id);
+}
+var meuId;
+function meuUsuario() {
+  meuId ??= meliGet("/users/me").then((m2) => m2.id).catch((e3) => {
+    meuId = void 0;
+    throw e3;
+  });
+  return meuId;
+}
+async function anunciosDoSku(sku) {
+  const r2 = await meliGet(`/users/${await meuUsuario()}/items/search`, { seller_sku: sku, limit: 20 });
+  const ids = r2.results ?? [];
+  if (!ids.length) return [];
+  return (await itensEmLote(ids)).filter((i2) => i2.status !== "closed").map((i2) => String(i2.id));
+}
+async function meliGetRaw(path15, params, accept = "application/octet-stream", retried = false) {
   const token = await getValidAccessToken();
-  const url = new URL(BASE_URL + path13);
+  const url = new URL(BASE_URL + path15);
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== void 0 && value !== "") {
       url.searchParams.set(key, String(value));
@@ -74020,11 +74053,12 @@ async function meliGetRaw(path13, params, accept = "application/octet-stream", r
   }
   const res = await fetch(url, {
     method: "GET",
-    headers: { Authorization: `Bearer ${token}`, Accept: accept }
+    headers: { Authorization: `Bearer ${token}`, Accept: accept },
+    signal: AbortSignal.timeout(6e4)
   });
   if (res.status === 401 && !retried) {
     await refreshTokens();
-    return meliGetRaw(path13, params, accept, true);
+    return meliGetRaw(path15, params, accept, true);
   }
   const contentType = res.headers.get("content-type") ?? "";
   if (!res.ok || contentType.includes("application/json")) {
@@ -74099,6 +74133,7 @@ var ALL_TOOLS = [
   "avaliar_produtos_candidatos",
   "ler_skill",
   "dados_fornecedor",
+  "conferir_estoque_fornecedor",
   "script_upseller",
   "preparar_lote",
   "status_lote",
@@ -74140,7 +74175,8 @@ var WRITE_TOOLS = /* @__PURE__ */ new Set([
   "reparar_ligar_catalogo",
   "reparar_editar",
   "reparar_reativar",
-  "reajuste_aplicar"
+  "reajuste_aplicar",
+  "conferir_estoque_fornecedor"
 ]);
 var READ_TOOLS = ALL_TOOLS.filter((t5) => !WRITE_TOOLS.has(t5));
 var PROFILES = {
@@ -74605,8 +74641,7 @@ function fotoPequena(file2) {
   if (u2 && !ok2(u2.w, u2.h)) return `${path4.basename(file2)} (produto ocupa s\xF3 ${u2.w}x${u2.h} px sem a margem branca)`;
   return null;
 }
-var fotosDescartadas = [];
-async function resolvePictureRefs(refs, folder) {
+async function resolvePictureRefs(refs, folder, descartadas = []) {
   const out3 = [];
   const files = [];
   const order = [];
@@ -74633,13 +74668,12 @@ async function resolvePictureRefs(refs, folder) {
     if (!file2) throw new Error(`Foto "${ref}" n\xE3o encontrada${root ? ` em ${root}` : ""}.`);
     order.push({ file: file2 });
   }
-  fotosDescartadas = [];
   for (let k2 = order.length - 1; k2 >= 0; k2--) {
     const item = order[k2];
     if (typeof item === "string") continue;
     const p = fotoPequena(item.file);
     if (p) {
-      fotosDescartadas.unshift(p);
+      descartadas.unshift(p);
       order.splice(k2, 1);
     }
   }
@@ -74707,14 +74741,14 @@ async function um(D){
  const fi=l=>[...doc.querySelectorAll('.ant-form-item')].find(f=>(f.querySelector('label')?.innerText||'').trim().startsWith(l));
  const setv=(el,v)=>{const p=el.tagName==='TEXTAREA'?W.HTMLTextAreaElement.prototype:W.HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(el,v);['input','change'].forEach(k=>el.dispatchEvent(new W.Event(k,{bubbles:true})));};
  const enter=el=>['keydown','keypress','keyup'].forEach(t=>el.dispatchEvent(new W.KeyboardEvent(t,{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true})));
- const R=[];
+ const R=[],AV=[];
  for(const [l,vs] of Object.entries(D.texto)){const f=fi(l);if(!f){R.push('sem '+l);continue;}[...f.querySelectorAll('input:not([type=checkbox]):not([type=radio]),textarea')].forEach((e,i)=>{if(vs[i])setv(e,vs[i]);});}
  {const b=fi('C\xF3digo de Barras')?.querySelector('input');if(b){b.focus();setv(b,D.gtin);await sleep(300);enter(b);await sleep(300);}if(!(fi('C\xF3digo de Barras')?.innerText||'').includes(D.gtin))R.push('c\xF3digo de barras n\xE3o entrou');}
  {const box=fi('Categorias')?.querySelector('.inp_box');if(box){box.click();await sleep(700);const si=[...doc.querySelectorAll('input')].find(i=>i.offsetParent&&/Procurar/i.test(i.placeholder||''));if(si){setv(si,D.categoria);await sleep(800);const pop=si.closest('[class*=pop],[class*=dropdown]')||doc.body;const o=[...pop.querySelectorAll('*')].filter(e=>e.offsetParent&&(e.innerText||'').trim()===D.categoria).pop();if(o){o.click();await sleep(500);}}doc.body.click();}if(!(fi('Categorias')?.innerText||'').includes(D.categoria))R.push('categoria '+D.categoria+' n\xE3o existe no UpSeller (use \xC1gua Fria, Ferramentas, Utilidades...)');}
- for(const [l,v] of [['NCM',D.ncm],['CEST',D.cest]]){const i=fi(l)?.querySelector('input');if(!i){R.push('sem '+l);continue;}i.focus();setv(i,v);await sleep(1000);const o=[...doc.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')].find(x=>x.innerText.replace(/\\D/g,'').startsWith(v));if(o)o.click();await sleep(200);i.blur();}
+ for(const [l,v] of [['NCM',D.ncm],['CEST',D.cest]]){const i=fi(l)?.querySelector('input');if(!i){R.push('sem '+l);continue;}i.focus();setv(i,v);await sleep(1000);const o=[...doc.querySelectorAll('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')].find(x=>x.innerText.replace(/\\D/g,'').startsWith(v));if(o)o.click();await sleep(200);i.blur();if(!o)AV.push(l+' '+v+' n\xE3o apareceu na lista');}
  if(R.length)return D.texto.SKU[0]+': N\xC3O salvo: '+R.join('; ');
  [...doc.querySelectorAll('button')].find(b=>b.innerText.trim()==='Salvar').click();
- for(let t=0;t<16;t++){await sleep(500);let href='';try{href=ifr.contentWindow.location.href}catch(e){}const m=[...ifr.contentDocument.querySelectorAll('.ant-message-notice,.ant-notification-notice,.ant-form-item-explain-error')].map(x=>x.innerText.trim()).filter(Boolean).join(' / ');if(/sucesso/i.test(m)||/product-list/.test(href))return D.texto.SKU[0]+': SALVO';if(m)return D.texto.SKU[0]+': ERRO '+m.slice(0,140)+(/sku/i.test(m)?' (SKU duplicado: salve a ficha com SKU+1 e rode de novo)':'');}
+ for(let t=0;t<16;t++){await sleep(500);let href='';try{href=ifr.contentWindow.location.href}catch(e){}const m=[...ifr.contentDocument.querySelectorAll('.ant-message-notice,.ant-notification-notice,.ant-form-item-explain-error')].map(x=>x.innerText.trim()).filter(Boolean).join(' / ');if(/sucesso/i.test(m)||/product-list/.test(href))return D.texto.SKU[0]+': SALVO'+(AV.length?' (confira: '+AV.join('; ')+')':'');if(m)return D.texto.SKU[0]+': ERRO '+m.slice(0,140)+(/sku/i.test(m)?' (SKU duplicado: salve a ficha com SKU+1 e rode de novo)':'');}
  return D.texto.SKU[0]+': sem resposta (confira na lista)';
 }
 const out=[];for(const D of LISTA)out.push(await um(D));ifr.remove();out.join(' | ')`;
@@ -74936,169 +74970,534 @@ function ampliar(arq) {
 
 // src/gemini.ts
 import fs6 from "node:fs";
-import os3 from "node:os";
 import path6 from "node:path";
 var API = "https://generativelanguage.googleapis.com/v1beta/models";
-var ARQ_CHAVE = path6.join(os3.homedir(), ".mcp-mercadolivre", "gemini.key");
+var MODELOS_GRATIS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
+function envValue2(name) {
+  const v2 = (process.env[name] ?? "").trim();
+  return v2.startsWith("${") ? "" : v2;
+}
 function apiKey() {
-  const v2 = (process.env.GEMINI_API_KEY ?? "").trim();
-  if (v2 && !v2.startsWith("${")) return v2;
-  try {
-    return fs6.readFileSync(ARQ_CHAVE, "utf8").trim();
-  } catch {
-    return "";
-  }
+  return envValue2("GEMINI_CHAVE_GRATIS");
 }
-(() => {
-  const v2 = (process.env.GEMINI_API_KEY ?? "").trim();
-  if (!v2 || v2.startsWith("${")) return;
+function ehChavePaga() {
+  const antigas = [envValue2("GEMINI_API_KEY")];
   try {
-    fs6.mkdirSync(path6.dirname(ARQ_CHAVE), { recursive: true });
-    if (!fs6.existsSync(ARQ_CHAVE) || fs6.readFileSync(ARQ_CHAVE, "utf8").trim() !== v2) fs6.writeFileSync(ARQ_CHAVE, v2, { mode: 384 });
+    antigas.push(fs6.readFileSync(path6.join(path6.dirname(config2.tokensFile), "gemini.key"), "utf8").trim());
   } catch {
   }
-})();
+  return antigas.some((k2) => k2 && k2 === apiKey());
+}
+function limiteDia() {
+  const n2 = Number(envValue2("GEMINI_LIMITE_DIA"));
+  return Number.isFinite(n2) && n2 > 0 ? Math.floor(n2) : 300;
+}
 function models() {
-  const env = (process.env.GEMINI_MODELS ?? "").trim();
-  if (env && !env.startsWith("${")) return env.split(",").map((m2) => m2.trim()).filter(Boolean);
-  return ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"];
+  const env = envValue2("GEMINI_MODELS");
+  if (env) {
+    const pedidos = env.split(",").map((m2) => m2.trim()).filter((m2) => MODELOS_GRATIS.includes(m2));
+    if (pedidos.length) return pedidos;
+  }
+  return MODELOS_GRATIS;
 }
-var SEM_API = "O Gemini respondeu sem pesquisar no Google (ou a chave n\xE3o est\xE1 configurada). N\xC3O tente de novo: abra o Gemini no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, c\xF3digo e TODOS os dados que faltam (pe\xE7a o site de cada dado), leia s\xF3 a \xFAltima resposta e feche a aba. Se este chat n\xE3o tem Chrome: WebSearch/WebFetch; se n\xE3o achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
-var semPensar = /* @__PURE__ */ new Set();
-async function call(model, prompt, search) {
+function diaGoogle() {
+  return (/* @__PURE__ */ new Date()).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+}
+function arquivoEstado() {
+  return path6.join(path6.dirname(config2.tokensFile), "gemini-gratis.json");
+}
+function lerEstado() {
+  const hoje = diaGoogle();
   try {
-    return await call1(model, prompt, search);
-  } catch (err) {
-    const e3 = err;
-    if (e3.status === 400 && /think/i.test(e3.message) && !semPensar.has(model)) {
-      semPensar.add(model);
-      return call1(model, prompt, search);
-    }
-    throw err;
+    const e3 = JSON.parse(fs6.readFileSync(arquivoEstado(), "utf8"));
+    if (e3.dia === hoje && e3.chave === marcaChave()) return { dia: hoje, chamadas: e3.chamadas ?? 0, semCota: e3.semCota ?? [], recusada: e3.recusada, chave: e3.chave, porProduto: e3.porProduto ?? {} };
+  } catch {
+  }
+  if (naMemoria?.dia === hoje && naMemoria.chave === marcaChave()) return naMemoria;
+  return { dia: hoje, chamadas: 0, semCota: [], chave: marcaChave(), porProduto: {} };
+}
+function marcaChave() {
+  return apiKey().slice(-4);
+}
+var naMemoria;
+function salvarEstado(e3) {
+  naMemoria = e3;
+  try {
+    fs6.mkdirSync(path6.dirname(arquivoEstado()), { recursive: true });
+    fs6.writeFileSync(arquivoEstado(), JSON.stringify(e3), { mode: 384 });
+  } catch {
   }
 }
-async function call1(model, prompt, search) {
-  const body = {
-    contents: typeof prompt === "string" ? [{ role: "user", parts: [{ text: prompt }] }] : prompt,
-    generationConfig: {
-      temperature: 0.2,
-      maxOutputTokens: 6e3,
-      // Economia: o Gemini 3 "pensa" no nível alto por padrão e o pensamento é
-      // cobrado como texto de saída (no teste de 15/12, 451 mil tokens de saída
-      // contra 280 mil de entrada). Pesquisa e conferência não precisam disso.
-      ...model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : semPensar.has(model) ? {} : { thinkingConfig: { thinkingLevel: search ? "low" : "minimal" } }
-    }
-  };
-  if (search) body.tools = [{ google_search: {} }];
+var MAX_TENTATIVAS = 3;
+var PARAR_E_AVISAR = "PARE de pesquisar este produto (limite de 3 tentativas). Peso/medidas/NCM/CEST que faltam: use o de produto MUITO parecido, sem pesquisar de novo. EAN que falta: o produto fica PENDENTE. No resumo final, avise o Khalil: produto + dado que faltou.";
+var RESERVA_CHROME = 'Gemini gr\xE1tis no Chrome (aba nova em https://gemini.google.com/app): UMA mensagem com nome, marca, modelo, c\xF3digo do fabricante, medida e TODOS os dados que faltam (pe\xE7a o site de cada dado); leia s\xF3 a \xFAltima resposta. No m\xE1ximo mais 1 mensagem "Faltou", com outras palavras (c\xF3digo do modelo + EAN, ficha t\xE9cnica). Sem Chrome: 1 rodada de WebSearch/WebFetch. Depois disso: ' + PARAR_E_AVISAR + " N\xC3O chame a API do Gemini de novo hoje.";
+var GeminiIndisponivel = class extends Error {
+};
+function statusGemini() {
+  const e3 = lerEstado();
+  const base = { chamadas_hoje: e3.chamadas, limite_dia: limiteDia() };
+  if (!apiKey()) return { usar: false, motivo: "Chave gr\xE1tis do Gemini n\xE3o configurada na extens\xE3o.", ...base };
+  if (ehChavePaga()) return { usar: false, motivo: "Esta chave \xE9 a do projeto que teve faturamento (pode cobrar): n\xE3o vou usar. Crie outra em um projeto SEM faturamento.", ...base };
+  if (e3.recusada) return { usar: false, motivo: e3.recusada, ...base };
+  if (e3.chamadas >= limiteDia()) return { usar: false, motivo: `Teto de ${limiteDia()} chamadas gr\xE1tis por dia atingido.`, ...base };
+  if (models().every((m2) => e3.semCota.includes(m2))) return { usar: false, motivo: "Cota gr\xE1tis do Gemini de hoje acabou em todos os modelos.", ...base };
+  return { usar: true, ...base };
+}
+async function chamar(model, prompt) {
   const res = await fetch(`${API}/${model}:generateContent`, {
     method: "POST",
+    signal: AbortSignal.timeout(45e3),
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey() },
-    body: JSON.stringify(body),
-    // sem isto uma chamada presa travava o lote inteiro (teste de 15/12)
-    signal: AbortSignal.timeout(search ? 75e3 : 45e3)
+    // sem "tools": nunca usa a pesquisa no Google (paga)
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 4e3 }
+    })
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const msg3 = data?.error?.message ?? res.statusText;
-    const err = new Error(`HTTP ${res.status}: ${String(msg3).slice(0, 200)}`);
+    const msg3 = String(data?.error?.message ?? res.statusText);
+    const err = new Error(`HTTP ${res.status}: ${msg3.slice(0, 200)}`);
     err.status = res.status;
+    err.espera = esperaDoMinuto(res.status, data);
     throw err;
   }
-  const cand = data.candidates?.[0] ?? {};
-  const text = (cand.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
-  const chunks = cand.groundingMetadata?.groundingChunks ?? [];
-  const seen = /* @__PURE__ */ new Set();
-  const fontes = chunks.map((c2) => ({ site: c2.web?.title ?? "", link: c2.web?.uri })).filter((f2) => f2.site && !seen.has(f2.site) && seen.add(f2.site)).slice(0, 8);
-  return { modelo: model, resposta: text, fontes, pesquisou_no_google: Boolean(cand.groundingMetadata) };
+  return (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
 }
-async function perguntarGemini(pergunta) {
-  if (!apiKey()) {
-    throw new Error(SEM_API);
-  }
-  const prompt = 'Responda em portugu\xEAs do Brasil, curto e direto, s\xF3 com dados que voc\xEA achou na pesquisa. Para cada dado diga o site de onde veio. Peso, medidas, NCM e CEST: se o modelo exato n\xE3o publicar, use o de produto MUITO parecido (mesma marca e linha) e diga qual. EAN/GTIN: S\xD3 do modelo exato pedido (mesma marca, modelo, cor e medida); nunca de outro modelo, nunca inventado; se n\xE3o achar, diga "EAN: n\xE3o achado" e continue os outros dados.\n\n' + pergunta;
-  const errors = [];
-  const dead = /* @__PURE__ */ new Set();
-  for (const search of [true]) {
+function esperaDoMinuto(status, data) {
+  if (status !== 429) return void 0;
+  const texto = JSON.stringify(data ?? {});
+  if (/PerDay|per day|daily/i.test(texto)) return void 0;
+  const m2 = texto.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/);
+  if (!m2 && !/PerMinute|per minute/i.test(texto)) return void 0;
+  return Math.min(65e3, Math.ceil(Number(m2?.[1] ?? 30) * 1e3) + 500);
+}
+var INTERVALO_MS = Number(process.env.GEMINI_INTERVALO_MS ?? 2e3);
+var proximaVaga = 0;
+async function vaga() {
+  const agora = Date.now();
+  const quando = Math.max(agora, proximaVaga);
+  proximaVaga = quando + INTERVALO_MS;
+  if (quando > agora) await new Promise((r2) => setTimeout(r2, quando - agora));
+}
+var descanso = /* @__PURE__ */ new Map();
+async function perguntarGeminiGratis(prompt) {
+  const st2 = statusGemini();
+  if (!st2.usar) throw new GeminiIndisponivel(`${st2.motivo} ${RESERVA_CHROME}`);
+  const erros = [];
+  for (let volta = 0; volta < 2; volta++) {
+    let soMinuto = true;
     for (const m2 of models()) {
-      if (dead.has(m2)) continue;
+      const e3 = lerEstado();
+      if (e3.semCota.includes(m2)) continue;
+      if ((descanso.get(m2) ?? 0) > Date.now()) continue;
+      if (e3.chamadas >= limiteDia()) {
+        soMinuto = false;
+        break;
+      }
+      e3.chamadas++;
+      salvarEstado(e3);
+      await vaga();
       try {
-        const r2 = await call(m2, search ? prompt : prompt + "\n\n(Sem pesquisa na internet: responda s\xF3 o que voc\xEA sabe com seguran\xE7a e diga 'n\xE3o sei' no resto. N\xE3o d\xEA EAN.)", search);
-        if (!r2.resposta) throw new Error("resposta vazia");
-        if (!r2.pesquisou_no_google) {
-          errors.push(`${m2}: respondeu sem pesquisar no Google`);
+        const resposta = await chamar(m2, prompt);
+        if (resposta) return { modelo: m2, resposta };
+        soMinuto = false;
+        erros.push(`${m2}: resposta vazia`);
+      } catch (err) {
+        const x2 = err;
+        const msg3 = x2.message;
+        erros.push(`${m2}: ${msg3.slice(0, 90)}`);
+        if (x2.espera) {
+          descanso.set(m2, Date.now() + x2.espera);
           continue;
         }
-        return r2;
-      } catch (err) {
-        const e3 = err;
-        errors.push(`${m2}${search ? "+google" : ""}: ${e3.message.slice(0, 90)}`);
-        if (e3.status === 404) dead.add(m2);
-        if (e3.status === 400 && /api key/i.test(e3.message)) throw new Error(`Chave do Gemini inv\xE1lida. ${e3.message}`);
-        if (e3.status === 401) throw new Error(`Chave do Gemini recusada. ${e3.message}`);
-      }
-    }
-  }
-  throw new Error(`${SEM_API} (${errors.join(" | ").slice(0, 300)})`);
-}
-function temChaveGemini() {
-  return Boolean(apiKey());
-}
-function modelosBaratos() {
-  const env = (process.env.GEMINI_MODELS_BARATOS ?? "").trim();
-  const baratos = env && !env.startsWith("${") ? env.split(",").map((m2) => m2.trim()).filter(Boolean) : ["gemini-flash-lite-latest", "gemini-3.5-flash-lite"];
-  return [...baratos, ...models().filter((m2) => !baratos.includes(m2))];
-}
-async function formatarJson(texto, formato, _modeloPreferido) {
-  const lista = modelosBaratos();
-  const prompt = "Converta os dados abaixo para JSON, sem inventar nada (o que n\xE3o estiver no texto fica null).\n" + formato + "\n\nDADOS:\n" + texto;
-  for (const m2 of lista) {
-    try {
-      const r2 = await call(m2, prompt, false);
-      if (r2.resposta) return r2.resposta;
-    } catch (err) {
-      if (err.status === 404) continue;
-    }
-  }
-  return "";
-}
-async function gerarSemPesquisa(prompt) {
-  if (!apiKey()) throw new Error(SEM_API);
-  for (const m2 of models()) {
-    try {
-      const r2 = await call(m2, prompt, false);
-      if (r2.resposta) return r2.resposta;
-    } catch (err) {
-      const st2 = err.status;
-      if (st2 === 401 || st2 === 403) throw err;
-    }
-  }
-  throw new Error("Gemini n\xE3o respondeu");
-}
-async function conversarGemini(turnos, modeloPreferido) {
-  if (!apiKey()) throw new Error(SEM_API);
-  const lista = modeloPreferido ? [modeloPreferido, ...models().filter((m2) => m2 !== modeloPreferido)] : models();
-  const erros = [];
-  for (const m2 of lista) {
-    for (let t5 = 0; t5 < 2; t5++) {
-      try {
-        const r2 = await call(m2, turnos, true);
-        if (!r2.resposta) throw new Error("resposta vazia");
-        if (!r2.pesquisou_no_google) {
-          erros.push(`${m2}: respondeu sem pesquisar`);
-          break;
+        soMinuto = false;
+        const s2 = lerEstado();
+        if (x2.status === 429 || x2.status === 404) {
+          if (!s2.semCota.includes(m2)) s2.semCota.push(m2);
+          salvarEstado(s2);
+        } else if (x2.status === 400 && /api key/i.test(msg3) || [401, 402, 403].includes(x2.status ?? 0) || /billing|FAILED_PRECONDITION|not available in your country/i.test(msg3)) {
+          s2.recusada = `O Google recusou a chave gr\xE1tis (${msg3.slice(0, 120)}).`;
+          salvarEstado(s2);
+          throw new GeminiIndisponivel(`${s2.recusada} ${RESERVA_CHROME}`);
         }
-        return r2;
-      } catch (err) {
-        const e3 = err;
-        erros.push(`${m2}: ${e3.message.slice(0, 90)}`);
-        if (e3.status === 400 && /api key/i.test(e3.message)) throw new Error(`Chave do Gemini inv\xE1lida. ${e3.message}`);
-        if (e3.status === 401 || e3.status === 403) throw new Error(`Chave do Gemini recusada ou sem faturamento. ${e3.message}`);
-        if (e3.status === 404) break;
-        if (e3.status === 429 || (e3.status ?? 0) >= 500) await new Promise((r2) => setTimeout(r2, 1500 * (t5 + 1)));
       }
     }
+    if (!soMinuto || volta === 1) break;
+    const livres = models().map((m2) => descanso.get(m2) ?? 0).filter((t5) => t5 > Date.now());
+    if (!livres.length) break;
+    await new Promise((r2) => setTimeout(r2, Math.min(...livres) - Date.now() + 200));
   }
-  throw new Error(`Gemini n\xE3o respondeu (${erros.join(" | ").slice(0, 300)})`);
+  throw new GeminiIndisponivel(`Gemini gr\xE1tis n\xE3o respondeu (${erros.join(" | ").slice(0, 240)}). ${RESERVA_CHROME}`);
+}
+var RUIDO = new Set("ean gtin ncm cest codigo barras peso medidas medida dimensoes embalagem ficha tecnica pdf especificacoes comprar preco altura largura comprimento material cor qual quais produto fabricante de da do das dos com para em e a o x un und unidade marca modelo ref".split(" "));
+function partes(nome) {
+  const t5 = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/(\d)\s+(mm|cm|kg|ml|v|w|g|l|m)\b/g, "$1$2");
+  const palavras = /* @__PURE__ */ new Set();
+  const numeros = /* @__PURE__ */ new Set();
+  for (const w2 of t5.split(/[^a-z0-9/.,]+/).map((x2) => x2.replace(/^[/.,]+|[/.,]+$/g, "")).filter(Boolean)) {
+    if (/^\d{6,}$/.test(w2)) continue;
+    if (/\d/.test(w2)) numeros.add(w2.replace(",", "."));
+    else if (w2.length > 1 && !RUIDO.has(w2)) palavras.add(w2);
+  }
+  return { palavras, numeros };
+}
+function mesmoNome(a2, b2) {
+  const x2 = partes(a2), y2 = partes(b2);
+  const [np, ng] = x2.numeros.size <= y2.numeros.size ? [x2.numeros, y2.numeros] : [y2.numeros, x2.numeros];
+  if (!np.size !== !ng.size || [...np].some((n2) => !ng.has(n2))) return false;
+  const [pp, pg] = x2.palavras.size <= y2.palavras.size ? [x2.palavras, y2.palavras] : [y2.palavras, x2.palavras];
+  if (!pp.size) return !pg.size;
+  return [...pp].filter((w2) => pg.has(w2)).length / pp.size >= 0.75;
+}
+function chaveExistente(mapa, produto2) {
+  return Object.keys(mapa).find((k2) => mesmoNome(k2, produto2)) ?? produto2.trim().slice(0, 140);
+}
+function tentativasDoProduto(produto2) {
+  const m2 = lerEstado().porProduto ?? {};
+  return m2[chaveExistente(m2, produto2)] ?? 0;
+}
+function usarTentativa(produto2) {
+  const e3 = lerEstado();
+  const mapa = e3.porProduto ?? {};
+  const k2 = chaveExistente(mapa, produto2);
+  if ((mapa[k2] ?? 0) >= MAX_TENTATIVAS) return false;
+  mapa[k2] = (mapa[k2] ?? 0) + 1;
+  e3.porProduto = mapa;
+  salvarEstado(e3);
+  return true;
+}
+
+// src/reparador-comparar.ts
+var norm2 = (s2) => String(s2 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+var gtinNorm = (s2) => String(s2 ?? "").replace(/\D/g, "").replace(/^0+/, "");
+var nums = (s2) => (String(s2 ?? "").replace(/,/g, ".").match(/\d+(\.\d+)?/g) || []).map(Number);
+function medida(v2) {
+  const s2 = String(v2 ?? "").toLowerCase().replace(/,/g, ".");
+  const m2 = s2.match(/(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?\s*(mm|cm|m\b|"|''|pol|in|w|kw|v|kg|g\b|l\b|ml)?/);
+  if (!m2) return null;
+  let n2 = Number(m2[1]);
+  if (m2[2]) n2 = n2 / Number(m2[2]);
+  const u2 = m2[3] || "";
+  const conv = {
+    cm: [10, "len"],
+    m: [1e3, "len"],
+    mm: [1, "len"],
+    '"': [25.4, "len"],
+    "''": [25.4, "len"],
+    pol: [25.4, "len"],
+    in: [25.4, "len"],
+    kw: [1e3, "w"],
+    w: [1, "w"],
+    kg: [1e3, "g"],
+    g: [1, "g"],
+    l: [1e3, "ml"],
+    ml: [1, "ml"],
+    v: [1, "v"]
+  };
+  const c2 = conv[u2];
+  return c2 ? { n: n2 * c2[0], t: c2[1] } : { n: n2, t: "" };
+}
+function quantidade(texto) {
+  const s2 = String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const pads = [
+    /\bkit\s*(?:com|c\/)?\s*(\d+)/,
+    /\b(\d+)\s*(?:unidades|unidade|unids?|uni|und|un|pecas|peca|pcs|pc)\b/,
+    /\b(?:caixa|cx|pacote|pct|embalagem)\s*(?:com|c\/)?\s*(\d+)/,
+    /\b(?:com|c\/)\s*(\d+)\s*(?:unidades|unid|und|un|pecas|pcs)\b/
+  ];
+  for (const p of pads) {
+    const m2 = s2.match(p);
+    if (m2) return Number(m2[1]);
+  }
+  if (/\bcento\b/.test(s2)) return 100;
+  if (/\bmilheiro\b/.test(s2)) return 1e3;
+  if (/\bpar\b/.test(s2)) return 2;
+  return null;
+}
+function medidasTexto(texto) {
+  const s2 = " " + String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[“”″]/g, '"').replace(/[’′]/g, "'") + " ";
+  const r2 = { pol: /* @__PURE__ */ new Set(), mm: /* @__PURE__ */ new Set(), graus: /* @__PURE__ */ new Set(), nxm: /* @__PURE__ */ new Set() };
+  const frac = (a2, b2, c2) => {
+    let v2 = 0;
+    if (b2 && c2) v2 = Number(a2 || 0) + Number(b2) / Number(c2);
+    else v2 = Number(a2);
+    return String(Math.round(v2 * 1e3) / 1e3);
+  };
+  let m2;
+  const reFrac = /(?:(?<!\d)(\d{1,2})[\s.\-]+)?(\d+)\/(\d+)/g;
+  while (m2 = reFrac.exec(s2)) r2.pol.add(frac(m2[1] || "0", m2[2], m2[3]));
+  const sSemFrac = s2.replace(reFrac, " ");
+  const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
+  while (m2 = reInt.exec(sSemFrac)) r2.pol.add(frac(m2[1].replace(",", ".")));
+  const sSemNxM = s2.replace(/\b\d+\s*x\s*\d+\s*(cm|mm)?\b/g, " ");
+  const reMm = /(\d+(?:[.,]\d+)?)\s*(mm|cm)\b/g;
+  while (m2 = reMm.exec(sSemNxM)) {
+    const n2 = Number(m2[1].replace(",", ".")) * (m2[2] === "cm" ? 10 : 1);
+    r2.mm.add(String(Math.round(n2 * 10) / 10));
+  }
+  const reM = /(\d+(?:[.,]\d+)?)\s*(?:m|metros?|mts?)\b/g;
+  while (m2 = reM.exec(sSemNxM)) r2.mm.add(String(Math.round(Number(m2[1].replace(",", ".")) * 1e3 * 10) / 10));
+  const reG = /(\d{2,3})\s*(?:°|º|graus?\b)/g;
+  while (m2 = reG.exec(s2)) r2.graus.add(m2[1]);
+  const reX = /\b(\d+)\s*x\s*(\d+)(?=\b|cm|mm)/g;
+  while (m2 = reX.exec(s2)) r2.nxm.add(`${m2[1]}x${m2[2]}`);
+  return r2;
+}
+var semAcento = (t5) => " " + String(t5 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/luvas? de conexao hidraulica/g, " ").replace(/conexao hidraulica/g, " ") + " ";
+var TIPOS = [
+  ["cotovelo/joelho", /\b(cotovelos?|joelhos?)\b/],
+  ["te", /\b(te|tes|tee|tees)\b/],
+  ["curva", /\bcurvas?\b/],
+  ["luva", /\bluvas?\b/],
+  ["niple", /\bniples?\b/],
+  ["uniao", /\buni(ao|oes)\b/],
+  ["bucha", /\bbuchas?\b/],
+  ["reducao", /\bredu(cao|coes)\b/],
+  ["registro", /\bregistros?\b/],
+  ["valvula", /\bvalvulas?\b/],
+  ["tubo/cano", /\b(tubos?|canos?)\b/],
+  ["tampao/plug/cap", /\b(tampao|tampoes|plugs?|caps?)\b/],
+  ["tampa", /\btampas?\b/],
+  ["adaptador", /\badaptador(es)?\b/],
+  ["flange", /\bflanges?\b/],
+  ["juncao", /\bjun(cao|coes)\b/],
+  ["sifao", /\bsifo?(ao|oes)\b/],
+  ["ralo", /\bralos?\b/],
+  ["caixa", /\bcaixas? (sifonada|d.agua|de gordura|de inspecao)\b/],
+  ["boia", /\bboias?\b/],
+  ["torneira", /\btorneiras?\b/],
+  ["misturador", /\bmisturador(es)?\b/],
+  ["reparo", /\breparos?\b/],
+  ["engate", /\bengates?\b/],
+  ["abracadeira", /\babracadeiras?\b/],
+  ["prego", /\bpregos?\b/],
+  ["parafuso", /\bparafusos?\b/],
+  ["alicate", /\balicates?\b/],
+  ["chave", /\bchaves?\b/],
+  ["resistencia", /\bresistencias?\b/],
+  ["disjuntor", /\bdisjuntor(es)?\b/],
+  ["filtro/refil", /\b(filtros?|refil|refis)\b/],
+  ["sifonagem/grelha", /\b(sifonagem|grelhas?|porta.grelha)\b/],
+  ["mangueira", /\bmangueiras?\b/],
+  ["corda", /\bcordas?\b/],
+  ["fita", /\bfitas?\b/],
+  ["cola/adesivo", /\b(cola|adesivo)\b/]
+];
+var MATERIAIS = [
+  ["pvc", /\bpvc\b/],
+  ["ppr", /\bppr\b/],
+  ["cpvc", /\bcpvc\b/],
+  ["pead/polietileno", /\b(pead|polietileno)\b/],
+  ["ferro/galvanizado", /\b(galvanizad[oa]s?|ferro maleavel|ferro fundido)\b/],
+  ["latao/bronze", /\b(latao|bronze)\b/],
+  ["inox", /\binox(idavel)?\b/],
+  ["cobre", /\bcobre\b/],
+  ["nylon", /\bn[yi]lon\b/],
+  ["sisal", /\bsisal\b/]
+];
+var LIGACAO = [
+  ["rosca", /\b(rosca|roscavel|roscado|bsp|npt)\b/],
+  ["soldavel", /\b(soldavel|solda|soldar)\b/]
+];
+var TIERS = [
+  ["master", /\bmaster\b/],
+  ["basic", /\b(basic|basico)\b/],
+  ["standard", /\b(standard|padrao)\b/],
+  ["premium", /\bpremium\b/],
+  ["profissional", /\b(profissional|pro)\b/],
+  ["plus", /\bplus\b/],
+  ["luxo", /\bluxo\b/]
+];
+var ROSCA = [["bsp", /\bbsp\b/], ["npt", /\bnpt\b/]];
+var LINHA = [["esgoto", /\besgoto\b/], ["agua fria", /\bagua fria\b/], ["agua quente", /\bagua quente\b/]];
+function achar(t5, lista) {
+  const r2 = /* @__PURE__ */ new Set();
+  for (const [nome, re2] of lista) if (re2.test(t5)) r2.add(nome);
+  return r2;
+}
+function macho(t5) {
+  const r2 = /* @__PURE__ */ new Set();
+  if (/\bm\s*\/\s*f\b|\bmacho\s*(e|x|\/)\s*femea\b/.test(t5)) {
+    r2.add("macho");
+    r2.add("femea");
+    return r2;
+  }
+  if (/\bmacho\b/.test(t5)) r2.add("macho");
+  if (/\bfemea\b/.test(t5)) r2.add("femea");
+  return r2;
+}
+function voltsWatts(t5) {
+  const v2 = /* @__PURE__ */ new Set(), w2 = /* @__PURE__ */ new Set();
+  let m2;
+  const rv = /\b(110|115|120|127|220|230|240|380)\s*v\b/g;
+  while (m2 = rv.exec(t5)) v2.add(m2[1] === "115" || m2[1] === "120" ? "127" : m2[1] === "230" || m2[1] === "240" ? "220" : m2[1]);
+  if (/\bbivolt\b/.test(t5)) v2.add("bivolt");
+  const rw = /\b(\d+(?:[.,]\d+)?)\s*(kw|w)\b/g;
+  while (m2 = rw.exec(t5)) w2.add(String(Math.round(Number(m2[1].replace(",", ".")) * (m2[2] === "kw" ? 1e3 : 1))));
+  return { v: v2, w: w2 };
+}
+var CRITICOS = [
+  "UNITS_PER_PACK",
+  "SALE_FORMAT",
+  "PACKAGE_QUANTITY",
+  "VOLTAGE",
+  "MAX_SUPPORTED_VOLTAGE",
+  "POWER",
+  "DIAMETER",
+  "NOMINAL_DIAMETER",
+  "LENGTH",
+  "WIDTH",
+  "HEIGHT",
+  "CAPACITY",
+  "SIZE",
+  "THREAD_SIZE",
+  "GAUGE",
+  "COLOR",
+  "MAIN_COLOR",
+  "PRESSURE",
+  "FLOW_RATE"
+];
+var FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
+function attrMap(list) {
+  const m2 = {};
+  for (const a2 of list || []) {
+    const v2 = a2?.value_name ?? a2?.value;
+    if (a2?.id && v2 != null && v2 !== "") m2[a2.id] = String(v2);
+  }
+  return m2;
+}
+function iguaisValor(a2, b2) {
+  if (norm2(a2) === norm2(b2)) return true;
+  const ma2 = medida(a2), mb = medida(b2);
+  if (ma2 && mb && ma2.t && ma2.t === mb.t) return Math.abs(ma2.n - mb.n) <= Math.max(1, 0.03 * Math.max(ma2.n, mb.n));
+  const na2 = nums(a2), nb = nums(b2);
+  if (na2.length && nb.length) return na2.length === nb.length && na2.every((x2, i2) => Math.abs(x2 - nb[i2]) < 1e-9);
+  return false;
+}
+function comparar(item, produto2, opts = {}) {
+  const A4 = attrMap(item.attributes), B2 = attrMap(produto2.attributes);
+  const motivos = [], conflitos = [], avisos = [];
+  const gA = gtinNorm(A4.GTIN), gB = gtinNorm(B2.GTIN);
+  const gtinIgual = !!gA && !!gB && gA === gB || !!gA && !gB && !!opts.achadoPeloGtin;
+  if (gtinIgual && !gB) motivos.push(`o ML achou este produto pelo nosso c\xF3digo de barras (${A4.GTIN})`);
+  else if (gA && gB) {
+    if (gtinIgual) motivos.push(`c\xF3digo de barras igual (${A4.GTIN})`);
+    else conflitos.push(`GTIN: ${A4.GTIN} x ${B2.GTIN}`);
+  } else avisos.push("c\xF3digo de barras ausente em um dos lados");
+  let marcaOk = null;
+  const bA = norm2(A4.BRAND), bB = norm2(B2.BRAND);
+  if (bA && bB) {
+    marcaOk = bA === bB || bA.includes(bB) || bB.includes(bA) || norm2(produto2.name).includes(bA) || norm2(item.title).includes(bB);
+    if (marcaOk) motivos.push(`marca igual (${A4.BRAND})`);
+    else conflitos.push(`MARCA: ${A4.BRAND} x ${B2.BRAND}`);
+  }
+  const cods = (t5) => new Set(String(t5 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[\s,;()/]+/).map((w2) => w2.replace(/[^a-z0-9]/g, "")).filter((w2) => w2.length >= 4 && /\d/.test(w2) && !/^\d+(mm|cm|kg|ml|w|kw|v|l|m)$/.test(w2) && !/^\d{1,3}(x\d+)+$/.test(w2)).map((w2) => /^\d+$/.test(w2) ? w2.replace(/^0+/, "") : w2).filter((w2) => w2.length >= 4));
+  const cA = cods(`${item.title} ${A4.MODEL ?? ""}`), cB = cods(`${produto2.name} ${B2.MODEL ?? ""}`);
+  const codigoIgual = [...cA].find((x2) => cB.has(x2));
+  const DIMS = ["WIDTH", "HEIGHT", "LENGTH", "DIAMETER", "NOMINAL_DIAMETER", "SIZE"];
+  let modeloOk = null;
+  const pareceMedida = (x2) => /\d\s*(mm|cm|m|w|kw|v|l|kg|g|pol)\b/i.test(String(x2 ?? ""));
+  const mA = pareceMedida(A4.MODEL) ? "" : norm2(A4.MODEL), mB = pareceMedida(B2.MODEL) ? "" : norm2(B2.MODEL);
+  if (codigoIgual) {
+    modeloOk = true;
+    motivos.push(`c\xF3digo do modelo igual (${codigoIgual})`);
+  } else if (mA && mB) {
+    if (mA === mB && /\d/.test(mA)) {
+      modeloOk = true;
+      motivos.push(`modelo igual (${A4.MODEL})`);
+    } else if (mA === mB) avisos.push(`modelo \xE9 s\xF3 o nome gen\xE9rico (${A4.MODEL}) \u2014 n\xE3o prova que \xE9 o mesmo`);
+    else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, n\xE3o id\xEAntico (${A4.MODEL} x ${B2.MODEL})`);
+    else if (/\d/.test(mA) && /\d/.test(mB)) {
+      modeloOk = false;
+      conflitos.push(`MODELO: ${A4.MODEL} x ${B2.MODEL}`);
+    } else avisos.push(`modelo escrito diferente (${A4.MODEL} x ${B2.MODEL})`);
+  }
+  const qtd = (titulo, a2) => {
+    const t5 = quantidade(titulo), at2 = Number(a2.UNITS_PER_PACK) || null;
+    return t5 && t5 > 1 ? t5 : at2 || t5;
+  };
+  const qA = qtd(item.title, A4);
+  const qB = qtd(produto2.name, B2);
+  if (qA && qB && qA !== qB) conflitos.push(`QUANTIDADE: ${qA} x ${qB}`);
+  else if (qA && qA > 1 && !qB || qB && qB > 1 && !qA)
+    avisos.push(`quantidade s\xF3 aparece de um lado (${qA ?? "?"} x ${qB ?? "?"}) \u2014 pode ser unidade x kit`);
+  else if (qA && qB) motivos.push(`mesma quantidade (${qA})`);
+  for (const id of CRITICOS) {
+    if (id === "UNITS_PER_PACK") continue;
+    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) {
+      if (codigoIgual && DIMS.includes(id)) avisos.push(`${id} diferente nos dados (${A4[id]} x ${B2[id]}), mas o c\xF3digo do modelo \xE9 o mesmo`);
+      else conflitos.push(`${id}: ${A4[id]} x ${B2[id]}`);
+    }
+  }
+  const txt = (t5, a2) => [t5, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].filter((k2) => !(codigoIgual && DIMS.includes(k2))).map((k2) => a2[k2])].join(" ");
+  const MA = medidasTexto(txt(item.title, A4)), MB = medidasTexto(txt(produto2.name, B2));
+  const nomes = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "\xC2NGULO", nxm: "MEDIDA NxM" };
+  for (const k2 of Object.keys(MA)) {
+    const a2 = [...MA[k2]].sort(), b2 = [...MB[k2]].sort();
+    if (a2.length && b2.length) {
+      const contido = a2.every((x2) => b2.includes(x2)) || b2.every((x2) => a2.includes(x2));
+      if (a2.join() === b2.join()) motivos.push(`${nomes[k2]} igual (${a2.join(", ")})`);
+      else if (contido) avisos.push(`${nomes[k2]}: um lado tem mais valores (${a2.join(", ")} x ${b2.join(", ")})`);
+      else conflitos.push(`${nomes[k2]}: ${a2.join(", ")} x ${b2.join(", ")}`);
+    } else if (a2.length || b2.length) avisos.push(`${nomes[k2]} s\xF3 aparece de um lado (${a2.join(", ") || "?"} x ${b2.join(", ") || "?"})`);
+  }
+  const solto = (t5) => [...semAcento(t5).replace(/\b\d+\s*x\s*\d+(\s*x\s*\d+)?\b/g, " ").matchAll(/(?<![\w.,/])(\d{2})(?![\w.,/])/g)].map((m2) => m2[1]);
+  for (const [lado2, M2, outroTxt] of [["nosso", MA, produto2.name], ["cat\xE1logo", MB, item.title]]) {
+    const outroM = lado2 === "nosso" ? MB : MA;
+    if (M2.mm.size && !outroM.mm.size) {
+      const soltos = solto(outroTxt);
+      if (soltos.length === 1 && ![...M2.mm].some((x2) => Number(x2) === Number(soltos[0]))) conflitos.push(`MEDIDA (mm): ${[...M2.mm].join(", ")} x ${soltos[0]} (sem unidade)`);
+    }
+  }
+  const texto = (t5, a2) => semAcento([t5, a2.MATERIAL, a2.CONNECTION_TYPE, a2.THREAD_TYPE, a2.CONNECTOR_TYPE, a2.VOLTAGE, a2.POWER, a2.LINE].filter(Boolean).join(" "));
+  const tA = texto(item.title, A4), tB = texto(produto2.name, B2);
+  const grupo = (rotulo, a2, b2, sozinhoEhDuvida = false) => {
+    if (a2.size && b2.size) {
+      if ([...a2].some((x2) => b2.has(x2))) motivos.push(`${rotulo} igual (${[...a2].join("/")})`);
+      else conflitos.push(`${rotulo}: ${[...a2].join("/")} x ${[...b2].join("/")}`);
+    } else if (sozinhoEhDuvida && (a2.size || b2.size)) avisos.push(`${rotulo} s\xF3 aparece de um lado (${[...a2].join("/") || "?"} x ${[...b2].join("/") || "?"})`);
+  };
+  grupo("TIPO DE PE\xC7A", achar(tA, TIPOS), achar(tB, TIPOS));
+  grupo("MATERIAL (fam\xEDlia)", achar(tA, MATERIAIS), achar(tB, MATERIAIS));
+  grupo("LIGA\xC7\xC3O", achar(tA, LIGACAO), achar(tB, LIGACAO));
+  grupo("ROSCA", achar(tA, ROSCA), achar(tB, ROSCA));
+  grupo("LINHA", achar(tA, LINHA), achar(tB, LINHA));
+  const mfA = macho(tA), mfB = macho(tB);
+  if (mfA.size && mfB.size && [...mfA].sort().join() !== [...mfB].sort().join()) conflitos.push(`MACHO/F\xCAMEA: ${[...mfA].join("/")} x ${[...mfB].join("/")}`);
+  const vwA = voltsWatts(tA), vwB = voltsWatts(tB);
+  if (vwA.v.size && vwB.v.size && ![...vwA.v].some((x2) => vwB.v.has(x2))) conflitos.push(`VOLTAGEM: ${[...vwA.v].join("/")} x ${[...vwB.v].join("/")}`);
+  else if (vwA.v.size && !vwB.v.size || vwB.v.size && !vwA.v.size) avisos.push(`VOLTAGEM s\xF3 aparece de um lado (${[...vwA.v].join("/") || "?"} x ${[...vwB.v].join("/") || "?"})`);
+  if (vwA.w.size && vwB.w.size && ![...vwA.w].some((x2) => vwB.w.has(x2))) conflitos.push(`POT\xCANCIA: ${[...vwA.w].join("/")}W x ${[...vwB.w].join("/")}W`);
+  if (opts.precoNosso && opts.precoCatalogo) {
+    const r2 = opts.precoNosso / opts.precoCatalogo;
+    if (r2 > 2.5 || r2 < 0.4) avisos.push(`PRE\xC7O muito diferente: nosso R$ ${opts.precoNosso} x cat\xE1logo R$ ${opts.precoCatalogo} \u2014 pode ser kit x unidade`);
+  }
+  const nl = (x2) => norm2(x2);
+  if (A4.LINE && B2.LINE && nl(A4.LINE) !== nl(B2.LINE) && !nl(A4.LINE).includes(nl(B2.LINE)) && !nl(B2.LINE).includes(nl(A4.LINE)))
+    avisos.push(`LINE escrito diferente: ${A4.LINE} x ${B2.LINE}`);
+  const tierA = achar(semAcento(item.title), TIERS), tierB = achar(semAcento(produto2.name), TIERS);
+  if (tierA.size && tierB.size && ![...tierA].some((x2) => tierB.has(x2)))
+    conflitos.push(`LINHA/S\xC9RIE: ${[...tierA].join("/")} x ${[...tierB].join("/")}`);
+  for (const id of FRACOS) {
+    if (id === "LINE") continue;
+    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) avisos.push(`${id} escrito diferente: ${A4[id]} x ${B2[id]}`);
+  }
+  const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece") || a2.includes("s\xF3 aparece de um lado (") || a2.startsWith("PRE\xC7O muito diferente"));
+  const soTexto = conflitos.every((c2) => /^(COLOR|MAIN_COLOR):/.test(c2) || gtinIgual && !!gB && /^MODELO:/.test(c2));
+  let veredito;
+  if (conflitos.length) {
+    veredito = soTexto && gtinIgual && marcaOk !== false ? "incerto" : "diferente";
+  } else if (qtdDuvida) {
+    veredito = "incerto";
+  } else if (gtinIgual && marcaOk !== false) {
+    veredito = "mesmo";
+  } else if (marcaOk === true && modeloOk === true) {
+    veredito = "mesmo";
+  } else {
+    veredito = "incerto";
+  }
+  return { veredito, motivos, conflitos, avisos };
 }
 
 // src/pesquisa.ts
@@ -75179,11 +75578,11 @@ function linksBing(html) {
   }
   return out3;
 }
-function semAcento(t5) {
+function semAcento2(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 async function links(q2, notas) {
-  const qq = semAcento(q2);
+  const qq = semAcento2(q2);
   try {
     const html = await buscar2("https://html.duckduckgo.com/html/", {
       method: "POST",
@@ -75244,7 +75643,7 @@ function linhaDeTabela(texto, produto2) {
   for (const m2 of texto.matchAll(/(\d{1,4}(?:[.,]\d{1,2})?)\s+(789\d{10})(?:\s+(789\d{10}))?/g)) {
     if (!eanValido(m2[2])) continue;
     const ini = Math.max(0, (m2.index ?? 0) - 110);
-    const antes = semAcento(texto.slice(ini, m2.index ?? 0));
+    const antes = semAcento2(texto.slice(ini, m2.index ?? 0));
     const casou2 = tk.length ? tk.filter((t5) => new RegExp(`(^|[^a-z0-9])${t5.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`).test(antes) || antes.includes(t5)).length / tk.length : 0;
     const nums2 = tk.filter((t5) => /\d/.test(t5));
     if (!nums2.every((t5) => antes.includes(t5))) continue;
@@ -75334,15 +75733,16 @@ function dadosDoCatalogo(produto2, itens) {
   const tk = tokens(produto2).filter((t5) => t5 !== "pvc");
   let melhor = null;
   for (const it2 of itens) {
-    const alvo = semAcento(it2.name ?? "");
+    const alvo = semAcento2(it2.name ?? "");
     const casou2 = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
-    if (!melhor || casou2 > melhor.casou) melhor = { it: it2, casou: casou2 };
+    const ok2 = mesmoProdutoExato({ nome: produto2 }, it2);
+    if (!melhor || ok2 && !melhor.ok || ok2 === melhor.ok && casou2 > melhor.casou) melhor = { it: it2, casou: casou2, ok: ok2 };
   }
   if (!melhor || melhor.casou < 0.6) return null;
-  const exato = melhor.casou >= 0.85;
+  const exato = melhor.casou >= 0.85 && mesmoProdutoExato({ nome: produto2 }, melhor.it);
   const c2 = {};
   for (const a2 of melhor.it.attributes ?? []) {
-    const rot = semAcento(`${a2.id ?? ""} ${a2.name ?? ""}`);
+    const rot = semAcento2(`${a2.id ?? ""} ${a2.name ?? ""}`);
     const v2 = String(a2.value ?? "");
     if (/gtin|ean|codigo de barras/.test(rot)) {
       const e3 = v2.match(/\d{8,14}/g)?.find(eanValido);
@@ -75369,7 +75769,31 @@ function dadosDoCatalogo(produto2, itens) {
   }
   return Object.keys(c2).length ? { campos: c2, exato, nome: melhor.it.name } : null;
 }
-async function pesquisarDadosProduto(produto2, catalogo) {
+async function lerPaginasDaBusca(consulta, max = 4) {
+  const notas = [];
+  const lista = await links(consulta.slice(0, 160), notas);
+  const vistos = /* @__PURE__ */ new Set();
+  const urls = [];
+  for (const r2 of lista) {
+    const h2 = host(r2.url);
+    if (PULAR.test(r2.url) || vistos.has(h2)) continue;
+    vistos.add(h2);
+    urls.push(r2.url);
+    if (urls.length >= max) break;
+  }
+  const paginas = await Promise.all(
+    urls.map(async (u2) => {
+      try {
+        if (/\.pdf(\?|$)/i.test(u2)) return { site: host(u2), url: u2, pdf: true, texto: await buscarPdf(u2) };
+        return { site: host(u2), url: u2, pdf: false, texto: paraTexto(await buscar2(u2, {}, 8e3)) };
+      } catch {
+        return null;
+      }
+    })
+  );
+  return { paginas: paginas.filter((p) => p !== null && p.texto.length > 300), notas };
+}
+async function pesquisarDadosProduto(produto2, catalogo, opts = {}) {
   const doCatalogo = catalogo ? catalogo(produto2).catch(() => []) : Promise.resolve([]);
   const limpo = produto2.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim() || produto2;
   const consultas = [`${limpo} ficha t\xE9cnica pdf`, limpo, `${limpo} comprar`];
@@ -75385,7 +75809,7 @@ async function pesquisarDadosProduto(produto2, catalogo) {
       const h2 = host(r2.url);
       const pdf = /\.pdf(\?|$)/i.test(r2.url);
       if (PULAR.test(r2.url) || !pdf && vistos.has(h2) || vistos.has(r2.url)) continue;
-      const alvo = semAcento(r2.titulo + " " + r2.url);
+      const alvo = semAcento2(r2.titulo + " " + r2.url);
       const casou2 = tk.filter((t5) => alvo.includes(t5)).length / Math.max(tk.length, 1);
       if (casou2 < (pdf ? 0.15 : minimo)) continue;
       vistos.add(pdf ? r2.url : h2);
@@ -75446,7 +75870,7 @@ async function pesquisarDadosProduto(produto2, catalogo) {
     if (l2.peso_g) poe("peso_g", l2.peso_g, host(p.u) + " (ficha t\xE9cnica)", false);
   }
   const DIMS = ["altura_cm", "largura_cm", "comprimento_cm", "diametro_cm"];
-  const lojas = lidas.filter((x2) => !x2.pdf && x2.rel >= 0.4).sort((a2, b2) => b2.rel - a2.rel).map((p) => ({ p, exato: p.rel >= 0.7, campos: extrairDeTexto(p.texto, p.html) }));
+  const lojas = lidas.filter((x2) => !x2.pdf && x2.rel >= 0.4).sort((a2, b2) => b2.rel - a2.rel).map((p) => ({ p, exato: p.rel >= 0.7 && medidasBatem(limpo, p.texto.slice(0, 6e3)), campos: extrairDeTexto(p.texto, p.html) }));
   const melhorDims = [...lojas].filter((l2) => DIMS.some((d2) => d2 in l2.campos) && !DIMS.some((d2) => ROTULO[d2] in achou)).sort((a2, b2) => DIMS.filter((d2) => d2 in b2.campos).length - DIMS.filter((d2) => d2 in a2.campos).length || Number(b2.exato) - Number(a2.exato))[0];
   if (melhorDims) {
     for (const d2 of DIMS) if (d2 in melhorDims.campos) poe(d2, melhorDims.campos[d2], host(melhorDims.p.u), !melhorDims.exato);
@@ -75461,7 +75885,7 @@ async function pesquisarDadosProduto(produto2, catalogo) {
   const eanCat = cat?.campos.ean;
   let eanNaoConf;
   if (eanCat) {
-    const fonte = lidas.find((p) => p.texto.replace(/\D/g, " ").includes(eanCat) || p.texto.includes(eanCat));
+    const fonte = medidasBatem(limpo, cat.nome) ? lidas.find((p) => (p.pdf || p.rel >= 0.7) && medidasBatem(limpo, p.texto) && p.texto.includes(eanCat)) : void 0;
     if (fonte && !("EAN" in achou)) poe("ean", eanCat, `cat\xE1logo Mercado Livre + ${host(fonte.u)}`, false);
     else if (!("EAN" in achou)) eanNaoConf = eanCat;
   }
@@ -75474,8 +75898,49 @@ async function pesquisarDadosProduto(produto2, catalogo) {
     nao_achei,
     paginas_lidas: lidas.length,
     ...eanNaoConf ? { ean_catalogo_nao_confirmado: eanNaoConf, aviso: "EAN do cat\xE1logo do Mercado Livre N\xC3O est\xE1 confirmado em outra fonte (o cat\xE1logo traz EAN errado com frequ\xEAncia): n\xE3o use sem confirmar." } : {},
-    ...!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {}
+    ...!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma p\xE1gina respondeu (sites podem estar bloqueando)." } : {},
+    ...opts.textos ? { _paginas: lidas.map((p) => ({ site: host(p.u), url: p.u, pdf: p.pdf, texto: p.texto })) } : {}
   };
+}
+
+// src/exato.ts
+var limpar = (t5) => String(t5 ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9/.,]+/g, " ").trim();
+var VAZIAS = new Set("de da do das dos com para em e a o x un und pc kit cx caixa pvc".split(" "));
+function temInteiro(texto, t5) {
+  const e3 = t5.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`(^|[^a-z0-9])${e3}([^a-z0-9]|$)`).test(texto);
+}
+function medidasBatem(produto2, texto) {
+  const A4 = medidasTexto(produto2), B2 = medidasTexto(texto);
+  for (const k2 of Object.keys(A4)) for (const v2 of A4[k2]) if (!B2[k2].has(v2)) return false;
+  const volts = (t5) => new Set([...limpar(t5).matchAll(/\b(110|127|220|380)\s*v\b/g)].map((m2) => m2[1]));
+  const va2 = volts(produto2), vb = volts(texto);
+  return ![...va2].some((v2) => vb.size && !vb.has(v2));
+}
+function mesmoProdutoExato(nosso, p) {
+  const attrs = (p.attributes ?? []).map((a2) => ({ id: a2.id, value_name: a2.value_name ?? a2.value }));
+  const at2 = (id) => attrs.find((a2) => a2.id === id)?.value_name;
+  const nomeCat = String(p.name ?? "");
+  if (nosso.marca && !norm2(`${at2("BRAND") ?? ""} ${nomeCat}`).includes(norm2(nosso.marca))) return false;
+  const q2 = (texto2, a2) => Math.max(quantidade(texto2) ?? 1, Number(a2) || 1);
+  if (q2(nomeCat, at2("UNITS_PER_PACK")) !== q2(nosso.nome)) return false;
+  const c2 = comparar(
+    { title: nosso.nome, attributes: [{ id: "BRAND", value_name: nosso.marca }, { id: "MODEL", value_name: nosso.modelo }] },
+    { name: nomeCat, attributes: attrs.filter((a2) => a2.id !== "GTIN") }
+  );
+  if (c2.veredito === "diferente") return false;
+  const texto = limpar([nomeCat, at2("MODEL"), at2("LINE"), at2("COLOR"), at2("ALPHANUMERIC_MODEL"), at2("DIAMETER"), at2("SIZE"), at2("VOLTAGE"), at2("CAPACITY")].filter(Boolean).join(" "));
+  if (!medidasBatem(nosso.nome, texto)) return false;
+  const cod = norm2(nosso.modelo);
+  if (cod.length >= 3 && /\d/.test(cod) && texto.split(/[\s/]+/).some((w2) => norm2(w2) === cod)) return true;
+  const palavras = [...new Set(limpar(nosso.nome).split(/\s+/))].filter((w2) => w2.length > 2 && !VAZIAS.has(w2) && !/^\d{6,}$/.test(w2));
+  if (palavras.length < 2) return false;
+  return palavras.filter((w2) => temInteiro(texto, w2)).length / palavras.length >= 0.85;
+}
+function eanLimpo(v2) {
+  let d2 = String(v2 ?? "").split(",")[0].replace(/\D/g, "");
+  if (d2.length === 14 && d2.startsWith("0")) d2 = d2.slice(1);
+  return eanValido(d2) ? d2 : void 0;
 }
 
 // src/pesquisa-gemini.ts
@@ -75492,22 +75957,25 @@ var ROT = {
   cor: "cor"
 };
 var OBRIGATORIOS = ["ean", "peso_g", "altura_cm", "largura_cm", "comprimento_cm", "ncm", "cest"];
-var MAX_RODADAS = 6;
-var FORMATO = 'Responda S\xD3 com um bloco JSON, sem texto fora dele, neste formato (use null no que n\xE3o achar; "exato" = true s\xF3 se o dado \xE9 DESTE produto/modelo, false se \xE9 de produto parecido da mesma marca/linha):\n{"ean":{"valor":"13 d\xEDgitos","fonte":"site","exato":true},"peso_g":{"valor":0,"fonte":"","exato":true},"altura_cm":{...},"largura_cm":{...},"comprimento_cm":{...},"diametro_cm":{...},"ncm":{"valor":"8 d\xEDgitos","fonte":"","exato":true},"cest":{"valor":"7 d\xEDgitos","fonte":"","exato":true},"material":{...},"cor":{...},"fotos":[{"pagina":"endere\xE7o de p\xE1gina com foto profissional DESTE modelo exato","obs":"o que mostra"}]}\nMedidas e peso s\xE3o da EMBALAGEM/produto embalado, em cm e gramas (converta kg para g). EAN \xE9 o c\xF3digo de barras da unidade (n\xE3o da caixa master).';
-function primeiraPergunta(produto2, dicas, comFotos = true, pedir = "EAN/GTIN, peso, altura, largura, comprimento (e di\xE2metro/bitola se houver), NCM, CEST, material, cor") {
-  return `Pesquise na internet (Brasil) os dados do produto: ${produto2}.
-` + (dicas ? dicas + "\n" : "") + `Preciso de: ${pedir}${comFotos ? " e p\xE1ginas com fotos profissionais do modelo exato" : ""}. Procure no site do fabricante, fichas t\xE9cnicas em PDF e lojas grandes (Leroy Merlin, Telhanorte, Magalu, Amazon, Mercado Livre). ` + (comFotos ? "Responda em lista, um dado por linha, com o site de cada um e os links completos das p\xE1ginas de fotos. " : "Responda em lista curta, um dado por linha, com o site de cada um. ") + "EAN s\xF3 do modelo exato (nunca de produto parecido, nunca inventado). Peso e medidas s\xE3o da embalagem; se o modelo exato n\xE3o publicar, diga o de um produto muito parecido da mesma marca/linha e avise que \xE9 parecido.";
-}
-function perguntaDeInsistencia(faltam, rodada, invalidos) {
-  const nomes = faltam.map((c2) => ROT[c2]).join(", ");
-  let t5 = `Faltou: ${nomes}. `;
-  if (invalidos.length) t5 += invalidos.join(" ") + " ";
-  t5 += "Pesquise DE NOVO s\xF3 isso, com outros termos (nome do fabricante + c\xF3digo do modelo, site oficial, ficha t\xE9cnica em PDF, Mercado Livre, Leroy Merlin, Amazon, lojas de material). ";
-  if (rodada >= 3) {
-    t5 += "Se o modelo exato realmente n\xE3o tem esse dado publicado, use o de um produto MUITO parecido (mesma marca e linha, mesmo tamanho) e marque exato=false; para EAN NUNCA use produto parecido. ";
+var CHAVES = /(ean|gtin|c[oó]digo de barras|peso|kg\b|gramas|dimens|medidas|altura|largura|comprimento|profundidade|di[aâ]metro|bitola|ncm|cest|material|cor\b|embalagem|ficha t[eé]cnica|especifica)/i;
+function trechos(texto, max) {
+  if (texto.length <= max) return texto;
+  const partes2 = [];
+  const re2 = new RegExp(CHAVES.source, "gi");
+  let m2;
+  while ((m2 = re2.exec(texto)) && partes2.length < 60) {
+    const i2 = Math.max(0, m2.index - 180);
+    const j2 = Math.min(texto.length, m2.index + 320);
+    const ult = partes2[partes2.length - 1];
+    if (ult && i2 <= ult[1]) ult[1] = j2;
+    else partes2.push([i2, j2]);
   }
-  t5 += "Responda em lista, um dado por linha, com o site de cada um.";
-  return t5;
+  let out3 = texto.slice(0, 600);
+  for (const [i2, j2] of partes2) {
+    if (out3.length >= max) break;
+    out3 += " \u2026 " + texto.slice(i2, j2);
+  }
+  return out3.slice(0, max);
 }
 function lerJson(texto) {
   const m2 = texto.match(/```(?:json)?\s*([\s\S]*?)```/) ?? texto.match(/(\{[\s\S]*\})/);
@@ -75518,134 +75986,183 @@ function lerJson(texto) {
   } catch {
     const i2 = bruto.indexOf("{");
     const j2 = bruto.lastIndexOf("}");
-    if (i2 >= 0 && j2 > i2) {
-      try {
-        return JSON.parse(bruto.slice(i2, j2 + 1));
-      } catch {
-        return null;
-      }
+    if (i2 < 0 || j2 <= i2) return null;
+    try {
+      return JSON.parse(bruto.slice(i2, j2 + 1));
+    } catch {
+      return null;
     }
-    return null;
   }
 }
-function lerDado(c2, bruto, invalidos) {
+function soDigitos(t5) {
+  return t5.replace(/\D/g, "");
+}
+function lerDado(c2, bruto, paginas, produto2) {
   if (!bruto || typeof bruto !== "object") return null;
   const o2 = bruto;
   if (o2.valor === null || o2.valor === void 0 || o2.valor === "") return null;
-  const fonte = String(o2.fonte ?? "Gemini").slice(0, 80) || "Gemini";
-  const exato = o2.exato !== false;
+  const n2 = Number(o2.pagina);
+  const pag = Number.isInteger(n2) && n2 >= 1 && n2 <= paginas.length ? paginas[n2 - 1] : void 0;
+  const exato = o2.exato !== false && Boolean(pag);
+  const site = pag ? `${pag.site} (lido pelo Gemini gr\xE1tis)` : "Gemini gr\xE1tis, sem p\xE1gina (confira)";
   const texto = String(o2.valor).trim();
   if (c2 === "ean") {
-    const d2 = texto.replace(/\D/g, "");
-    if (!eanValido(d2) || d2.length === 12 && /^(789|790)/.test(d2)) {
-      invalidos.push(`O EAN ${texto} \xE9 inv\xE1lido (d\xEDgito verificador n\xE3o bate): ache o EAN correto.`);
-      return null;
-    }
-    if (!exato) {
-      invalidos.push("O EAN que voc\xEA deu \xE9 de produto parecido: ache o EAN do modelo exato.");
-      return null;
-    }
-    return { valor: d2, fonte, exato: true };
+    const d2 = eanLimpo(texto) ?? "";
+    if (!pag || o2.exato === false || d2.length < 12) return null;
+    if (!medidasBatem(produto2, pag.texto)) return null;
+    const junto = pag.texto.replace(/(\d)[\s.\-](?=\d)/g, "$1");
+    if (!new RegExp(`(^|\\D)${d2}(\\D|$)`).test(junto)) return null;
+    return { valor: d2, site: `${pag.site} (lido pelo Gemini gr\xE1tis)` };
   }
   if (c2 === "ncm" || c2 === "cest") {
-    const d2 = texto.replace(/\D/g, "");
+    const d2 = soDigitos(texto);
     if (c2 === "ncm" ? d2.length !== 8 : d2.length !== 7) return null;
-    return { valor: d2, fonte, exato };
+    return { valor: d2, site, ...exato ? {} : { parecido: true } };
   }
-  if (c2 === "material" || c2 === "cor") return { valor: texto, fonte, exato };
-  let n2 = typeof o2.valor === "number" ? o2.valor : numero(texto);
-  if (!Number.isFinite(n2) || n2 <= 0) return null;
-  if (c2 === "peso_g" && /kg/i.test(texto) && n2 < 100) n2 = n2 * 1e3;
-  return { valor: Math.round(n2 * 100) / 100, fonte, exato };
+  if (c2 === "material" || c2 === "cor") return { valor: texto.slice(0, 60), site, ...exato ? {} : { parecido: true } };
+  let v2 = typeof o2.valor === "number" ? o2.valor : numero(texto);
+  if (!Number.isFinite(v2) || v2 <= 0) return null;
+  if (c2 === "peso_g" && /kg/i.test(texto) && v2 < 100) v2 = v2 * 1e3;
+  return { valor: Math.round(v2 * 100) / 100, site, ...exato ? {} : { parecido: true } };
 }
-async function pesquisarComGemini(produto2, dicas = "", catalogo = [], maxRodadas = MAX_RODADAS, prazoMs = 0, conhecidos = {}, comFotos = true) {
-  const achados = new Map(Object.entries(conhecidos).filter(([, v2]) => v2));
-  const pedir = Object.keys(ROT).filter((c2) => !achados.has(c2)).map((c2) => ROT[c2]).join(", ");
-  const turnos = [{ role: "user", parts: [{ text: primeiraPergunta(produto2, dicas, comFotos, pedir) }] }];
-  const fotos = /* @__PURE__ */ new Map();
-  const fontes = /* @__PURE__ */ new Set();
-  let modelo;
-  let rodada = 0;
-  let falhas = 0;
-  let ultimoErro = "";
-  const fimPrazo = prazoMs ? Date.now() + prazoMs : Infinity;
-  while (rodada < maxRodadas && Date.now() < fimPrazo) {
-    rodada++;
-    let resp;
-    try {
-      resp = await conversarGemini(turnos, modelo);
-    } catch (e3) {
-      ultimoErro = e3.message;
-      if (++falhas >= 2 || achados.size === 0) {
-        if (achados.size === 0) throw e3;
-        break;
-      }
-      rodada--;
-      continue;
-    }
-    modelo = resp.modelo;
-    resp.fontes.forEach((f2) => f2.site && fontes.add(f2.site));
-    turnos.push({ role: "model", parts: [{ text: resp.resposta }] });
-    const j2 = lerJson(resp.resposta) ?? lerJson(await formatarJson(resp.resposta, FORMATO, modelo));
-    const invalidos = [];
-    if (j2) {
-      for (const c2 of Object.keys(ROT)) {
-        const d2 = lerDado(c2, j2[c2], invalidos);
-        if (!d2) continue;
-        const atual = achados.get(c2);
-        if (!atual || !atual.exato && d2.exato) achados.set(c2, d2);
-      }
-      const fl = j2.fotos;
-      if (Array.isArray(fl)) {
-        for (const f2 of fl) {
-          if (f2?.pagina && /^https?:\/\//.test(f2.pagina) && fotos.size < 8) fotos.set(f2.pagina, String(f2.obs ?? ""));
-        }
-      }
-    } else {
-      invalidos.push("N\xE3o consegui ler os dados da sua resposta: responda em lista, um dado por linha (EAN, peso, altura, largura, comprimento, NCM, CEST, material, cor), com o site de cada um.");
-    }
-    const faltam = OBRIGATORIOS.filter((c2) => !achados.has(c2));
-    if (!faltam.length && (!invalidos.length || j2)) break;
-    if (!faltam.length) break;
-    turnos.push({ role: "user", parts: [{ text: perguntaDeInsistencia(faltam, rodada + 1, invalidos) }] });
+async function completarComGemini(produto2, base, paginas) {
+  const achou = { ...base.achou };
+  const faltam = Object.keys(ROT).filter((c2) => !(ROT[c2] in achou) && c2 !== "diametro_cm");
+  const faltamObrig = OBRIGATORIOS.filter((c2) => !(ROT[c2] in achou));
+  if (!faltamObrig.length) return { ...base, achou, nao_achei: [] };
+  const usadas = paginas.slice(0, 6);
+  const porPagina = Math.max(2500, Math.floor(28e3 / Math.max(usadas.length, 1)));
+  const textoPaginas = usadas.length ? usadas.map((p, i2) => `[P\xC1GINA ${i2 + 1}] ${p.site}${p.pdf ? " (ficha t\xE9cnica PDF)" : ""}
+${trechos(p.texto, porPagina)}`).join("\n\n") : "(nenhuma p\xE1gina foi lida)";
+  const prompt = `Produto: ${produto2}
+
+Abaixo est\xE3o trechos de p\xE1ginas da internet sobre este produto (lojas, fabricante, fichas t\xE9cnicas). Ache nestes trechos: ${faltam.map((c2) => ROT[c2]).join(", ")}.
+Regras:
+- Use o que est\xE1 escrito nas p\xE1ginas e diga o n\xFAmero da p\xE1gina ("pagina": 1, 2\u2026). exato=true s\xF3 se o dado \xE9 DESTE modelo exato.
+- EAN/GTIN: s\xF3 se o n\xFAmero aparece escrito numa p\xE1gina e \xE9 deste modelo exato (unidade, n\xE3o caixa master). Nunca invente, nunca de produto parecido; se n\xE3o tiver, null.
+- Peso e medidas: da embalagem/produto embalado, em gramas e cm (converta kg para g, mm para cm).
+- Se as p\xE1ginas n\xE3o trazem peso, medidas, NCM, CEST, material ou cor, voc\xEA pode dar o valor de um produto MUITO parecido (mesma marca/linha/tamanho) ou o NCM/CEST mais usado para este tipo de produto: use "pagina": null e exato=false.
+Responda S\xD3 com um bloco JSON, sem texto fora dele: {"ean":{"valor":"","pagina":1,"exato":true},"peso_g":{"valor":0,"pagina":1,"exato":true},"altura_cm":{...},"largura_cm":{...},"comprimento_cm":{...},"diametro_cm":{...},"ncm":{...},"cest":{...},"material":{...},"cor":{...}} (null no que n\xE3o achar).
+
+` + textoPaginas;
+  let modelo = "";
+  let resposta = "";
+  try {
+    const r2 = await perguntarGeminiGratis(prompt);
+    modelo = r2.modelo;
+    resposta = r2.resposta;
+  } catch (e3) {
+    const msg3 = e3 instanceof GeminiIndisponivel ? e3.message : `${e3.message} ${RESERVA_CHROME}`;
+    return { ...base, achou, nao_achei: faltamObrig.map((c2) => ROT[c2]), gemini_aviso: msg3.slice(0, 400), proximo_passo: `Para o que est\xE1 em nao_achei: ${RESERVA_CHROME}` };
   }
-  let eanDivergente;
-  const cat = catalogo.length ? dadosDoCatalogo(produto2, catalogo) : null;
-  if (cat?.exato) {
-    const eanCat = cat.campos.ean;
-    if (eanCat) {
-      const g2 = achados.get("ean");
-      if (g2 && String(g2.valor) !== eanCat) eanDivergente = String(g2.valor);
-      achados.set("ean", { valor: eanCat, fonte: "cat\xE1logo Mercado Livre (mesmo produto)", exato: true });
+  const j2 = lerJson(resposta);
+  const novos = [];
+  if (j2) {
+    for (const c2 of Object.keys(ROT)) {
+      if (ROT[c2] in achou) continue;
+      const d2 = lerDado(c2, j2[c2], usadas, produto2);
+      if (!d2) continue;
+      achou[ROT[c2]] = d2;
+      novos.push(ROT[c2]);
     }
-    const mapa = [
-      ["peso_g", cat.campos.peso_g],
-      ["altura_cm", cat.campos.altura_cm],
-      ["largura_cm", cat.campos.largura_cm],
-      ["comprimento_cm", cat.campos.comprimento_cm],
-      ["diametro_cm", cat.campos.diametro_cm],
-      ["ncm", cat.campos.ncm]
-    ];
-    for (const [c2, v2] of mapa) if (v2 !== void 0 && !achados.has(c2)) achados.set(c2, { valor: typeof v2 === "number" ? Math.round(v2 * 100) / 100 : v2, fonte: "cat\xE1logo Mercado Livre", exato: true });
   }
-  const achou = {};
-  for (const [c2, d2] of achados) achou[ROT[c2]] = { valor: d2.valor, site: d2.fonte, ...d2.exato ? {} : { parecido: true } };
-  const nao_achei = OBRIGATORIOS.filter((c2) => !achados.has(c2)).map((c2) => ROT[c2]);
+  const nao_achei = OBRIGATORIOS.filter((c2) => !(ROT[c2] in achou)).map((c2) => ROT[c2]);
   return {
+    ...base,
     achou,
     nao_achei,
-    paginas_lidas: 0,
-    rodadas: rodada,
-    fotos_paginas: [...fotos].map(([pagina, obs]) => ({ pagina, ...obs ? { obs } : {} })),
-    fontes: [...fontes].slice(0, 8),
-    ...eanDivergente ? { ean_gemini_divergente: eanDivergente } : {},
-    ...nao_achei.length ? { aviso: `Depois de ${rodada} rodadas o Gemini n\xE3o achou: ${nao_achei.join(", ")}.${ultimoErro ? " \xDAltimo erro: " + ultimoErro.slice(0, 120) : ""}` } : {}
+    gemini: { modelo, achou_campos: novos },
+    ...j2 ? {} : { gemini_aviso: "O Gemini gr\xE1tis respondeu fora do formato." },
+    ...nao_achei.length ? { proximo_passo: `Para o que est\xE1 em nao_achei: ${RESERVA_CHROME}` } : {}
   };
 }
+function consultasExtras(produto2, faltam, rodada, marca = "", modelo = "") {
+  const limpo = produto2.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim();
+  const curto2 = modelo ? [marca, modelo].filter(Boolean).join(" ").trim() : limpo.split(" ").slice(0, 6).join(" ").replace(/\s+(x|de|da|do|com|para|e|-)$/i, "");
+  const falta = (r2) => faltam.some((f2) => r2.test(f2));
+  const q2 = [];
+  if (rodada === 2) {
+    if (falta(/EAN/)) q2.push(`${curto2} EAN c\xF3digo de barras`);
+    if (falta(/peso|altura|largura|comprimento/)) q2.push(`${limpo} peso dimens\xF5es embalagem especifica\xE7\xF5es`);
+    if (falta(/NCM|CEST/)) q2.push(`${curto2} NCM`);
+  } else {
+    if (falta(/EAN/)) q2.push(`${curto2} GTIN`);
+    if (falta(/peso|altura|largura|comprimento/)) q2.push(`${curto2} ficha t\xE9cnica`);
+    if (falta(/NCM|CEST/)) q2.push(`${limpo} NCM CEST classifica\xE7\xE3o fiscal`);
+  }
+  return [...new Set(q2)].slice(0, 3);
+}
+
+// src/pesquisa-produto.ts
+var OBRIGATORIOS2 = ["EAN", "peso (gramas)", "altura (cm)", "largura (cm)", "comprimento (cm)", "NCM", "CEST"];
+async function buscarCatalogo(q2, limit = 5) {
+  const data = await meliGet("/products/search", { site_id: config2.siteId, q: q2.replace(/\b\d{6,}\b/g, " ").trim(), limit });
+  return (data.results ?? []).map((p) => ({
+    name: String(p.name ?? ""),
+    attributes: (Array.isArray(p.attributes) ? p.attributes : []).map((a2) => ({ id: a2.id, name: a2.name, value: a2.value_name }))
+  }));
+}
+var paginasLidas = /* @__PURE__ */ new Map();
+var paginasDoProduto = (chave) => paginasLidas.get(chave) ?? [];
+async function pesquisarProduto(p) {
+  const max = Math.min(p.max ?? MAX_TENTATIVAS, MAX_TENTATIVAS);
+  const extra = [p.marca, p.modelo].filter((x2) => x2 && !p.produto.toLowerCase().includes(x2.toLowerCase())).join(" ");
+  const nome = extra ? `${p.produto} ${extra}` : p.produto;
+  if (tentativasDoProduto(nome) >= MAX_TENTATIVAS || !usarTentativa(nome)) {
+    return { achou: p.conhecidos ?? {}, nao_achei: OBRIGATORIOS2.filter((c2) => !(p.conhecidos ?? {})[c2]), paginas_lidas: 0, tentativas: MAX_TENTATIVAS, parar_e_avisar: PARAR_E_AVISAR };
+  }
+  let tentativa = 1;
+  const inicio = tentativasDoProduto(nome);
+  let base;
+  let paginas = [];
+  try {
+    const { _paginas, ...r3 } = await pesquisarDadosProduto(nome, buscarCatalogo, { textos: true });
+    base = r3;
+    paginas = _paginas ?? [];
+  } catch (e3) {
+    base = { achou: {}, nao_achei: OBRIGATORIOS2, paginas_lidas: 0, aviso: e3.message.slice(0, 160) };
+  }
+  base.achou = { ...base.achou, ...p.conhecidos ?? {} };
+  if (base.achou["EAN"] && base.ean_catalogo_nao_confirmado) {
+    delete base.ean_catalogo_nao_confirmado;
+    delete base.aviso;
+  }
+  const lidas = new Set(paginas.map((x2) => x2.url));
+  const todas = [...paginas];
+  let r2 = base;
+  for (; ; ) {
+    r2 = await completarComGemini(nome, r2, paginas);
+    if (!r2.nao_achei.length || r2.gemini_aviso) break;
+    if (tentativa >= max || !usarTentativa(nome)) break;
+    tentativa++;
+    const novas = [];
+    for (const q2 of consultasExtras(nome, r2.nao_achei, tentativa, p.marca, p.modelo)) {
+      const { paginas: pg } = await lerPaginasDaBusca(q2, 4).catch(() => ({ paginas: [], notas: [] }));
+      for (const x2 of pg) if (!lidas.has(x2.url)) {
+        lidas.add(x2.url);
+        novas.push(x2);
+      }
+    }
+    if (!novas.length) break;
+    todas.push(...novas);
+    paginas = novas.slice(0, 6);
+  }
+  if (paginasLidas.size > 60) paginasLidas.delete(paginasLidas.keys().next().value);
+  paginasLidas.set(p.produto, todas.slice(0, 6));
+  const { proximo_passo: _p, ...limpo } = r2;
+  const usadas = Math.min(MAX_TENTATIVAS, inicio + tentativa - 1);
+  if (!r2.nao_achei.length) return { ...limpo, tentativas: usadas };
+  if (r2.gemini_aviso && !statusGemini().usar) return { ...limpo, tentativas: usadas, proximo_passo: RESERVA_CHROME };
+  return { ...limpo, tentativas: usadas, parar_e_avisar: PARAR_E_AVISAR };
+}
+
+// src/lote.ts
+import fs9 from "node:fs";
+import path8 from "node:path";
 
 // src/ficha.ts
 import fs8 from "node:fs";
-import os5 from "node:os";
+import os4 from "node:os";
 import path7 from "node:path";
 var fichaInput = {
   sku: external_exports.string().regex(/^\d+$/, "SKU s\xF3 com n\xFAmeros").describe("SKU do UpSeller (s\xF3 n\xFAmeros)"),
@@ -75667,6 +76184,7 @@ var fichaInput = {
   link_fornecedor: external_exports.string().optional(),
   categoria_ml: external_exports.string().optional(),
   anuncio_id: external_exports.string().optional(),
+  nome_pesquisa: external_exports.string().optional().describe("Uso interno do lote"),
   ncm: external_exports.string().optional(),
   cest: external_exports.string().optional(),
   fotos: external_exports.array(external_exports.string()).optional().describe("Arquivos salvos pelo Buscador de Fotos (nomes ou caminhos)"),
@@ -75676,7 +76194,7 @@ var fichaInput = {
 };
 var fichaSchema = external_exports.object(fichaInput);
 function dir() {
-  const d2 = path7.join(os5.homedir(), ".mcp-mercadolivre", "fichas");
+  const d2 = path7.join(os4.homedir(), ".mcp-mercadolivre", "fichas");
   fs8.mkdirSync(d2, { recursive: true });
   return d2;
 }
@@ -75689,6 +76207,11 @@ function loadFicha(sku) {
 }
 function saveFicha(data) {
   const current = loadFicha(data.sku) ?? { sku: data.sku };
+  if (data.gtin !== void 0) {
+    const e3 = eanLimpo(data.gtin);
+    if (!e3) throw new Error(`EAN ${data.gtin} \xE9 inv\xE1lido (d\xEDgito verificador n\xE3o bate). Confira o n\xFAmero; n\xE3o invente.`);
+    data = { ...data, gtin: e3 };
+  }
   const clean = Object.fromEntries(Object.entries(data).filter(([, v2]) => v2 !== void 0));
   const merged = {
     ...current,
@@ -75698,6 +76221,14 @@ function saveFicha(data) {
   };
   fs8.writeFileSync(path7.join(dir(), `${data.sku}.json`), JSON.stringify(merged, null, 1));
   return merged;
+}
+function fichaDoFornecedor(fornecedor, codigo, kit) {
+  for (const nome of fs8.readdirSync(dir())) {
+    if (!nome.endsWith(".json")) continue;
+    const f2 = loadFicha(nome.slice(0, -5));
+    if (f2 && f2.codigo_fornecedor === codigo && f2.fornecedor === fornecedor && (f2.quantidade_kit ?? 1) === kit) return f2;
+  }
+  return null;
 }
 function listFichas(limit = 10) {
   return fs8.readdirSync(dir()).filter((f2) => f2.endsWith(".json")).map((f2) => {
@@ -75982,9 +76513,9 @@ async function checkListingQuality(itemId) {
   };
 }
 async function setFlex(siteId, itemId, enabled) {
-  const path13 = `/flex/sites/${siteId}/items/${itemId}/v2`;
-  if (enabled) await meliPost(path13);
-  else await meliDelete(path13);
+  const path15 = `/flex/sites/${siteId}/items/${itemId}/v2`;
+  if (enabled) await meliPost(path15);
+  else await meliDelete(path15);
   return { flex: enabled };
 }
 async function getFlex(siteId, itemId) {
@@ -76083,11 +76614,7 @@ function compactMissing(categoryAttrs, missing, maxValues = 8) {
 var NF = Number(process.env.ML_NF_PERCENT ?? 6) / 100;
 var FLEX_COST = Number(process.env.ML_FLEX_COST ?? 3);
 var FREE_SHIPPING_MIN = Number(process.env.ML_FREE_SHIPPING_MIN ?? 79);
-var userIdCache;
-async function userId() {
-  userIdCache ??= (await meliGet("/users/me")).id;
-  return userIdCache;
-}
+var userId = meuUsuario;
 var logisticCache;
 async function sellerLogisticType() {
   if (process.env.ML_LOGISTIC_TYPE) return process.env.ML_LOGISTIC_TYPE;
@@ -76100,12 +76627,10 @@ async function sellerLogisticType() {
     });
     const ids = (s2.results ?? []).slice(0, 20);
     if (ids.length) {
-      const items = await meliGet(
-        `/items?ids=${ids.join(",")}&attributes=shipping`
-      );
+      const items = await itensEmLote(ids);
       const count = /* @__PURE__ */ new Map();
       for (const it2 of items) {
-        const t5 = it2.body?.shipping?.logistic_type;
+        const t5 = it2.shipping?.logistic_type;
         if (t5 && t5 !== "fulfillment") count.set(t5, (count.get(t5) ?? 0) + 1);
       }
       logisticCache = [...count.entries()].sort((a2, b2) => b2[1] - a2[1])[0]?.[0];
@@ -76159,19 +76684,21 @@ async function sellerShipping(price, pkg, listingType, logistic, categoryId) {
   const cov = data.coverage?.all_country ?? {};
   const raw = cov.list_cost ?? cov.cost ?? data.cost;
   const value = raw === void 0 || raw === null || Number.isNaN(Number(raw)) ? null : Number(raw);
-  shipCache.set(key, value);
+  if (value !== null) shipCache.set(key, value);
   return value;
 }
 var round2 = (n2) => Math.round(n2 * 100) / 100;
 async function breakdown(price, custo, categoryId, listingType, logistic, pkg, flex, freteManual) {
-  const f2 = await fee(price, categoryId, listingType, logistic, pkg?.weight_g);
+  const [f2, api] = await Promise.all([
+    fee(price, categoryId, listingType, logistic, pkg?.weight_g),
+    freteManual === void 0 && pkg ? sellerShipping(price, pkg, listingType, logistic, categoryId) : null
+  ]);
   let frete = 0;
   let fonte = "sem embalagem: n\xE3o calculado";
   if (freteManual !== void 0) {
     frete = freteManual;
     fonte = "informado (tela do ML)";
   } else if (pkg) {
-    const api = await sellerShipping(price, pkg, listingType, logistic, categoryId);
     if (api !== null && (api > 0 || price >= FREE_SHIPPING_MIN)) {
       frete = api;
       fonte = "API do ML";
@@ -76229,6 +76756,17 @@ async function calcularPreco(input) {
       price = next;
     }
     price = Math.ceil(price * 100) / 100;
+    for (let i2 = 0; i2 < 12; i2++) {
+      const b2 = await calc(price);
+      const falta = targetProfit(price, input.custo, lucro) - b2.lucro;
+      if (falta <= 0.02) break;
+      price = Math.ceil((price + Math.max(0.01, falta / Math.max(0.5, 1 - b2.tarifa_percent / 100 - NF - 0.1))) * 100) / 100;
+    }
+    if (price >= FREE_SHIPPING_MIN) {
+      const p = Math.round((FREE_SHIPPING_MIN - 0.01) * 100) / 100;
+      const b2 = await calc(p);
+      if (b2.lucro + 0.02 >= targetProfit(p, input.custo, lucro)) price = p;
+    }
   }
   const final = await calc(price);
   const tiers = input.atacado ?? [
@@ -76259,6 +76797,8 @@ async function calcularPreco(input) {
     logistica: logistic,
     atacado,
     atacado_removido: removidas.length ? removidas : void 0,
+    // sem o frete de verdade o lucro mostrado é falso: o publicar_lote não publica assim
+    frete_desconhecido: final.frete_fonte.startsWith("sem embalagem") || final.preco >= FREE_SHIPPING_MIN && final.frete_fonte.startsWith("API n\xE3o informou") || void 0,
     obs: input.embalagem || input.frete_vendedor !== void 0 ? void 0 : "Sem embalagem: custo de envio n\xE3o calculado"
   };
 }
@@ -76287,24 +76827,23 @@ async function emParalelo(itens, n2, fn2) {
   return out3;
 }
 var nomeArquivo = (s2) => s2.normalize("NFC").replace(/[^\p{L}\p{N} ._-]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100) || "foto";
-var nrmz = (t5) => String(t5 ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 async function eanDoCatalogo(nome, marca, modelo) {
   const q2 = [marca, modelo, nome].filter(Boolean).join(" ").replace(/\b\d{6,}\b/g, " ");
   const r2 = await meliGet("/products/search", { site_id: config2.siteId, q: q2, limit: 10 });
-  const palavras = nrmz(nome).split(" ").filter((w2) => w2.length > 2);
-  const modeloN = nrmz(modelo).replace(/ /g, "");
   for (const x2 of r2.results ?? []) {
-    const at2 = (id) => (x2.attributes ?? []).find((a2) => a2.id === id)?.value_name;
-    const gtin = String(at2("GTIN") ?? "").split(",")[0].trim();
-    if (!/^\d{8,14}$/.test(gtin)) continue;
-    if (marca && !nrmz(at2("BRAND")).includes(nrmz(marca))) continue;
-    const texto = nrmz(`${x2.name} ${at2("MODEL") ?? ""} ${at2("LINE") ?? ""} ${at2("COLOR") ?? ""}`);
-    const okModelo = modeloN && texto.replace(/ /g, "").includes(modeloN);
-    const iguais = palavras.filter((w2) => texto.includes(w2)).length;
-    if (okModelo || iguais >= Math.ceil(palavras.length * 0.75))
+    const gtin = eanLimpo((x2.attributes ?? []).find((a2) => a2.id === "GTIN")?.value_name);
+    if (gtin && mesmoProdutoExato({ nome, marca, modelo }, x2))
       return { ean: gtin, fonte: `cat\xE1logo Mercado Livre ${x2.id} (mesmo produto: ${String(x2.name).slice(0, 50)})` };
   }
   return null;
+}
+function tituloAte60(t5, kit = 1) {
+  let x2 = t5?.replace(/\s+/g, " ").trim();
+  if (!x2) return void 0;
+  if (kit > 1 && !new RegExp(`^(kit\\s+)?${kit}\\b`, "i").test(x2)) x2 = `Kit ${kit} ${x2.replace(/^kit\s+/i, "")}`;
+  if (x2.length <= 60) return x2;
+  const c2 = x2.slice(0, 61);
+  return c2.slice(0, Math.max(c2.lastIndexOf(" "), 1)).replace(/\s+(de|da|do|para|com|e|em|-)$/i, "").slice(0, 60);
 }
 async function escrever(dados2, attrs) {
   const lista = attrs.filter((a2) => isFillable(a2) && !["BRAND", "MODEL", "GTIN", "SELLER_SKU", "EMPTY_GTIN_REASON"].includes(String(a2.id))).slice(0, 40).map((a2) => {
@@ -76312,7 +76851,7 @@ async function escrever(dados2, attrs) {
     return `${a2.id} (${a2.name})${isRequired2(a2) ? " *" : ""}${vals.length ? ": " + vals.join(" | ") : ""}`;
   }).join("\n");
   const prompt = 'Voc\xEA escreve an\xFAncios do Mercado Livre da loja JadyponHidro (material hidr\xE1ulico/constru\xE7\xE3o). Use S\xD3 os dados abaixo; n\xE3o invente norma, certifica\xE7\xE3o, garantia nem medida.\n1) titulo: at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji, com as palavras que o cliente busca: [produto] + [medida/modelo] + [uso] + [marca se couber]. Kit: come\xE7a pela quantidade total ("Kit 10 ...").\n2) descricao: texto puro, at\xE9 1000 caracteres: linha "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; depois "ESPECIFICA\xC7\xD5ES T\xC9CNICAS" com linhas "Campo: valor". Sem emoji, sem CAIXA ALTA fora desse t\xEDtulo.\n3) atributos: para cada caracter\xEDstica da lista que os dados permitem responder, o valor (nas listas fechadas, use exatamente um dos valores; n\xFAmeros com unidade, ex.: "25 mm"). N\xE3o responda o que n\xE3o souber.\nResponda S\xD3 JSON: {"titulo":"","descricao":"","atributos":{"ID":"valor"}}\n\nDADOS:\n' + JSON.stringify(dados2) + "\n\nCARACTER\xCDSTICAS DA CATEGORIA:\n" + lista;
-  const txt = await gerarSemPesquisa(prompt);
+  const txt = (await perguntarGeminiGratis(prompt)).resposta;
   const m2 = txt.match(/\{[\s\S]*\}/);
   return m2 ? JSON.parse(m2[0]) : {};
 }
@@ -76327,8 +76866,12 @@ async function umProduto(p, pasta2) {
   let especificacoes;
   let descFornecedor;
   let link;
+  let avisoGemini;
   const fotos = [];
   const base = nomeArquivo(p.nome);
+  const nomeForn = forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : void 0;
+  const existente = nomeForn && p.referencia ? fichaDoFornecedor(nomeForn, p.referencia, p.quantidade_kit ?? 1) : null;
+  if (existente?.anuncio_id) return { nome: p.nome, sku: existente.sku, JA_ANUNCIADO: existente.anuncio_id };
   if (forn === "mimosa") {
     const r2 = await dadosMimosa(p.referencia ?? p.nome, 1).catch(() => null);
     const m2 = r2?.produtos[0];
@@ -76339,8 +76882,8 @@ async function umProduto(p, pasta2) {
       nome = String(m2.nome ?? nome);
       marca ??= m2.marca;
       custo ??= m2.custo_site;
-      if (m2.ean && /^\d{8,14}$/.test(m2.ean)) {
-        ean = m2.ean;
+      if (eanLimpo(m2.ean)) {
+        ean = eanLimpo(m2.ean);
         eanFonte = "Casa Mimosa (fornecedor)";
       }
       especificacoes = m2.especificacoes;
@@ -76359,30 +76902,36 @@ async function umProduto(p, pasta2) {
     if (s2?.salvas.length) fotos.push(...s2.salvas);
     else faltas.push("foto da Eletroleste: " + (s2?.problemas?.join("; ") ?? "n\xE3o baixou") + " (use o Buscador com codigo)");
   }
-  if (custo && p.quantidade_kit && p.quantidade_kit > 1 && forn !== "mimosa") custo = custo * p.quantidade_kit;
+  if (custo && p.quantidade_kit && p.quantidade_kit > 1) custo = custo * p.quantidade_kit;
   const buscaNome = [nome, marca, p.modelo].filter(Boolean).join(" ");
-  let pesq = null;
-  try {
-    const cat = await meliGet("/products/search", { site_id: config2.siteId, q: buscaNome.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] }));
-    const itens = (cat.results ?? []).map((x2) => ({
-      name: String(x2.name ?? ""),
-      attributes: Array.isArray(x2.attributes) ? x2.attributes.map((a2) => ({ id: a2.id, name: a2.name, value: a2.value_name })) : []
-    }));
-    if (!ean) {
-      const c2 = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
-      if (c2) {
-        ean = c2.ean;
-        eanFonte = c2.fonte;
-      }
+  if (!ean) {
+    const c2 = await eanDoCatalogo(nome, marca, p.modelo).catch(() => null);
+    if (c2) {
+      ean = c2.ean;
+      eanFonte = c2.fonte;
     }
-    const conhecidos = {};
-    if (ean) conhecidos.ean = { valor: ean, fonte: eanFonte ?? "fornecedor", exato: true };
-    if (especificacoes?.["Cor"]) conhecidos.cor = { valor: especificacoes["Cor"], fonte: "fornecedor", exato: true };
-    pesq = await pesquisarComGemini(buscaNome + (ean ? ` (EAN ${ean})` : ""), "", itens, 2, 12e4, conhecidos, false);
-  } catch (e3) {
-    faltas.push("Gemini: " + e3.message.slice(0, 80));
   }
-  const ach = pesq?.achou ?? {};
+  const conhecidos = {};
+  if (ean) conhecidos["EAN"] = { valor: ean, site: eanFonte ?? "fornecedor" };
+  if (especificacoes?.["Cor"]) conhecidos["cor"] = { valor: especificacoes["Cor"], site: "fornecedor" };
+  if (existente) {
+    const da2 = { "EAN": existente.gtin, "peso (gramas)": existente.peso_g, "altura (cm)": existente.altura_cm, "largura (cm)": existente.largura_cm, "comprimento (cm)": existente.comprimento_cm, "NCM": existente.ncm, "CEST": existente.cest };
+    for (const [k2, v2] of Object.entries(da2)) if (v2 !== void 0 && !conhecidos[k2]) conhecidos[k2] = { valor: v2, site: "ficha salva" };
+    if (existente.gtin && !ean) {
+      ean = existente.gtin;
+      eanFonte = existente.gtin_fonte;
+    }
+  }
+  let ach = conhecidos;
+  let parar = false;
+  try {
+    const r2 = await pesquisarProduto({ produto: buscaNome, marca, modelo: p.modelo, conhecidos, max: 2 });
+    ach = r2.achou;
+    parar = Boolean(r2.parar_e_avisar);
+    if (r2.gemini_aviso) avisoGemini = r2.gemini_aviso.split(". ")[0].slice(0, 120);
+  } catch (e3) {
+    faltas.push("pesquisa: " + e3.message.slice(0, 80));
+  }
   const num = (k2) => ach[k2] ? Math.ceil(Number(ach[k2].valor) * (ach[k2].parecido ? 1.1 : 1)) : void 0;
   if (!ean && ach["EAN"]) {
     ean = String(ach["EAN"].valor);
@@ -76405,20 +76954,22 @@ async function umProduto(p, pasta2) {
     descricao_fornecedor: descFornecedor
   };
   let texto = {};
-  try {
+  if (existente?.titulo && existente.descricao) texto = {};
+  else try {
     texto = await escrever(dados2, attrs);
   } catch (e3) {
     faltas.push("texto: " + e3.message.slice(0, 60));
   }
-  const sku = proximoSku();
+  const sku = existente?.sku ?? proximoSku();
   const ficha = {
     sku,
-    titulo: texto.titulo?.slice(0, 60),
+    titulo: tituloAte60(texto.titulo, p.quantidade_kit),
+    nome_pesquisa: buscaNome,
     nome_produto: base,
     descricao: texto.descricao,
     marca,
     modelo: p.modelo,
-    gtin: ean && /^(\d{8}|\d{12}|\d{13}|\d{14})$/.test(ean) ? ean : void 0,
+    gtin: eanLimpo(ean),
     gtin_fonte: eanFonte,
     peso_g: num("peso (gramas)"),
     comprimento_cm: num("comprimento (cm)"),
@@ -76426,7 +76977,7 @@ async function umProduto(p, pasta2) {
     altura_cm: num("altura (cm)"),
     custo,
     quantidade_kit: p.quantidade_kit ?? 1,
-    fornecedor: forn === "mimosa" ? "Casa Mimosa" : forn === "eletroleste" ? "Eletroleste" : void 0,
+    fornecedor: nomeForn,
     codigo_fornecedor: p.referencia,
     link_fornecedor: link,
     categoria_ml: categoria?.category_id,
@@ -76460,41 +77011,87 @@ async function umProduto(p, pasta2) {
     link_fornecedor: link,
     categoria_ml: categoria?.category_id,
     estimados: f2.estimados,
-    FALTA: faltas.length ? faltas : void 0
+    FALTA: faltas.length ? faltas : void 0,
+    PARAR: faltas.length && parar ? "limite de tentativas: n\xE3o pesquise mais este produto" : void 0,
+    gemini: avisoGemini
   };
 }
 var lotes = /* @__PURE__ */ new Map();
-var PROXIMO = "Pr\xF3ximo: 1) FALTA de dado: perguntar_gemini (texto livre, s\xF3 o que falta) + salvar_ficha_produto. 2) Fotos: todas as do fornecedor j\xE1 est\xE3o na ficha; N\xC3O busque na internet (s\xF3 se fotos_fornecedor = 0: salvar_foto_produto). 3) UpSeller: script_upseller de 3 em 3. 4) publicar_lote com os SKUs (preenche caracter\xEDsticas e publica). 5) FALTA_FOTO: script_fotos_ia no editor de cada um, no fim.";
 var entregues = /* @__PURE__ */ new Map();
-async function esperar(id, ms2) {
+var PROXIMO = "Pr\xF3ximo: 1) FALTA titulo/descricao: escreva voc\xEA com os dados da linha e salvar_ficha_produto. FALTA peso/medidas/ncm/cest: valor de produto MUITO parecido, um pouco para cima (sem pesquisar de novo se a linha diz PARAR). FALTA gtin: n\xE3o invente; produto PENDENTE no resumo. 2) Fotos: as do fornecedor j\xE1 est\xE3o na ficha; s\xF3 com fotos_fornecedor = 0 use salvar_foto_produto. 3) script_upseller de 3 em 3. 4) publicar_lote com os SKUs. 5) FALTA_FOTO: script_fotos_ia no editor de cada um, no fim.";
+var pastaLotes = () => path8.join(path8.dirname(config2.tokensFile), "lotes");
+function guardar(id) {
+  try {
+    fs9.mkdirSync(pastaLotes(), { recursive: true });
+    fs9.writeFileSync(path8.join(pastaLotes(), `${id}.json`), JSON.stringify(lotes.get(id)));
+  } catch {
+  }
+}
+function limparAntigos() {
+  try {
+    for (const f2 of fs9.readdirSync(pastaLotes())) {
+      const c2 = path8.join(pastaLotes(), f2);
+      if (f2.endsWith(".json") && Date.now() - fs9.statSync(c2).mtimeMs > 7 * 864e5) fs9.unlinkSync(c2);
+    }
+  } catch {
+  }
+}
+function doDisco(id) {
+  if (!/^L[a-z0-9]+$/.test(id)) return void 0;
+  try {
+    const l2 = JSON.parse(fs9.readFileSync(path8.join(pastaLotes(), `${id}.json`), "utf8"));
+    if (!l2.pronto) {
+      l2.pronto = true;
+      l2.proximo = `O Claude foi fechado no meio deste lote: ${l2.linhas.filter(Boolean).length} de ${l2.total} ficaram prontos. Rode de novo com os mesmos produtos (o que j\xE1 foi feito n\xE3o se repete).`;
+    }
+    lotes.set(id, l2);
+    return l2;
+  } catch {
+    return void 0;
+  }
+}
+async function esperar(id, ms2, tudo = false) {
+  const l2 = lotes.get(id) ?? doDisco(id);
+  if (!l2) throw new Error("Lote n\xE3o encontrado. As fichas prontas est\xE3o em salvar_ficha_produto.");
   const fim = Date.now() + ms2;
-  while (Date.now() < fim && !lotes.get(id)?.pronto) await new Promise((r2) => setTimeout(r2, 1e3));
-  const l2 = lotes.get(id);
-  if (!l2) throw new Error("Lote n\xE3o encontrado (o Claude foi reiniciado?). As fichas prontas est\xE3o em salvar_ficha_produto.");
-  const ja2 = entregues.get(id) ?? /* @__PURE__ */ new Set();
+  while (Date.now() < fim && !l2.pronto) await new Promise((r2) => setTimeout(r2, 500));
+  const ja2 = tudo ? /* @__PURE__ */ new Set() : entregues.get(id) ?? /* @__PURE__ */ new Set();
   entregues.set(id, ja2);
   const novos = l2.linhas.map((x2, i2) => [x2, i2]).filter(([x2, i2]) => x2 && !ja2.has(i2));
   novos.forEach(([, i2]) => ja2.add(i2));
+  const linhas = novos.map(([x2]) => x2).filter((x2) => !x2._omitir);
+  const omitidas = l2.linhas.filter((x2) => x2?._omitir).length;
   const prontos = l2.linhas.filter(Boolean).length;
-  return l2.pronto ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l2.inicio) / 6e3) / 10, novos: novos.map(([x2]) => x2), proximo: l2.proximo ?? PROXIMO } : { lote: id, pronto: false, prontos: `${prontos}/${l2.total}`, faca: `chame status_lote("${id}") de novo; j\xE1 pode cuidar dos prontos`, novos: novos.map(([x2]) => x2) };
+  return l2.pronto ? { lote: id, pronto: true, minutos: Math.round((Date.now() - l2.inicio) / 6e3) / 10, total: l2.total, ...omitidas ? { ok_sem_mostrar: omitidas } : {}, novos: linhas, proximo: l2.proximo ?? PROXIMO } : { lote: id, pronto: false, prontos: `${prontos}/${l2.total}`, faca: `chame status_lote("${id}") de novo`, novos: linhas };
 }
-function iniciarJob(itens, n2, fn2, proximo) {
-  const id = "L" + Date.now().toString(36);
+var serie = 0;
+function iniciarJob(itens, n2, fn2, proximo, mostrar) {
+  limparAntigos();
+  const id = "L" + Date.now().toString(36) + (serie++).toString(36);
   const estado = { total: itens.length, linhas: new Array(itens.length), pronto: false, inicio: Date.now(), proximo };
   lotes.set(id, estado);
+  guardar(id);
   void emParalelo(itens, n2, async (x2, i2) => {
-    estado.linhas[i2] = await fn2(x2);
-  }).finally(() => {
+    const l2 = await fn2(x2).catch((e3) => ({ erro: e3.message.slice(0, 300) }));
+    estado.linhas[i2] = mostrar && !mostrar(l2) ? { _omitir: true } : l2;
+    guardar(id);
+  }).catch((e3) => console.error("lote:", e3)).finally(() => {
     estado.pronto = true;
+    guardar(id);
   });
   return esperar(id, 1e5);
 }
 async function prepararLote(itens, pasta2) {
   ultimoSku = 0;
-  return iniciarJob(itens, 8, (p) => umProduto(p, pasta2).catch((e3) => ({ nome: p.nome, FALTA: ["erro: " + e3.message.slice(0, 120)] })), PROXIMO);
+  const vistos = /* @__PURE__ */ new Set();
+  const unicos = itens.filter((p) => {
+    const k2 = p.referencia ? `${p.fornecedor ?? ""}|${p.referencia}|${p.quantidade_kit ?? 1}` : `${p.nome}|${p.quantidade_kit ?? 1}`.toLowerCase();
+    return vistos.has(k2) ? false : Boolean(vistos.add(k2));
+  });
+  return iniciarJob(unicos, 6, (p) => umProduto(p, pasta2).catch((e3) => ({ nome: p.nome, FALTA: ["erro: " + e3.message.slice(0, 120)] })), PROXIMO);
 }
-function statusLote(id) {
-  return esperar(id, 1e5);
+function statusLote(id, tudo) {
+  return esperar(id, 1e5, tudo);
 }
 
 // src/handlers.ts
@@ -76503,8 +77100,9 @@ async function chamarFerramenta(nome, args) {
   const h2 = HANDLERS.get(nome);
   if (!h2) throw new Error(`ferramenta ${nome} indispon\xEDvel`);
   const r2 = await h2.handler(h2.schema.parse(args));
+  if (isWriteTool(nome)) auditLog({ ts: (/* @__PURE__ */ new Date()).toISOString(), tool: nome, interno: true, params: JSON.stringify(args).slice(0, 500), result: r2?.isError ? "error" : "ok" });
   const txt = r2?.content?.find((c2) => c2.type === "text")?.text ?? "";
-  if (r2?.isError) throw new Error(txt.slice(0, 600));
+  if (r2?.isError) throw new Error(txt.replace(/^Error: /, "").slice(0, 2500));
   try {
     return JSON.parse(txt);
   } catch {
@@ -76512,403 +77110,181 @@ async function chamarFerramenta(nome, args) {
   }
 }
 
+// src/trava.ts
+import fs10 from "node:fs";
+import path9 from "node:path";
+var DIA = 24 * 36e5;
+var arquivo = () => path9.join(path9.dirname(config2.tokensFile), "anuncios-novos.json");
+var mem;
+function ler() {
+  if (!mem) {
+    try {
+      mem = JSON.parse(fs10.readFileSync(arquivo(), "utf8"));
+    } catch {
+      mem = {};
+    }
+  }
+  return mem;
+}
+function marcarNovo(id) {
+  const m2 = ler();
+  for (const [k2, t5] of Object.entries(m2)) if (Date.now() - t5 > DIA) delete m2[k2];
+  m2[id] = Date.now();
+  try {
+    fs10.mkdirSync(path9.dirname(arquivo()), { recursive: true });
+    fs10.writeFileSync(arquivo(), JSON.stringify(m2));
+  } catch {
+  }
+}
+var ehNovo = (id) => Date.now() - (ler()[id] ?? 0) < DIA;
+var LIVRES = /* @__PURE__ */ new Set(["item_id", "available_quantity", "check_quality", "append_pictures", "aprovado_pelo_dono"]);
+function recusaSemAprovacao(id, campos, aprovado) {
+  if (aprovado || ehNovo(id)) return null;
+  const mexe = Object.keys(campos).filter((k2) => campos[k2] !== void 0 && !LIVRES.has(k2));
+  if (!mexe.length) return null;
+  return `Nada foi alterado. ${id} j\xE1 estava publicado: mudar ${mexe.join(", ")} precisa do "sim" do Khalil. Junte todas as mudan\xE7as numa tabela s\xF3 (an\xFAncio | como est\xE1 | como fica), pe\xE7a UM "sim" e chame de novo com aprovado_pelo_dono=true.`;
+}
+
+// src/estoque.ts
+var soCodigo = (v2) => String(v2 ?? "").replace(/\D/g, "").replace(/^0+/, "");
+async function conferirEstoqueFornecedor(skus, pausar) {
+  const alvo = (skus ?? listFichas(1e5).map((f2) => f2.sku)).map((s2) => loadFicha(s2)).filter((f2) => f2 && f2.codigo_fornecedor && f2.fornecedor === "Casa Mimosa" && f2.anuncio_id);
+  if (!alvo.length) return { aviso: "Nenhum an\xFAncio publicado com ficha da Casa Mimosa." };
+  return iniciarJob(
+    alvo,
+    3,
+    async (f2) => {
+      const linha = { sku: f2.sku, titulo: f2.titulo?.slice(0, 50) };
+      try {
+        const cod = soCodigo(f2.codigo_fornecedor);
+        const p = (await dadosMimosa(f2.codigo_fornecedor, 3)).produtos.find((x2) => soCodigo(x2.referencia) === cod);
+        if (!p) return { ...linha, NAO_CONFIRMADO: "n\xE3o achei esta refer\xEAncia no site; nada foi mexido" };
+        if (p.retirada.startsWith("imediata")) return { ...linha, ok: true };
+        if (!p.retirada.startsWith("ENCOMENDA")) return { ...linha, NAO_CONFIRMADO: p.retirada.slice(0, 60) };
+        const ids = [.../* @__PURE__ */ new Set([f2.anuncio_id, ...await anunciosDoSku(f2.sku)])];
+        const ativos = (await itensEmLote(ids)).filter((i2) => i2.status === "active");
+        const mexer = ativos.filter((i2) => i2.shipping?.logistic_type !== "fulfillment").map((i2) => String(i2.id));
+        if (!pausar) return { ...linha, SEM_ESTOQUE: mexer };
+        for (const id of mexer) {
+          await meliPut(`/items/${id}`, { status: "paused" });
+          auditLog({ ts: (/* @__PURE__ */ new Date()).toISOString(), tool: "conferir_estoque_fornecedor", params: id, result: "pausado" });
+        }
+        return { ...linha, SEM_ESTOQUE: true, pausados: mexer };
+      } catch (e3) {
+        return { ...linha, NAO_CONFIRMADO: e3.message.slice(0, 100) };
+      }
+    },
+    "Resumo: quantos ok, quais foram pausados (sem estoque no fornecedor) e quais n\xE3o deu para confirmar.",
+    // milhares de linhas "ok" só gastariam token
+    (l2) => l2.ok ? null : l2
+  );
+}
+
 // src/publicar.ts
-async function preencher(sku, f2, vazias) {
+var NUNCA_DA_IA = /* @__PURE__ */ new Set(["GTIN", "EMPTY_GTIN_REASON", "SELLER_SKU", "BRAND"]);
+async function preencher(f2, vazias) {
+  const pedir = vazias.filter((v2) => !NUNCA_DA_IA.has(v2.split(" ")[0]));
+  if (!pedir.length) return [];
   const dados2 = {
     titulo: f2.titulo,
     marca: f2.marca,
     modelo: f2.modelo,
-    gtin: f2.gtin,
     descricao: String(f2.descricao ?? "").slice(0, 900),
     caracteristicas: f2.caracteristicas,
     peso_g: f2.peso_g,
-    embalagem_cm: [f2.comprimento_cm, f2.largura_cm, f2.altura_cm]
+    embalagem_cm: [f2.comprimento_cm, f2.largura_cm, f2.altura_cm],
+    quantidade_kit: f2.quantidade_kit
   };
-  const pergunta = `Produto (Brasil): ${f2.titulo} \u2014 marca ${f2.marca ?? "?"}${f2.modelo ? `, modelo ${f2.modelo}` : ""}${f2.gtin ? `, EAN ${f2.gtin}` : ""}.
-Dados que j\xE1 tenho: ${JSON.stringify(dados2)}
-Pesquise o modelo exato e d\xEA o valor de CADA caracter\xEDstica abaixo para o an\xFAncio do Mercado Livre. Nas listas fechadas use exatamente um dos valores listados. N\xFAmeros com unidade (ex.: 25 cm). Se o modelo exato n\xE3o publicar uma medida, use a de produto muito parecido e arredonde um pouco para cima. S\xF3 responda -1 quando a caracter\xEDstica realmente n\xE3o se aplica a este produto.
-` + vazias.join("\n") + "\nResponda em lista: ID: valor.";
-  const r2 = await perguntarGemini(pergunta);
-  const j2 = await formatarJson(r2.resposta, 'Responda S\xD3 JSON: {"ID":"valor"} usando os IDs (em mai\xFAsculas) e os valores da lista.');
-  const m2 = j2.match(/\{[\s\S]*\}/);
+  const paginas = paginasDoProduto(String(f2.nome_pesquisa ?? "")).slice(0, 4);
+  const r2 = await perguntarGeminiGratis(
+    'Preencha as caracter\xEDsticas do an\xFAncio do Mercado Livre deste produto, com os dados e as p\xE1ginas abaixo.\nNas listas fechadas use exatamente um dos valores listados. N\xFAmeros com unidade (ex.: 25 cm). O que n\xE3o estiver escrito mas for \xF3bvio do tipo de produto, responda. Medida que falta: a de produto muito parecido, um pouco para cima. Use "-1" s\xF3 quando a caracter\xEDstica n\xE3o se aplica a este produto. Se n\xE3o souber, deixe de fora. Nunca invente norma, certifica\xE7\xE3o ou c\xF3digo.\nResponda S\xD3 JSON: {"ID":"valor"}\n\nDADOS: ' + JSON.stringify(dados2) + "\n\nCARACTER\xCDSTICAS:\n" + pedir.join("\n") + paginas.map((p, i2) => `
+
+[P\xC1GINA ${i2 + 1}] ${p.site}
+${p.texto.slice(0, 5e3)}`).join("")
+  );
+  const m2 = r2.resposta.match(/\{[\s\S]*\}/);
   const obj = m2 ? JSON.parse(m2[0]) : {};
-  const ids = new Set(vazias.map((v2) => v2.split(" ")[0]));
+  const ids = new Set(pedir.map((v2) => v2.split(" ")[0]));
   return Object.entries(obj).filter(([id, v2]) => ids.has(id) && v2 !== null && String(v2).trim() !== "").map(([id, v2]) => String(v2).trim() === "-1" ? { id, value_id: "-1" } : { id, value_name: String(v2).trim() });
 }
+var publicando = /* @__PURE__ */ new Set();
 async function publicarUm(sku, estoque) {
   const f2 = loadFicha(sku);
   if (!f2) return { sku, erro: "sem ficha" };
-  if (f2.anuncio_id) return { sku, id: f2.anuncio_id, ok: "j\xE1 estava publicado" };
-  const prep = await chamarFerramenta("preparar_anuncio", { ficha: sku, ...f2.categoria_ml ? { category_id: f2.categoria_ml } : {} });
-  const category_id = String(prep.categoria ?? "").split(" ")[0];
-  const vazias = prep.vazias ?? [];
-  const attributes = vazias.length ? await preencher(sku, f2, vazias).catch(() => []) : [];
-  const preco = prep.preco ?? {};
-  const wholesale = (preco.atacado ?? []).map((a2) => ({ min_quantity: a2.min_quantity, discount_percent: a2.discount_percent }));
-  const args = { ficha: sku, category_id, price: preco.preco, available_quantity: estoque, ...wholesale.length ? { wholesale } : {}, attributes };
-  let r2;
+  if (publicando.has(sku)) return { sku, erro: "este SKU j\xE1 est\xE1 sendo publicado em outro lote" };
+  publicando.add(sku);
   try {
-    r2 = await chamarFerramenta("create_item", args);
-  } catch (e3) {
-    return { sku, erro: e3.message.slice(0, 300), categoria: prep.categoria };
+    const ja2 = await anunciosDoSku(sku).catch(() => f2.anuncio_id ? [String(f2.anuncio_id)] : []);
+    if (ja2.length) {
+      if (!ja2.includes(f2.anuncio_id)) saveFicha({ sku, anuncio_id: ja2[0] });
+      return { sku, id: ja2[0], ok: "j\xE1 estava publicado" };
+    }
+    const falta = [
+      !eanLimpo(f2.gtin) && "EAN real",
+      !f2.titulo && "titulo",
+      !f2.descricao && "descricao",
+      !f2.custo && "custo",
+      !f2.marca && "marca",
+      !(f2.peso_g && f2.comprimento_cm && f2.largura_cm && f2.altura_cm) && "peso/medidas"
+    ].filter(Boolean);
+    if (falta.length) return { sku, PENDENTE: `n\xE3o publicado, falta: ${falta.join(", ")}` };
+    const prep = await chamarFerramenta("preparar_anuncio", { ficha: sku, ...f2.categoria_ml ? { category_id: f2.categoria_ml } : {} });
+    const preco = prep.preco;
+    if (typeof preco !== "object" || !preco?.preco) return { sku, erro: `pre\xE7o n\xE3o calculado: ${String(preco ?? "sem resposta").slice(0, 200)}` };
+    if (preco.frete_desconhecido) return { sku, PENDENTE: "n\xE3o publicado: o ML n\xE3o informou o custo do envio, e o pre\xE7o poderia dar preju\xEDzo. Tente de novo em alguns minutos." };
+    if (preco.lucro <= 0) return { sku, erro: `pre\xE7o daria preju\xEDzo (lucro R$ ${preco.lucro})` };
+    const vazias = prep.vazias ?? [];
+    let avisoIA;
+    const attributes = vazias.length ? await preencher(f2, vazias).catch((e3) => {
+      avisoIA = e3.message.slice(0, 120);
+      return [];
+    }) : [];
+    const wholesale = (preco.atacado ?? []).map((a2) => ({ min_quantity: a2.min_quantity, discount_percent: a2.discount_percent }));
+    let r2;
+    try {
+      r2 = await chamarFerramenta("create_item", {
+        ficha: sku,
+        category_id: String(prep.categoria ?? "").split(" ")[0],
+        price: preco.preco,
+        available_quantity: estoque,
+        ...wholesale.length ? { wholesale } : {},
+        attributes
+      });
+    } catch (e3) {
+      return { sku, erro: e3.message.slice(0, 1800), categoria: prep.categoria, preco: preco.preco, wholesale, ja_preenchidas: attributes, ...avisoIA ? { gemini: avisoIA } : {} };
+    }
+    const falhas = (r2.done ?? []).filter((x2) => /failed|NOT linked/.test(x2)).map((x2) => x2.slice(0, 200));
+    return {
+      sku,
+      id: r2.id,
+      link: r2.link,
+      preco: preco.preco,
+      voce_recebe: preco.voce_recebe,
+      lucro: preco.lucro,
+      fotos: r2.fotos,
+      atacado: wholesale.length ? falhas.some((x2) => x2.startsWith("wholesale")) ? "FALHOU" : `${wholesale.length} faixas` : `nenhum (${(preco.atacado_removido ?? []).join("; ") || "sem lucro para desconto"})`,
+      .../CONFERIR/.test(preco.frete_fonte ?? "") ? { conferir_voce_recebe: true } : {},
+      ...r2.FALTA_FOTO ? { FALTA_FOTO: true } : {},
+      ...r2.fotos_pequenas_tiradas ? { fotos_tiradas: r2.fotos_pequenas_tiradas } : {},
+      ...falhas.length ? { avisos: falhas } : {},
+      ...r2.missing ? { incompleto: r2.missing } : {}
+    };
+  } finally {
+    publicando.delete(sku);
   }
-  saveFicha({ sku, anuncio_id: r2.id });
-  return {
-    sku,
-    id: r2.id,
-    link: r2.link,
-    preco: preco.preco,
-    voce_recebe: preco.voce_recebe,
-    lucro: preco.lucro,
-    fotos: r2.fotos,
-    ...r2.FALTA_FOTO ? { FALTA_FOTO: true } : {},
-    ...r2.fotos_pequenas_tiradas ? { fotos_tiradas: r2.fotos_pequenas_tiradas } : {}
-  };
 }
 function publicarLote(skus, estoque) {
   return iniciarJob(
     [...new Set(skus)],
     3,
     (sku) => publicarUm(sku, estoque).catch((e3) => ({ sku, erro: e3.message.slice(0, 300) })),
-    "An\xFAncios com erro: corrija (caracter\xEDsticas pedidas no erro) e chame create_item s\xF3 para eles. FALTA_FOTO: no fim, numa aba, editor de cada an\xFAncio (https://www.mercadolivre.com.br/anuncios/<ID>/modificar) + script_fotos_ia; depois revis\xE3o."
+    "Pr\xF3ximo: 1) erro de caracter\xEDstica: complete as que o erro lista (ja_preenchidas + as suas) e create_item UMA vez para aquele SKU. 2) FALTA_FOTO: editor de cada an\xFAncio (https://www.mercadolivre.com.br/anuncios/<ID>/modificar) + script_fotos_ia. 3) Confira o atacado no painel (exclama\xE7\xE3o vermelha). 4) PENDENTE e o que n\xE3o resolver: vai para o resumo, sem insistir."
   );
 }
 
 // src/reparador.ts
-import fs9 from "node:fs";
-import path8 from "node:path";
-
-// src/reparador-comparar.ts
-var norm2 = (s2) => String(s2 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
-var gtinNorm = (s2) => String(s2 ?? "").replace(/\D/g, "").replace(/^0+/, "");
-var nums = (s2) => (String(s2 ?? "").replace(/,/g, ".").match(/\d+(\.\d+)?/g) || []).map(Number);
-function medida(v2) {
-  const s2 = String(v2 ?? "").toLowerCase().replace(/,/g, ".");
-  const m2 = s2.match(/(\d+(?:\.\d+)?)(?:\s*\/\s*(\d+))?\s*(mm|cm|m\b|"|''|pol|in|w|kw|v|kg|g\b|l\b|ml)?/);
-  if (!m2) return null;
-  let n2 = Number(m2[1]);
-  if (m2[2]) n2 = n2 / Number(m2[2]);
-  const u2 = m2[3] || "";
-  const conv = {
-    cm: [10, "len"],
-    m: [1e3, "len"],
-    mm: [1, "len"],
-    '"': [25.4, "len"],
-    "''": [25.4, "len"],
-    pol: [25.4, "len"],
-    in: [25.4, "len"],
-    kw: [1e3, "w"],
-    w: [1, "w"],
-    kg: [1e3, "g"],
-    g: [1, "g"],
-    l: [1e3, "ml"],
-    ml: [1, "ml"],
-    v: [1, "v"]
-  };
-  const c2 = conv[u2];
-  return c2 ? { n: n2 * c2[0], t: c2[1] } : { n: n2, t: "" };
-}
-function quantidade(texto) {
-  const s2 = String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const pads = [
-    /\bkit\s*(?:com|c\/)?\s*(\d+)/,
-    /\b(\d+)\s*(?:unidades|unidade|unids?|uni|und|un|pecas|peca|pcs|pc)\b/,
-    /\b(?:caixa|cx|pacote|pct|embalagem)\s*(?:com|c\/)?\s*(\d+)/,
-    /\b(?:com|c\/)\s*(\d+)\s*(?:unidades|unid|und|un|pecas|pcs)\b/
-  ];
-  for (const p of pads) {
-    const m2 = s2.match(p);
-    if (m2) return Number(m2[1]);
-  }
-  if (/\bcento\b/.test(s2)) return 100;
-  if (/\bmilheiro\b/.test(s2)) return 1e3;
-  if (/\bpar\b/.test(s2)) return 2;
-  return null;
-}
-function medidasTexto(texto) {
-  const s2 = " " + String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[“”″]/g, '"').replace(/[’′]/g, "'") + " ";
-  const r2 = { pol: /* @__PURE__ */ new Set(), mm: /* @__PURE__ */ new Set(), graus: /* @__PURE__ */ new Set(), nxm: /* @__PURE__ */ new Set() };
-  const frac = (a2, b2, c2) => {
-    let v2 = 0;
-    if (b2 && c2) v2 = Number(a2 || 0) + Number(b2) / Number(c2);
-    else v2 = Number(a2);
-    return String(Math.round(v2 * 1e3) / 1e3);
-  };
-  let m2;
-  const reFrac = /(?:(?<!\d)(\d{1,2})[\s.\-]+)?(\d+)\/(\d+)/g;
-  while (m2 = reFrac.exec(s2)) r2.pol.add(frac(m2[1] || "0", m2[2], m2[3]));
-  const sSemFrac = s2.replace(reFrac, " ");
-  const reInt = /(\d+(?:[.,]\d+)?)\s*(?:''|"|pol\b|polegadas?\b|bsp\b|npt\b)/g;
-  while (m2 = reInt.exec(sSemFrac)) r2.pol.add(frac(m2[1].replace(",", ".")));
-  const sSemNxM = s2.replace(/\b\d+\s*x\s*\d+\s*(cm|mm)?\b/g, " ");
-  const reMm = /(\d+(?:[.,]\d+)?)\s*(mm|cm)\b/g;
-  while (m2 = reMm.exec(sSemNxM)) {
-    const n2 = Number(m2[1].replace(",", ".")) * (m2[2] === "cm" ? 10 : 1);
-    r2.mm.add(String(Math.round(n2 * 10) / 10));
-  }
-  const reM = /(\d+(?:[.,]\d+)?)\s*(?:m|metros?|mts?)\b/g;
-  while (m2 = reM.exec(sSemNxM)) r2.mm.add(String(Math.round(Number(m2[1].replace(",", ".")) * 1e3 * 10) / 10));
-  const reG = /(\d{2,3})\s*(?:°|º|graus?\b)/g;
-  while (m2 = reG.exec(s2)) r2.graus.add(m2[1]);
-  const reX = /\b(\d+)\s*x\s*(\d+)(?=\b|cm|mm)/g;
-  while (m2 = reX.exec(s2)) r2.nxm.add(`${m2[1]}x${m2[2]}`);
-  return r2;
-}
-var semAcento2 = (t5) => " " + String(t5 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/luvas? de conexao hidraulica/g, " ").replace(/conexao hidraulica/g, " ") + " ";
-var TIPOS = [
-  ["cotovelo/joelho", /\b(cotovelos?|joelhos?)\b/],
-  ["te", /\b(te|tes|tee|tees)\b/],
-  ["curva", /\bcurvas?\b/],
-  ["luva", /\bluvas?\b/],
-  ["niple", /\bniples?\b/],
-  ["uniao", /\buni(ao|oes)\b/],
-  ["bucha", /\bbuchas?\b/],
-  ["reducao", /\bredu(cao|coes)\b/],
-  ["registro", /\bregistros?\b/],
-  ["valvula", /\bvalvulas?\b/],
-  ["tubo/cano", /\b(tubos?|canos?)\b/],
-  ["tampao/plug/cap", /\b(tampao|tampoes|plugs?|caps?)\b/],
-  ["tampa", /\btampas?\b/],
-  ["adaptador", /\badaptador(es)?\b/],
-  ["flange", /\bflanges?\b/],
-  ["juncao", /\bjun(cao|coes)\b/],
-  ["sifao", /\bsifo?(ao|oes)\b/],
-  ["ralo", /\bralos?\b/],
-  ["caixa", /\bcaixas? (sifonada|d.agua|de gordura|de inspecao)\b/],
-  ["boia", /\bboias?\b/],
-  ["torneira", /\btorneiras?\b/],
-  ["misturador", /\bmisturador(es)?\b/],
-  ["reparo", /\breparos?\b/],
-  ["engate", /\bengates?\b/],
-  ["abracadeira", /\babracadeiras?\b/],
-  ["prego", /\bpregos?\b/],
-  ["parafuso", /\bparafusos?\b/],
-  ["alicate", /\balicates?\b/],
-  ["chave", /\bchaves?\b/],
-  ["resistencia", /\bresistencias?\b/],
-  ["disjuntor", /\bdisjuntor(es)?\b/],
-  ["filtro/refil", /\b(filtros?|refil|refis)\b/],
-  ["sifonagem/grelha", /\b(sifonagem|grelhas?|porta.grelha)\b/],
-  ["mangueira", /\bmangueiras?\b/],
-  ["corda", /\bcordas?\b/],
-  ["fita", /\bfitas?\b/],
-  ["cola/adesivo", /\b(cola|adesivo)\b/]
-];
-var MATERIAIS = [
-  ["pvc", /\bpvc\b/],
-  ["ppr", /\bppr\b/],
-  ["cpvc", /\bcpvc\b/],
-  ["pead/polietileno", /\b(pead|polietileno)\b/],
-  ["ferro/galvanizado", /\b(galvanizad[oa]s?|ferro maleavel|ferro fundido)\b/],
-  ["latao/bronze", /\b(latao|bronze)\b/],
-  ["inox", /\binox(idavel)?\b/],
-  ["cobre", /\bcobre\b/],
-  ["nylon", /\bn[yi]lon\b/],
-  ["sisal", /\bsisal\b/]
-];
-var LIGACAO = [
-  ["rosca", /\b(rosca|roscavel|roscado|bsp|npt)\b/],
-  ["soldavel", /\b(soldavel|solda|soldar)\b/]
-];
-var TIERS = [
-  ["master", /\bmaster\b/],
-  ["basic", /\b(basic|basico)\b/],
-  ["standard", /\b(standard|padrao)\b/],
-  ["premium", /\bpremium\b/],
-  ["profissional", /\b(profissional|pro)\b/],
-  ["plus", /\bplus\b/],
-  ["luxo", /\bluxo\b/]
-];
-var ROSCA = [["bsp", /\bbsp\b/], ["npt", /\bnpt\b/]];
-var LINHA = [["esgoto", /\besgoto\b/], ["agua fria", /\bagua fria\b/], ["agua quente", /\bagua quente\b/]];
-function achar(t5, lista) {
-  const r2 = /* @__PURE__ */ new Set();
-  for (const [nome, re2] of lista) if (re2.test(t5)) r2.add(nome);
-  return r2;
-}
-function macho(t5) {
-  const r2 = /* @__PURE__ */ new Set();
-  if (/\bm\s*\/\s*f\b|\bmacho\s*(e|x|\/)\s*femea\b/.test(t5)) {
-    r2.add("macho");
-    r2.add("femea");
-    return r2;
-  }
-  if (/\bmacho\b/.test(t5)) r2.add("macho");
-  if (/\bfemea\b/.test(t5)) r2.add("femea");
-  return r2;
-}
-function voltsWatts(t5) {
-  const v2 = /* @__PURE__ */ new Set(), w2 = /* @__PURE__ */ new Set();
-  let m2;
-  const rv = /\b(110|115|120|127|220|230|240|380)\s*v\b/g;
-  while (m2 = rv.exec(t5)) v2.add(m2[1] === "115" || m2[1] === "120" ? "127" : m2[1] === "230" || m2[1] === "240" ? "220" : m2[1]);
-  if (/\bbivolt\b/.test(t5)) v2.add("bivolt");
-  const rw = /\b(\d+(?:[.,]\d+)?)\s*(kw|w)\b/g;
-  while (m2 = rw.exec(t5)) w2.add(String(Math.round(Number(m2[1].replace(",", ".")) * (m2[2] === "kw" ? 1e3 : 1))));
-  return { v: v2, w: w2 };
-}
-var CRITICOS = [
-  "UNITS_PER_PACK",
-  "SALE_FORMAT",
-  "PACKAGE_QUANTITY",
-  "VOLTAGE",
-  "MAX_SUPPORTED_VOLTAGE",
-  "POWER",
-  "DIAMETER",
-  "NOMINAL_DIAMETER",
-  "LENGTH",
-  "WIDTH",
-  "HEIGHT",
-  "CAPACITY",
-  "SIZE",
-  "THREAD_SIZE",
-  "GAUGE",
-  "COLOR",
-  "MAIN_COLOR",
-  "PRESSURE",
-  "FLOW_RATE"
-];
-var FRACOS = ["MATERIAL", "HEAD_MATERIAL", "HANDLE_MATERIALS", "LINE", "FINISH", "SHAPE"];
-function attrMap(list) {
-  const m2 = {};
-  for (const a2 of list || []) {
-    const v2 = a2?.value_name ?? a2?.value;
-    if (a2?.id && v2 != null && v2 !== "") m2[a2.id] = String(v2);
-  }
-  return m2;
-}
-function iguaisValor(a2, b2) {
-  if (norm2(a2) === norm2(b2)) return true;
-  const ma2 = medida(a2), mb = medida(b2);
-  if (ma2 && mb && ma2.t && ma2.t === mb.t) return Math.abs(ma2.n - mb.n) <= Math.max(1, 0.03 * Math.max(ma2.n, mb.n));
-  const na2 = nums(a2), nb = nums(b2);
-  if (na2.length && nb.length) return na2.length === nb.length && na2.every((x2, i2) => Math.abs(x2 - nb[i2]) < 1e-9);
-  return false;
-}
-function comparar(item, produto2, opts = {}) {
-  const A4 = attrMap(item.attributes), B2 = attrMap(produto2.attributes);
-  const motivos = [], conflitos = [], avisos = [];
-  const gA = gtinNorm(A4.GTIN), gB = gtinNorm(B2.GTIN);
-  const gtinIgual = !!gA && !!gB && gA === gB || !!gA && !gB && !!opts.achadoPeloGtin;
-  if (gtinIgual && !gB) motivos.push(`o ML achou este produto pelo nosso c\xF3digo de barras (${A4.GTIN})`);
-  else if (gA && gB) {
-    if (gtinIgual) motivos.push(`c\xF3digo de barras igual (${A4.GTIN})`);
-    else conflitos.push(`GTIN: ${A4.GTIN} x ${B2.GTIN}`);
-  } else avisos.push("c\xF3digo de barras ausente em um dos lados");
-  let marcaOk = null;
-  const bA = norm2(A4.BRAND), bB = norm2(B2.BRAND);
-  if (bA && bB) {
-    marcaOk = bA === bB || bA.includes(bB) || bB.includes(bA) || norm2(produto2.name).includes(bA) || norm2(item.title).includes(bB);
-    if (marcaOk) motivos.push(`marca igual (${A4.BRAND})`);
-    else conflitos.push(`MARCA: ${A4.BRAND} x ${B2.BRAND}`);
-  }
-  const cods = (t5) => new Set(String(t5 ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().split(/[\s,;()/]+/).map((w2) => w2.replace(/[^a-z0-9]/g, "")).filter((w2) => w2.length >= 4 && /\d/.test(w2) && !/^\d+(mm|cm|kg|ml|w|kw|v|l|m)$/.test(w2) && !/^\d{1,3}(x\d+)+$/.test(w2)).map((w2) => /^\d+$/.test(w2) ? w2.replace(/^0+/, "") : w2).filter((w2) => w2.length >= 4));
-  const cA = cods(`${item.title} ${A4.MODEL ?? ""}`), cB = cods(`${produto2.name} ${B2.MODEL ?? ""}`);
-  const codigoIgual = [...cA].find((x2) => cB.has(x2));
-  const DIMS = ["WIDTH", "HEIGHT", "LENGTH", "DIAMETER", "NOMINAL_DIAMETER", "SIZE"];
-  let modeloOk = null;
-  const pareceMedida = (x2) => /\d\s*(mm|cm|m|w|kw|v|l|kg|g|pol)\b/i.test(String(x2 ?? ""));
-  const mA = pareceMedida(A4.MODEL) ? "" : norm2(A4.MODEL), mB = pareceMedida(B2.MODEL) ? "" : norm2(B2.MODEL);
-  if (codigoIgual) {
-    modeloOk = true;
-    motivos.push(`c\xF3digo do modelo igual (${codigoIgual})`);
-  } else if (mA && mB) {
-    if (mA === mB && /\d/.test(mA)) {
-      modeloOk = true;
-      motivos.push(`modelo igual (${A4.MODEL})`);
-    } else if (mA === mB) avisos.push(`modelo \xE9 s\xF3 o nome gen\xE9rico (${A4.MODEL}) \u2014 n\xE3o prova que \xE9 o mesmo`);
-    else if (mA.includes(mB) || mB.includes(mA)) avisos.push(`modelo parecido, n\xE3o id\xEAntico (${A4.MODEL} x ${B2.MODEL})`);
-    else if (/\d/.test(mA) && /\d/.test(mB)) {
-      modeloOk = false;
-      conflitos.push(`MODELO: ${A4.MODEL} x ${B2.MODEL}`);
-    } else avisos.push(`modelo escrito diferente (${A4.MODEL} x ${B2.MODEL})`);
-  }
-  const qtd = (titulo, a2) => {
-    const t5 = quantidade(titulo), at2 = Number(a2.UNITS_PER_PACK) || null;
-    return t5 && t5 > 1 ? t5 : at2 || t5;
-  };
-  const qA = qtd(item.title, A4);
-  const qB = qtd(produto2.name, B2);
-  if (qA && qB && qA !== qB) conflitos.push(`QUANTIDADE: ${qA} x ${qB}`);
-  else if (qA && qA > 1 && !qB || qB && qB > 1 && !qA)
-    avisos.push(`quantidade s\xF3 aparece de um lado (${qA ?? "?"} x ${qB ?? "?"}) \u2014 pode ser unidade x kit`);
-  else if (qA && qB) motivos.push(`mesma quantidade (${qA})`);
-  for (const id of CRITICOS) {
-    if (id === "UNITS_PER_PACK") continue;
-    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) {
-      if (codigoIgual && DIMS.includes(id)) avisos.push(`${id} diferente nos dados (${A4[id]} x ${B2[id]}), mas o c\xF3digo do modelo \xE9 o mesmo`);
-      else conflitos.push(`${id}: ${A4[id]} x ${B2[id]}`);
-    }
-  }
-  const txt = (t5, a2) => [t5, ...["DIAMETER", "NOMINAL_DIAMETER", "THREAD_SIZE", "SIZE", "ANGLE", "MODEL", "TAPE_LENGTH", "TAPE_WIDTH"].filter((k2) => !(codigoIgual && DIMS.includes(k2))).map((k2) => a2[k2])].join(" ");
-  const MA = medidasTexto(txt(item.title, A4)), MB = medidasTexto(txt(produto2.name, B2));
-  const nomes = { pol: "BITOLA (pol)", mm: "MEDIDA (mm)", graus: "\xC2NGULO", nxm: "MEDIDA NxM" };
-  for (const k2 of Object.keys(MA)) {
-    const a2 = [...MA[k2]].sort(), b2 = [...MB[k2]].sort();
-    if (a2.length && b2.length) {
-      const contido = a2.every((x2) => b2.includes(x2)) || b2.every((x2) => a2.includes(x2));
-      if (a2.join() === b2.join()) motivos.push(`${nomes[k2]} igual (${a2.join(", ")})`);
-      else if (contido) avisos.push(`${nomes[k2]}: um lado tem mais valores (${a2.join(", ")} x ${b2.join(", ")})`);
-      else conflitos.push(`${nomes[k2]}: ${a2.join(", ")} x ${b2.join(", ")}`);
-    } else if (a2.length || b2.length) avisos.push(`${nomes[k2]} s\xF3 aparece de um lado (${a2.join(", ") || "?"} x ${b2.join(", ") || "?"})`);
-  }
-  const solto = (t5) => [...semAcento2(t5).replace(/\b\d+\s*x\s*\d+(\s*x\s*\d+)?\b/g, " ").matchAll(/(?<![\w.,/])(\d{2})(?![\w.,/])/g)].map((m2) => m2[1]);
-  for (const [lado2, M2, outroTxt] of [["nosso", MA, produto2.name], ["cat\xE1logo", MB, item.title]]) {
-    const outroM = lado2 === "nosso" ? MB : MA;
-    if (M2.mm.size && !outroM.mm.size) {
-      const soltos = solto(outroTxt);
-      if (soltos.length === 1 && ![...M2.mm].some((x2) => Number(x2) === Number(soltos[0]))) conflitos.push(`MEDIDA (mm): ${[...M2.mm].join(", ")} x ${soltos[0]} (sem unidade)`);
-    }
-  }
-  const texto = (t5, a2) => semAcento2([t5, a2.MATERIAL, a2.CONNECTION_TYPE, a2.THREAD_TYPE, a2.CONNECTOR_TYPE, a2.VOLTAGE, a2.POWER, a2.LINE].filter(Boolean).join(" "));
-  const tA = texto(item.title, A4), tB = texto(produto2.name, B2);
-  const grupo = (rotulo, a2, b2, sozinhoEhDuvida = false) => {
-    if (a2.size && b2.size) {
-      if ([...a2].some((x2) => b2.has(x2))) motivos.push(`${rotulo} igual (${[...a2].join("/")})`);
-      else conflitos.push(`${rotulo}: ${[...a2].join("/")} x ${[...b2].join("/")}`);
-    } else if (sozinhoEhDuvida && (a2.size || b2.size)) avisos.push(`${rotulo} s\xF3 aparece de um lado (${[...a2].join("/") || "?"} x ${[...b2].join("/") || "?"})`);
-  };
-  grupo("TIPO DE PE\xC7A", achar(tA, TIPOS), achar(tB, TIPOS));
-  grupo("MATERIAL (fam\xEDlia)", achar(tA, MATERIAIS), achar(tB, MATERIAIS));
-  grupo("LIGA\xC7\xC3O", achar(tA, LIGACAO), achar(tB, LIGACAO));
-  grupo("ROSCA", achar(tA, ROSCA), achar(tB, ROSCA));
-  grupo("LINHA", achar(tA, LINHA), achar(tB, LINHA));
-  const mfA = macho(tA), mfB = macho(tB);
-  if (mfA.size && mfB.size && [...mfA].sort().join() !== [...mfB].sort().join()) conflitos.push(`MACHO/F\xCAMEA: ${[...mfA].join("/")} x ${[...mfB].join("/")}`);
-  const vwA = voltsWatts(tA), vwB = voltsWatts(tB);
-  if (vwA.v.size && vwB.v.size && ![...vwA.v].some((x2) => vwB.v.has(x2))) conflitos.push(`VOLTAGEM: ${[...vwA.v].join("/")} x ${[...vwB.v].join("/")}`);
-  else if (vwA.v.size && !vwB.v.size || vwB.v.size && !vwA.v.size) avisos.push(`VOLTAGEM s\xF3 aparece de um lado (${[...vwA.v].join("/") || "?"} x ${[...vwB.v].join("/") || "?"})`);
-  if (vwA.w.size && vwB.w.size && ![...vwA.w].some((x2) => vwB.w.has(x2))) conflitos.push(`POT\xCANCIA: ${[...vwA.w].join("/")}W x ${[...vwB.w].join("/")}W`);
-  if (opts.precoNosso && opts.precoCatalogo) {
-    const r2 = opts.precoNosso / opts.precoCatalogo;
-    if (r2 > 2.5 || r2 < 0.4) avisos.push(`PRE\xC7O muito diferente: nosso R$ ${opts.precoNosso} x cat\xE1logo R$ ${opts.precoCatalogo} \u2014 pode ser kit x unidade`);
-  }
-  const nl = (x2) => norm2(x2);
-  if (A4.LINE && B2.LINE && nl(A4.LINE) !== nl(B2.LINE) && !nl(A4.LINE).includes(nl(B2.LINE)) && !nl(B2.LINE).includes(nl(A4.LINE)))
-    avisos.push(`LINE escrito diferente: ${A4.LINE} x ${B2.LINE}`);
-  const tierA = achar(semAcento2(item.title), TIERS), tierB = achar(semAcento2(produto2.name), TIERS);
-  if (tierA.size && tierB.size && ![...tierA].some((x2) => tierB.has(x2)))
-    conflitos.push(`LINHA/S\xC9RIE: ${[...tierA].join("/")} x ${[...tierB].join("/")}`);
-  for (const id of FRACOS) {
-    if (id === "LINE") continue;
-    if (A4[id] && B2[id] && !iguaisValor(A4[id], B2[id])) avisos.push(`${id} escrito diferente: ${A4[id]} x ${B2[id]}`);
-  }
-  const qtdDuvida = avisos.some((a2) => a2.startsWith("quantidade s\xF3 aparece") || a2.includes("s\xF3 aparece de um lado (") || a2.startsWith("PRE\xC7O muito diferente"));
-  const soTexto = conflitos.every((c2) => /^(COLOR|MAIN_COLOR):/.test(c2) || gtinIgual && !!gB && /^MODELO:/.test(c2));
-  let veredito;
-  if (conflitos.length) {
-    veredito = soTexto && gtinIgual && marcaOk !== false ? "incerto" : "diferente";
-  } else if (qtdDuvida) {
-    veredito = "incerto";
-  } else if (gtinIgual && marcaOk !== false) {
-    veredito = "mesmo";
-  } else if (marcaOk === true && modeloOk === true) {
-    veredito = "mesmo";
-  } else {
-    veredito = "incerto";
-  }
-  return { veredito, motivos, conflitos, avisos };
-}
+import fs11 from "node:fs";
+import path10 from "node:path";
 
 // src/imagens.ts
 var import_jpeg_js3 = __toESM(require_jpeg_js(), 1);
@@ -77015,18 +77391,10 @@ function slim(it2) {
   };
 }
 async function bulk(ids) {
-  const res = [];
-  for (let i2 = 0; i2 < ids.length; i2 += 20) {
-    const chunk = ids.slice(i2, i2 + 20).join(",");
-    let r2 = await tenta(() => meliGet("/items/bulk", { ids: chunk }));
-    if (!r2.ok) r2 = await tenta(() => meliGet("/items", { ids: chunk }));
-    if (!r2.ok) {
-      anotar("erros", { acao: "ler an\xFAncios em lote", erro: r2.e });
-      continue;
-    }
-    for (const e3 of r2.v) res.push(e3.body || e3);
-  }
-  return res;
+  const r2 = await tenta(() => itensEmLote(ids));
+  if (r2.ok) return r2.v;
+  anotar("erros", { acao: "ler an\xFAncios em lote", erro: r2.e });
+  return [];
 }
 async function buscarIds(q2) {
   const u2 = await userId2();
@@ -77051,7 +77419,7 @@ function classificar(it2, motivo) {
   }
   return "outro";
 }
-async function infracoesTodas(desde, max = 200) {
+async function infracoesTodas(desde, max = 2e3) {
   const u2 = await userId2();
   const d2 = desde || new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
   const res = [];
@@ -77232,14 +77600,16 @@ Regras do dono:
   as duas fotos (os dois links) e o motivo em UMA linha (use o campo "resumo" de reparar_duvidas). Espere ele dizer o que fazer.
   S\xF3 ligue um caso "diferente", ou "incerto" que ainda tenha d\xFAvida, depois do "sim" dele para aquele par.
   Caso que as fotos e os dados confirmam que \xE9 o mesmo produto voc\xEA resolve sozinho (passo 3) e N\xC3O leva ao dono.
-- Pre\xE7o: nunca mude sem o "sim" do dono para aquele an\xFAncio.
+- Pre\xE7o, t\xEDtulo, fotos, atacado e dados de an\xFAncio publicado: s\xF3 com o "sim" do dono. N\xE3o pergunte um por um: junte tudo numa
+  tabela s\xF3 (an\xFAncio | como est\xE1 | como fica), pe\xE7a UM "sim" e aplique com aprovado_pelo_dono=true.
+- Pesquisa de dado que falta: no m\xE1ximo 3 tentativas por produto; depois vai para o relat\xF3rio.
 - N\xE3o trate "Pr\xF3ximos a serem pausados".
 - O que n\xE3o der pela API vai para o relat\xF3rio; o dono faz pelo navegador.
 
 Passos:
 0. reparar_testar_api (primeira vez ou se der erro).
 1. reparar_listar (todos).
-2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) \u2192 corrija s\xF3 o que foi apontado (fotos, ficha t\xE9cnica, t\xEDtulo) com reparar_editar \u2192 reparar_reativar se continuar pausado. Se a API n\xE3o aceitar, reparar_anotar.
+2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) \u2192 prepare s\xF3 o que foi apontado (fotos, ficha t\xE9cnica, t\xEDtulo), ponha todos na tabela \xFAnica, e depois do "sim" aplique com reparar_editar \u2192 reparar_reativar se continuar pausado. Se a API n\xE3o aceitar, reparar_anotar.
 3. PARA VENDER NOVAMENTE e ELEG\xCDVEL PARA CONCORR\xCANCIA: reparar_comparar_catalogo em lotes de at\xE9 20 \u2192
    - "mesmo" com prova pelo c\xF3digo de barras: reparar_ligar_catalogo.
    - "mesmo" com conferir_fotos=true (sem c\xF3digo de barras): reparar_fotos \u2192 VOC\xCA compara as imagens que v\xEAm na resposta.
@@ -77455,10 +77825,11 @@ function registrarReparador(registerTool2) {
     return out(res);
   });
   registerTool2("reparar_editar", {
-    description: "ESCREVE: corrige campos do an\xFAncio apontados na infra\xE7\xE3o (title, pictures, attributes...). Mudar pre\xE7o exige aprovado_pelo_dono=true.",
+    description: "ESCREVE: corrige campos do an\xFAncio apontados na infra\xE7\xE3o (title, pictures, attributes...). S\xF3 com aprovado_pelo_dono=true, depois de UM sim do dono para a tabela com todas as corre\xE7\xF5es.",
     inputSchema: { item_id: external_exports.string(), campos: external_exports.record(external_exports.any()), aprovado_pelo_dono: external_exports.boolean().default(false) }
   }, async ({ item_id, campos, aprovado_pelo_dono }) => {
-    if (("price" in campos || "base_price" in campos) && !aprovado_pelo_dono) return out({ recusado: true, motivo: "Mudan\xE7a de pre\xE7o s\xF3 com o 'sim' do dono." });
+    const nao = recusaSemAprovacao(item_id, campos, aprovado_pelo_dono);
+    if (nao) return out({ recusado: true, motivo: nao });
     try {
       const r2 = await meliPut(`/items/${item_id}`, campos);
       anotar("feitos", { item: item_id, titulo: r2.title, acao: `editado: ${Object.keys(campos).join(", ")}` });
@@ -77549,32 +77920,32 @@ function registrarReparador(registerTool2) {
       precos_para_aprovar: rel.precos,
       erros: rel.erros
     };
-    let arquivo;
+    let arquivo2;
     try {
-      const dir2 = path8.dirname(config2.tokensFile);
-      fs9.mkdirSync(dir2, { recursive: true });
-      arquivo = path8.join(dir2, `relatorio-reparador-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`);
-      fs9.writeFileSync(arquivo, JSON.stringify(r2, null, 2));
+      const dir2 = path10.dirname(config2.tokensFile);
+      fs11.mkdirSync(dir2, { recursive: true });
+      arquivo2 = path10.join(dir2, `relatorio-reparador-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10)}.json`);
+      fs11.writeFileSync(arquivo2, JSON.stringify(r2, null, 2));
     } catch {
     }
-    return out({ ...r2, arquivo });
+    return out({ ...r2, arquivo: arquivo2 });
   });
 }
 
 // src/reajuste.ts
-import fs10 from "node:fs";
-import os6 from "node:os";
-import path9 from "node:path";
+import fs12 from "node:fs";
+import os5 from "node:os";
+import path11 from "node:path";
 var out2 = (o2) => ({ content: [{ type: "text", text: JSON.stringify(o2) }] });
 var msg2 = (e3) => `${e3?.message ?? e3} ${e3?.details ? JSON.stringify(e3.details) : ""}`.trim().slice(0, 250);
 var cent = (n2) => Math.round(n2 * 100) / 100;
-var pasta = () => path9.join(path9.dirname(config2.tokensFile), "reajuste");
-var arquivoPlano = () => path9.join(pasta(), "plano.json");
+var pasta = () => path11.join(path11.dirname(config2.tokensFile), "reajuste");
+var arquivoPlano = () => path11.join(pasta(), "plano.json");
 var salvar = (p) => {
-  fs10.mkdirSync(pasta(), { recursive: true });
-  fs10.writeFileSync(arquivoPlano(), JSON.stringify(p));
+  fs12.mkdirSync(pasta(), { recursive: true });
+  fs12.writeFileSync(arquivoPlano(), JSON.stringify(p));
 };
-var ler = () => fs10.existsSync(arquivoPlano()) ? JSON.parse(fs10.readFileSync(arquivoPlano(), "utf8")) : void 0;
+var ler2 = () => fs12.existsSync(arquivoPlano()) ? JSON.parse(fs12.readFileSync(arquivoPlano(), "utf8")) : void 0;
 var trabalho;
 async function paralelo(itens, n2, f2) {
   let k2 = 0;
@@ -77637,11 +78008,11 @@ function csv(p) {
     txt(l2.atacado.map((t5) => t5.preco ? `${t5.min}+ = ${num(t5.preco)}` : `${t5.min}+ = ${JSON.stringify(t5.bruto)}`).join(" | ")),
     l2.passa_79 ? "SIM" : ""
   ].join(";"));
-  const downloads = path9.join(os6.homedir(), "Downloads");
-  const dir2 = fs10.existsSync(downloads) ? downloads : pasta();
-  const arq = path9.join(dir2, `copia-precos-mercado-livre-${p.criado.slice(0, 19).replace(/[:T]/g, "-")}.csv`);
-  fs10.mkdirSync(dir2, { recursive: true });
-  fs10.writeFileSync(arq, "\uFEFF" + linhas.join("\r\n"));
+  const downloads = path11.join(os5.homedir(), "Downloads");
+  const dir2 = fs12.existsSync(downloads) ? downloads : pasta();
+  const arq = path11.join(dir2, `copia-precos-mercado-livre-${p.criado.slice(0, 19).replace(/[:T]/g, "-")}.csv`);
+  fs12.mkdirSync(dir2, { recursive: true });
+  fs12.writeFileSync(arq, "\uFEFF" + linhas.join("\r\n"));
   return arq;
 }
 async function simular(percentual) {
@@ -77765,7 +78136,7 @@ function registrarReajuste(registerTool2) {
     inputSchema: { percentual: external_exports.number().min(0.1).max(100) }
   }, async ({ percentual }) => {
     if (trabalho?.rodando) return out2({ aviso: "j\xE1 tem um trabalho rodando", trabalho });
-    if (ler()?.linhas.some((l2) => l2.feito)) return out2({ aviso: "J\xE1 h\xE1 an\xFAncios reajustados neste plano. Simular de novo somaria o percentual duas vezes. S\xF3 apague plano.json se o dono pedir um reajuste novo.", pasta: pasta() });
+    if (ler2()?.linhas.some((l2) => l2.feito)) return out2({ aviso: "J\xE1 h\xE1 an\xFAncios reajustados neste plano. Simular de novo somaria o percentual duas vezes. S\xF3 apague plano.json se o dono pedir um reajuste novo.", pasta: pasta() });
     emSegundoPlano("simulacao", () => simular(percentual));
     return out2({ iniciado: "simulacao" });
   });
@@ -77774,7 +78145,7 @@ function registrarReajuste(registerTool2) {
     inputSchema: { confirmacao: external_exports.literal("SIM, ALTERAR OS ANUNCIOS"), quantidade: external_exports.number().int().min(1).max(5e3).optional(), item_ids: external_exports.array(external_exports.string()).optional() }
   }, async ({ quantidade: quantidade2, item_ids }) => {
     if (trabalho?.rodando) return out2({ aviso: "j\xE1 tem um trabalho rodando", trabalho });
-    const p = ler();
+    const p = ler2();
     if (!p) return out2({ aviso: "Rode reajuste_simular primeiro." });
     if (!quantidade2 && !item_ids?.length) return out2({ aviso: "Informe quantidade (teste com 5) ou item_ids." });
     const alvo = p.linhas.filter((l2) => !l2.feito && (!item_ids?.length || item_ids.includes(l2.id))).slice(0, quantidade2);
@@ -77798,15 +78169,15 @@ function registrarReajuste(registerTool2) {
     description: "Somente leitura: andamento e resumo da simula\xE7\xE3o ou do reajuste.",
     inputSchema: {}
   }, async () => {
-    const p = ler();
+    const p = ler2();
     return out2({ trabalho, resumo: p && !trabalho?.rodando ? resumo(p) : void 0 });
   });
 }
 
 // src/candidatos.ts
-import fs11 from "node:fs";
-import os7 from "node:os";
-import path10 from "node:path";
+import fs13 from "node:fs";
+import os6 from "node:os";
+import path12 from "node:path";
 var cache = null;
 function semAcento3(t5) {
   return t5.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -77818,7 +78189,8 @@ function tokens2(t5) {
 function casou(produto2, titulo) {
   const tk = tokens2(produto2);
   const alvo = semAcento3(titulo);
-  return tk.length ? tk.filter((t5) => alvo.includes(t5)).length / tk.length : 0;
+  if (medidasBatem(produto2, titulo) === false && medidasBatem(titulo, produto2) === false) return 0;
+  return tk.length ? tk.filter((t5) => /\d/.test(t5) ? temInteiro(alvo, t5) : alvo.includes(t5)).length / tk.length : 0;
 }
 async function paralelo2(lista, n2, fn2) {
   const out3 = new Array(lista.length);
@@ -77874,20 +78246,10 @@ async function meusAnuncios(get, userId3, forcar = false) {
   if (!forcar && cache && Date.now() - cache.em < 10 * 6e4) return cache.itens;
   tentativas.length = 0;
   const ids = await listarIds(get, userId3);
-  const blocos = [];
-  for (let i2 = 0; i2 < ids.length; i2 += 20) blocos.push(ids.slice(i2, i2 + 20));
-  const partes = await paralelo2(blocos, 4, async (b2) => {
-    for (const attrs of ["id,title,status,price", void 0]) {
-      try {
-        const m2 = await get("/items", { ids: b2.join(","), attributes: attrs });
-        return m2.filter((e3) => e3.code === 200 && e3.body).map((e3) => e3.body);
-      } catch (e3) {
-        tentativas.push(`itens: ${e3.message.slice(0, 70)}`);
-      }
-    }
+  const itens = (await itensEmLote(ids).catch((e3) => {
+    tentativas.push(`itens: ${e3.message.slice(0, 70)}`);
     return [];
-  });
-  const itens = partes.flat();
+  })).map((x2) => ({ id: String(x2.id), title: String(x2.title ?? ""), status: String(x2.status ?? ""), price: Number(x2.price) }));
   if (itens.length) cache = { em: Date.now(), itens };
   return itens;
 }
@@ -77902,9 +78264,9 @@ async function avaliarProdutos(get, userId3, produtos) {
   let fonte = "api";
   if (!meus.length) {
     try {
-      const dir2 = path10.join(os7.homedir(), ".mcp-mercadolivre", "fichas");
-      for (const f2 of fs11.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
-        const j2 = JSON.parse(fs11.readFileSync(path10.join(dir2, f2), "utf8"));
+      const dir2 = path12.join(os6.homedir(), ".mcp-mercadolivre", "fichas");
+      for (const f2 of fs13.readdirSync(dir2).filter((x2) => x2.endsWith(".json"))) {
+        const j2 = JSON.parse(fs13.readFileSync(path12.join(dir2, f2), "utf8"));
         const t5 = j2.titulo || j2.nome_produto;
         if (t5) meus.push({ id: `SKU ${j2.sku ?? f2.replace(/\.json$/, "")}`, title: t5, status: "ficha", price: 0 });
       }
@@ -77950,37 +78312,43 @@ async function avaliarProdutos(get, userId3, produtos) {
 
 // src/skills-embutidas.ts
 var SKILLS = {
-  "anunciar-mercado-livre": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Anunciar no Mercado Livre (JadyponHidro)\n\nPelas ferramentas do servidor Mercado Livre (API). Chrome s\xF3 na confer\xEAncia final. Produto passado = publicar direto, sem pr\xE9via e sem "posso publicar?". Portugu\xEAs simples.\n\n## Antes\n- Precisa do SKU do UpSeller. Khalil mandou s\xF3 o nome? `salvar_ficha_produto` sem `sku` lista as fichas recentes; pegue a certa. Sem ficha: rode antes a skill `cadastrar-produto-upseller-formulario`.\n- Casa Mimosa: s\xF3 produto pronto para retirar (`dados_fornecedor` com `retirada` = imediata). ENCOMENDA (ex.: 90 dias) nunca se anuncia.\n- N\xE3o anunciar: marca Tigre, caixas d\'\xE1gua, tanques, itens muito grandes. Nunca ligar ao cat\xE1logo.\n- An\xFAncio J\xC1 EXISTENTE: autoriza\xE7\xE3o antes de mudar pre\xE7o, t\xEDtulo ou dados (completar o vazio pode direto).\n\n## Passo a passo (poucas chamadas)\n1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se Khalil disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem lucro vale a regra padr\xE3o: R$ 5 abaixo de R$ 60, 10% do pre\xE7o acima. Produto barato com lucro pequeno demais: pode subir o lucro sozinho). Caixa d\'\xE1gua/Premium: `listing_type_id: gold_pro`. Ele devolve categoria, `vazias`, `sugestoes_ml`, fotos e `preco` (com atacado).\n   - Categoria estranha? Use uma de `outras_categorias` e chame de novo com `category_id`.\n   - T\xEDtulo com aviso de tamanho: encurte mantendo as palavras de busca e mande `title`.\n   - `fotos` "NENHUMA" ou menos de 3: rode o Buscador de Fotos (`salvar_foto_produto` com `urls_imagem` = fotos do fornecedor e `paginas_fotos` = `fotos_paginas` da pesquisa), descarte repetidas e siga; ainda menos de 3 depois de publicar: "Gerar fotos com IA" no editor do an\xFAncio.\n2. Preencha TODAS as `vazias`, nenhuma em branco:\n   - O que a ficha/descri\xE7\xE3o j\xE1 diz e o que \xE9 \xF3bvio do produto: direto.\n   - `sugestoes_ml` que estiverem certas: use.\n   - O resto: **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n   - Lista fechada: mande o nome do valor (`value_name`), o servidor acha o id. N\xFAmero com unidade ("30 cm"). `value_id: "-1"` s\xF3 quando a caracter\xEDstica n\xE3o existe no produto.\n3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (estoque da fonte; produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado` (`min_quantity` + `discount_percent`), `attributes` = s\xF3 as que voc\xEA preencheu no passo 2. A ficha j\xE1 p\xF5e t\xEDtulo, descri\xE7\xE3o, EAN, marca, modelo, embalagem, SKU, fotos, garantia de f\xE1brica 3 meses, Flex e retirada. Se ele recusar listando vazias, preencha essas e chame de novo.\n   - Kit/caixa fechada: t\xEDtulo come\xE7a pela quantidade total ("Kit 10 Joelhos\u2026", "1500 Pregos\u2026"); custo da ficha j\xE1 \xE9 do kit.\n   - Galvanizados: "[Pe\xE7a] [\xC2ngulo/Tipo] Galvanizado [Medida] Rosca BSP [F\xEAmea/Macho] - Segurimax", marca Segurimax.\n   - Varia\xE7\xF5es (v\xE1rias medidas): um an\xFAncio s\xF3, `variations` com estoque de cada uma.\n4. **Confer\xEAncia (obrigat\xF3ria, barata):** uma aba no Chrome (jadypon@gmail.com) em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s. Sem print: use `find` para "Voc\xEA recebe" do an\xFAncio e `find` para "exclama\xE7\xE3o/alerta vermelho no pre\xE7o de atacado ou no an\xFAncio".\n   - "Voc\xEA recebe" diferente do `preco.voce_recebe` em mais de R$ 0,50 (ou `frete_fonte` pedindo para conferir): custo de envio real = pre\xE7o \u2212 `tarifa_total` \u2212 "Voc\xEA recebe" da tela. Chame `calcular_preco` com `ficha`, `category_id`, o lucro pedido e `frete_vendedor` = esse valor; se o pre\xE7o mudar, `update_item` com o novo pre\xE7o e o `wholesale` novo, e confira a tela de novo.\n   - Exclama\xE7\xE3o vermelha no atacado com pre\xE7o sugerido pelo ML: coloque o pre\xE7o sugerido (`set_wholesale_prices` com `price` naquela faixa), confira que ainda sobra lucro (`calcular_preco` com `preco`) e que o alerta sumiu. Alerta sem sugest\xE3o: tire a faixa.\n   - S\xF3 se alguma caracter\xEDstica ficou vazia (publicada com `allow_empty_optional`): no editor `https://vendedores.mercadolivre.com.br/anuncios/<ID>/modificar`, bot\xE3o "Sugerir caracter\xEDsticas" da se\xE7\xE3o vazia e "Confirmar".\n   - Feche a aba.\n\n## Resposta final (curta)\nAlerta vermelho primeiro (onde, motivo, o que fez). Depois: link, pre\xE7o, "Voc\xEA recebe", lucro, atacado, o que veio de estimativa/produto parecido. N\xE3o repita o an\xFAncio no chat.\n\nConta desconectada: `connect_account` (p\xE1gina local; nunca pe\xE7a App ID ou senha no chat).',
-  "cadastrar-produto-upseller-formulario": '## Regras (as mesmas do fluxo-produto-novo-ml, valem acima de tudo)\n- O pedido j\xE1 \xE9 a autoriza\xE7\xE3o: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento.\n- Nunca desista e nunca escreva "n\xE3o achei": sem limite de tentativas; troque o termo, a fonte, o nome do modelo e pesquise de novo.\n- Ordem de fontes: fornecedor (`dados_fornecedor` para Casa Mimosa / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML.\n- Produto parecido s\xF3 para peso, medidas, NCM e CEST. EAN e fotos sempre do modelo exato. EAN do fornecedor vale sem segunda fonte; cat\xE1logo do ML com o MESMO produto vence em conflito.\n- M\xEDnimo 3 fotos diferentes por produto, a 1\xAA a foto principal; se faltar depois de todas as buscas, "Gerar fotos com IA" no editor do an\xFAncio do ML.\n- Lote: um produto travado n\xE3o trava o lote; siga e volte nele no fim. Revise um por um e entregue UMA tabela no final.\n\n# Cadastrar produto no UpSeller (formul\xE1rio no Chrome)\n\nSem planilha, sem perguntar. Recebe nome do produto (e c\xF3digo ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Chrome do jadypon@gmail.com (Claude in Chrome). V\xE1rios produtos: um por vez, na mesma aba. Nenhum campo em branco.\n\n## 1. Dados (pesquise o MODELO EXATO)\n- **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: nunca `get_page_text` nem print; pesquise o c\xF3digo e leia s\xF3 o item com `javascript_tool`: `const t=document.body.innerText;const i=t.indexOf(\'C\xF3d.: \'+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Se Khalil j\xE1 mandou nome, custo e Emb., nem abra. Dois pre\xE7os (vermelho = promo\xE7\xE3o, azul = normal): SEMPRE o azul, o maior.\n- **Embalagem m\xEDnima:** "Emb." PC0025 = pacote com 25. S\xF3 vende fechado: custo = unit\xE1rio \xD7 quantidade, t\xEDtulo "Kit 25 \u2026", peso e medidas do kit, descri\xE7\xE3o com "Conte\xFAdo da embalagem: 25 unidades".\n- **Palavras do t\xEDtulo:** UMA `search_products` para ver as palavras que os an\xFAncios repetem no t\xEDtulo.\n- **Pesquisa:** Casa Mimosa: `dados_fornecedor` primeiro (EAN, custo, fotos, especifica\xE7\xF5es, gr\xE1tis). Se `retirada` n\xE3o for "imediata" (ENCOMENDA), pare: esse produto n\xE3o se cadastra nem se anuncia. Depois `pesquisar_dados_produto` (nome exato + marca + c\xF3digo do modelo; insiste sozinho at\xE9 6 rodadas e devolve `fotos_paginas`). O que ficar em `nao_achei`: chame de novo com o c\xF3digo do fabricante, depois WebSearch, depois `perguntar_gemini` com UMA pergunta s\xF3 do que falta (nome exato, marca, c\xF3digo e o site de cada dado). Resposta incompleta: pergunte de novo com outros termos, sem limite, at\xE9 completar. NCM/CEST s\xF3 de site de tabela: confira com a "Class. Fiscal" do fornecedor.\n- **EAN: OBRIGAT\xD3RIO** e real, da mesma marca e modelo (sem ele o ML recusa). Vale se veio com site de fonte (Gemini com fonte, Magalu Empresas, distribuidora, ficha do fabricante); EAN Fertak = 7908642 + c\xF3digo. Nunca de produto parecido, nunca inventado. N\xE3o achou: rode de novo a ordem de fontes com outros termos e o cat\xE1logo do ML (`search_catalog`) at\xE9 achar; nunca salve sem EAN e nunca entregue com EAN faltando.\n- **T\xEDtulo de venda** at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula, sem emoji: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: "Torques Armador 12 Corta Dobra Arma\xE7\xE3o De Ferro Vergalh\xE3o". O ML puxa este t\xEDtulo.\n- **Descri\xE7\xE3o** at\xE9 1000 caracteres, texto puro: "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; ESPECIFICA\xC7\xD5ES T\xC9CNICAS em "Campo: valor". S\xF3 dados confirmados, sem prometer norma/certifica\xE7\xE3o.\n- **Peso e medidas:** do produto EMBALADO, gramas e cm, sempre arredondados para cima. Acqualimp: planilha Acqualimp, aba "Tabela de Pesos e Medidas".\n- **NCM/CEST:** NCM na ficha do fornecedor ("Class. Fiscal") ou pesquisa; CEST pelo NCM, sem pontos.\n- **SKU:** s\xF3 n\xFAmeros e que n\xE3o exista no UpSeller (pode ser o c\xF3digo Eletroleste se num\xE9rico). UpSeller acusou duplicado: some 1 e tente de novo.\n\n## 2. Ficha e formul\xE1rio (nesta ordem)\n1. `salvar_ficha_produto` com todos os dados (lista na se\xE7\xE3o 3) ANTES do formul\xE1rio.\n2. `script_upseller` com `sku` e `categoria` (a mais pr\xF3xima das existentes: \xC1gua Fria, Ferramentas, Utilidades, Prego\u2026) e `link_fornecedor`.\n3. Aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` e `javascript_tool` UMA vez com o script devolvido. Ele preenche tudo (inclusive c\xF3digo de barras, categoria, NCM e CEST) e clica em Salvar. Leia s\xF3 a linha de resultado: "SALVO com sucesso" = pronto; "SKU duplicado" = SKU + 1, salve a ficha de novo e rode outra vez; "PROBLEMAS" = corrija o dado e rode de novo. Sem print, sem ler a p\xE1gina. Feche a aba.\n\n## 3. Dados da ficha (obrigat\xF3rio, \xE9 o que o UpSeller e o an\xFAncio do ML puxam)\n`salvar_ficha_produto` com: `sku`, `titulo`, `nome_produto` (o nome usado no Buscador de Fotos, ou o nome que Khalil mandou), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do an\xFAncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos` (arquivos do Buscador, se houver nesta conversa), `caracteristicas` (tudo o mais que a pesquisa confirmou: Material, Cor, Comprimento, Di\xE2metro, Voltagem\u2026) e `estimados` (campos que vieram de estimativa ou produto parecido).\n\n## Resposta final (curta)\nSKU, t\xEDtulo, EAN com a fonte, custo, peso/medidas, NCM/CEST, fotos achadas e o que veio de estimativa ou produto parecido.',
-  "fluxo-produto-novo-ml": '# Produto novo: fornecedor \u2192 dados \u2192 fotos \u2192 UpSeller \u2192 Mercado Livre\n\n## Regras que valem acima de tudo (sem exce\xE7\xE3o)\n\n1. **O pedido j\xE1 \xE9 a autoriza\xE7\xE3o.** N\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento. Buscar foto fora, pesquisar de novo, refazer, corrigir, usar a IA de fotos do ML: tudo j\xE1 est\xE1 liberado.\n2. **Nunca desista e nunca escreva "n\xE3o achei".** Faltou dado: pesquise de novo com outro termo, outra fonte, outro nome do modelo. N\xE3o existe limite de tentativas: o Gemini \xE9 pago e ilimitado.\n3. **Ordem fixa de fontes** (passe para a pr\xF3xima s\xF3 quando a anterior n\xE3o trouxer, e volte a girar a roda se preciso): fornecedor (`dados_fornecedor` / site Eletroleste) \u2192 `pesquisar_dados_produto` \u2192 `pesquisar_dados_produto` de novo com o c\xF3digo do fabricante \u2192 WebSearch \u2192 `perguntar_gemini` s\xF3 com o que falta \u2192 cat\xE1logo do ML (`search_catalog`).\n4. **Produto parecido** vale s\xF3 para peso, medidas, NCM e CEST (marque em `estimados`). **EAN e fotos: sempre do modelo exato.**\n5. **EAN em conflito:** cat\xE1logo do ML com o MESMO produto (marca, modelo, cor, medida) vence. EAN que veio do fornecedor vale sem segunda fonte.\n6. **Lote:** 4 rodadas de 5 produtos, sem parar entre elas. Um produto travado n\xE3o trava o lote: siga e volte nele no fim com outras fontes.\n7. **Economia de token:** nada de print ou p\xE1gina inteira quando um `find`/`javascript_tool` curto resolve; chamadas independentes em paralelo.\n8. **Entrega:** s\xF3 no final, depois de revisar um por um. Uma tabela: SKU | t\xEDtulo | link | pre\xE7o | Voc\xEA recebe | fotos | ok.\n\n## Caminho r\xE1pido (lote de 1 a 20, meta 15-20 min): use sempre\n1. Escolha voc\xEA os produtos. Casa Mimosa: `dados_fornecedor` por termo (gr\xE1tis). Eletroleste: UM `javascript_tool` na busca do site logado l\xEA c\xF3digo, pre\xE7o azul (o maior) e Emb. de v\xE1rios itens.\n2. `preparar_lote` com todos numa chamada \u2192 `status_lote` at\xE9 pronto. Ele baixa TODAS as fotos do fornecedor (recorta a margem e amplia), e o Gemini pesquisa s\xF3 dados (EAN, NCM, CEST, peso, medidas, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas).\n3. `FALTA` de dado: `perguntar_gemini` em texto livre + `salvar_ficha_produto`. Medida estimada: produto parecido, um pouco para cima.\n4. Fotos: j\xE1 est\xE3o na ficha. N\xE3o busque na internet; s\xF3 se `fotos_fornecedor` = 0, `salvar_foto_produto`.\n5. UpSeller: `script_upseller` de 3 em 3 numa aba da lista de produtos do UpSeller.\n6. ML: `publicar_lote` com todos os SKUs \u2192 `status_lote` at\xE9 pronto.\n7. `FALTA_FOTO`: no fim, editor de cada an\xFAncio + `script_fotos_ia`.\n8. Tabela final.\n\n## Passo a passo por produto\n\n### 1. Fornecedor (d\xE1 a FOTO BASE: a 1\xAA foto do an\xFAncio vem de onde o produto foi achado)\n- **Casa Mimosa:** `dados_fornecedor` com a refer\xEAncia exata + `pasta` (+ `nome_arquivo`). Traz `retirada` (s\xF3 "imediata" pode ser anunciado; ENCOMENDA = descarte), EAN, custo (j\xE1 o maior pre\xE7o), especifica\xE7\xF5es e link, e j\xE1 salva as fotos oficiais na pasta. Elas s\xE3o a base.\n- **Eletroleste:** custo no site (logado no Chrome) lendo s\xF3 o item com `javascript_tool`; dois pre\xE7os = o azul, o maior. "Emb." PC0025 = kit de 25 (custo \xD7 25, t\xEDtulo "Kit 25 \u2026"). A foto base vem pelo Buscador com `codigo` = c\xF3digo Eletroleste.\n\n### 2. Dados\n- `pesquisar_dados_produto` com nome exato + marca + c\xF3digo do modelo (todas as do lote em paralelo). Ele pesquisa no Google pelo Gemini, insiste sozinho e devolve `achou`, `nao_achei` e `fotos_paginas`.\n- Veio `nao_achei` ou `erro_gemini`: `perguntar_gemini` em TEXTO LIVRE (nunca pe\xE7a "s\xF3 JSON": a\xED o Gemini n\xE3o pesquisa) com tudo que falta e o site de cada dado; depois WebSearch; repita at\xE9 completar.\n- T\xEDtulo de venda at\xE9 60 caracteres no padr\xE3o ML com as palavras que o cliente busca (kit: come\xE7a pela quantidade total). Descri\xE7\xE3o em texto puro, sem promessas de norma.\n\n### 3. Fotos (m\xEDnimo 3 diferentes; 1\xAA = foto base do fornecedor)\n- Complete com `salvar_foto_produto`: `produto`, `marca`, `modelo`, `pasta`, `paginas_fotos` = `fotos_paginas` da pesquisa (Eletroleste: `codigo`).\n- Olhe a imagem que ele devolve e descarte (`descartar_fotos`): repetida ou quase igual (mesma foto de outra loja), logo/selo (ex.: "Dispon\xEDvel no Google Play"), desenho t\xE9cnico, ambiente, pessoa, outro modelo.\n- Foto pequena (menos de 500 px) o `create_item` tira sozinho e avisa.\n- Menos de 3: chame de novo com outro termo/p\xE1gina. Ainda menos de 3: siga; depois de publicar, IA de fotos do ML (passo 5).\n\n### 4. UpSeller (uma chamada de JavaScript)\n- `salvar_ficha_produto` PRIMEIRO com todos os dados e `fotos` (a base primeiro). SKU s\xF3 n\xFAmeros e in\xE9dito: maior SKU das fichas (`salvar_ficha_produto` sem sku) + 1.\n- `script_upseller` (sku, categoria do UpSeller: \xC1gua Fria, Ferramentas, Utilidades\u2026) \u2192 aba no Chrome em `https://app.upseller.com/pt/products/product-add?productType=single` \u2192 `javascript_tool` UMA vez com o script \u2192 leia s\xF3 a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha com o novo SKU e rode de novo. Sem print, sem ler a p\xE1gina, sem clicar campo por campo.\n\n### 5. Mercado Livre\n- `preparar_anuncio` (ficha = SKU) \u2192 preencha TODAS as `vazias` (ficha, `sugestoes_ml`, pesquisa) \u2192 `create_item` uma vez (ficha, pre\xE7o, estoque 25 para produto novo, atacado).\n- Confer\xEAncia no painel `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`: "Voc\xEA recebe" bate com o c\xE1lculo; exclama\xE7\xE3o vermelha no atacado = coloque o pre\xE7o sugerido pelo ML.\n- `create_item` devolveu `FALTA_FOTO`: editor `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` \u2192 se\xE7\xE3o Fotos \u2192 "Gerar fotos" \u2192 "Adicionar" nas que mostram o produto certo at\xE9 ter 3 ou mais \u2192 a IA p\xF5e a foto dela como capa: arraste a foto base (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 "Confirmar". Caracter\xEDstica vazia: "Sugerir caracter\xEDsticas".\n\n### 6. Revis\xE3o final (obrigat\xF3ria)\nPara cada an\xFAncio: t\xEDtulo, EAN, todas as caracter\xEDsticas, descri\xE7\xE3o, 3+ fotos sem repeti\xE7\xE3o e principal primeiro, pre\xE7o e atacado sem alerta. Corrija o que achar e s\xF3 ent\xE3o entregue a tabela.\n\n## Escolher o lote (quando Khalil pede "20 produtos")\n- **S\xF3 pronta entrega (regra do Khalil):** ele busca o produto na hora na Casa Mimosa. Escolha SOMENTE produto com `retirada` = "imediata" no `dados_fornecedor`. Produto em ENCOMENDA (o site mostra "Disponibilidade: encomenda, dispon\xEDvel em 90 dias") NUNCA entra: descarte e escolha outro. "N\xE3o confirmado": confira a p\xE1gina (Disponibilidade imediata) ou descarte. Anunciar produto de encomenda gera cancelamento e preju\xEDzo.\n- Voc\xEA escolhe. Linhas/marcas que ele ainda n\xE3o anuncia (j\xE1 tem Eda, Fertak, Waft, Lorenzetti). Nada de Tigre, caixas d\'\xE1gua, tanques ou itens grandes.\n- Casa Mimosa: `dados_fornecedor` por categoria/termo. Eletroleste: lista curta via `javascript_tool` (nome, c\xF3digo, pre\xE7o).\n- `calcular_preco` para o pre\xE7o de venda e `avaliar_produtos_candidatos` UMA vez para tirar os que ele j\xE1 anuncia.\n\nAn\xFAncio J\xC1 publicado: n\xE3o mude pre\xE7o, t\xEDtulo ou dados sem "sim" do Khalil (completar campo vazio pode).'
+  "anunciar-mercado-livre": '# Anunciar no Mercado Livre (JadyponHidro)\n\nPublica pela API. Produto passado = publicar direto, sem pr\xE9via. V\xE1rios SKUs com ficha: `publicar_lote` + `status_lote` (skill fluxo-produto-novo-ml, passo 6). Abaixo, um an\xFAncio s\xF3 ou com varia\xE7\xF5es.\n\n## Limites (iguais nas 3 skills, valem acima de tudo)\n- **Autoriza\xE7\xE3o:** produto novo j\xE1 est\xE1 autorizado do in\xEDcio ao fim. N\xE3o pergunte, n\xE3o mande andamento. Responda s\xF3 no final.\n- **Pesquisa: s\xF3 gr\xE1tis e no m\xE1ximo 3 tentativas por produto.** Casa Mimosa: `dados_fornecedor` primeiro. Depois `pesquisar_dados_produto` UMA vez (nome exato + marca + modelo + medida): ele troca as palavras sozinho e para. Voltou `parar_e_avisar` ou `PARAR`: n\xE3o pesquise mais em lugar nenhum. S\xF3 se voltar `gemini_aviso` com `proximo_passo` (sem chave ou sem cota): Gemini do Chrome, no m\xE1ximo 2 mensagens por produto.\n- **O que faltou depois disso:** peso, medidas, NCM e CEST = valor de produto muito parecido, um pouco para cima (marque em `estimados`). EAN = nunca de parecido, nunca inventado: produto fica PENDENTE e vai para o resumo.\n- **EAN:** o do fornecedor vale sem segunda fonte; se o cat\xE1logo do ML tem EXATAMENTE o mesmo produto, vale o do cat\xE1logo.\n- **Fotos:** m\xEDnimo 3 diferentes do modelo exato, a do fornecedor primeiro. Faltou: IA de fotos do ML no editor (`script_fotos_ia`).\n- **An\xFAncio j\xE1 publicado:** pre\xE7o, t\xEDtulo, atacado, fotos e dados s\xF3 com "sim" do Khalil. Junte tudo numa tabela e pe\xE7a um "sim" s\xF3. An\xFAncio publicado nas \xFAltimas 24 h pelo plugin pode ser ajustado direto. Produto sem estoque no fornecedor: pause direto, sem perguntar.\n- **Lote:** um produto travado n\xE3o trava os outros. No final revise um por um e entregue UMA tabela.\n\n## Passo a passo\n0. Precisa da ficha do SKU. S\xF3 o nome? `salvar_ficha_produto` sem `sku` lista as recentes. Sem ficha: skill `cadastrar-produto-upseller-formulario`. N\xE3o anunciar Tigre, caixas d\'\xE1gua, tanques, cloro. Produto novo n\xE3o se liga ao cat\xE1logo (ele mesmo liga depois).\n1. `preparar_anuncio` com `ficha` = SKU (e o lucro, se ele disse: `lucro_reais`, `lucro_percent_custo` ou `lucro_percent_venda`; sem isso: R$ 5 abaixo de R$ 60, 10% do pre\xE7o acima). Premium: `listing_type_id: gold_pro`. Categoria estranha: use uma de `outras_categorias` em `category_id`.\n2. Preencha TODAS as `vazias`: primeiro o que a ficha diz e o \xF3bvio do produto, depois `sugestoes_ml` certas, depois a pesquisa (limite acima). Lista fechada: mande o nome em `value_name`. N\xFAmero com unidade ("30 cm"). `value_id: "-1"` s\xF3 quando a caracter\xEDstica n\xE3o existe no produto.\n3. `create_item` UMA vez: `ficha`, `category_id`, `price` (= `preco.preco`), `available_quantity` (produto novo da Eletroleste: 25), `wholesale` = faixas de `preco.atacado`, `attributes` = s\xF3 as do passo 2. A ficha j\xE1 p\xF5e t\xEDtulo, descri\xE7\xE3o, EAN, marca, embalagem, SKU, fotos, garantia de f\xE1brica 3 meses, Flex e retirada. Recusou: preencha o que ele lista e chame de novo.\n   - `preco.frete_desconhecido`: n\xE3o publique ainda; rode `preparar_anuncio` de novo.\n   - Kit/caixa fechada: t\xEDtulo come\xE7a pela quantidade total ("Kit 10 Joelhos\u2026", "1500 Pregos\u2026").\n   - Galvanizados: "[Pe\xE7a] [\xC2ngulo/Tipo] Galvanizado [Medida] Rosca BSP [F\xEAmea/Macho] - Segurimax".\n   - V\xE1rias medidas: um an\xFAncio s\xF3, `variations` com estoque e EAN de cada uma.\n   - Segundo an\xFAncio do mesmo SKU (ex.: vers\xE3o Premium) s\xF3 se ele pediu: `outro_anuncio_mesmo_sku: true` e t\xEDtulo refeito.\n4. **Confer\xEAncia:** uma aba em `https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, espere ~8 s, s\xF3 `find`, sem print.\n   - "Voc\xEA recebe" diferente do calculado em mais de R$ 0,50: envio real = pre\xE7o \u2212 `tarifa_total` \u2212 "Voc\xEA recebe" da tela. `calcular_preco` com `frete_vendedor` = esse valor; se mudar, `update_item` com pre\xE7o e `wholesale` novos.\n   - Exclama\xE7\xE3o vermelha no atacado: `set_wholesale_prices` com o pre\xE7o sugerido pelo ML, se ainda sobra lucro. Sem sugest\xE3o: tire a faixa.\n   - `FALTA_FOTO`: `script_fotos_ia` no editor.\n\n## Resposta final (curta)\nAlerta vermelho primeiro (onde, motivo, o que fez). Depois link, pre\xE7o, "Voc\xEA recebe", lucro, atacado, fotos, o que foi estimado e o que ficou pendente.\n\nConta desconectada: `connect_account` (p\xE1gina local; nunca pe\xE7a App ID ou senha no chat).',
+  "cadastrar-produto-upseller-formulario": '# Cadastrar produto no UpSeller (formul\xE1rio no Chrome)\n\nRecebe nome do produto (e c\xF3digo ou print do fornecedor), pesquisa, preenche TUDO, salva e grava a ficha. Sem planilha. Chrome do jadypon@gmail.com. Nenhum campo em branco. V\xE1rios produtos: use a skill fluxo-produto-novo-ml (`preparar_lote`).\n\n## Limites (iguais nas 3 skills, valem acima de tudo)\n- **Autoriza\xE7\xE3o:** produto novo j\xE1 est\xE1 autorizado do in\xEDcio ao fim. N\xE3o pergunte, n\xE3o mande andamento. Responda s\xF3 no final.\n- **Pesquisa: s\xF3 gr\xE1tis e no m\xE1ximo 3 tentativas por produto.** Casa Mimosa: `dados_fornecedor` primeiro. Depois `pesquisar_dados_produto` UMA vez (nome exato + marca + modelo + medida): ele troca as palavras sozinho e para. Voltou `parar_e_avisar` ou `PARAR`: n\xE3o pesquise mais em lugar nenhum. S\xF3 se voltar `gemini_aviso` com `proximo_passo` (sem chave ou sem cota): Gemini do Chrome, no m\xE1ximo 2 mensagens por produto.\n- **O que faltou depois disso:** peso, medidas, NCM e CEST = valor de produto muito parecido, um pouco para cima (marque em `estimados`). EAN = nunca de parecido, nunca inventado: produto fica PENDENTE e vai para o resumo.\n- **EAN:** o do fornecedor vale sem segunda fonte; se o cat\xE1logo do ML tem EXATAMENTE o mesmo produto, vale o do cat\xE1logo.\n- **Fotos:** m\xEDnimo 3 diferentes do modelo exato, a do fornecedor primeiro. Faltou: IA de fotos do ML no editor (`script_fotos_ia`).\n- **An\xFAncio j\xE1 publicado:** pre\xE7o, t\xEDtulo, atacado, fotos e dados s\xF3 com "sim" do Khalil. Junte tudo numa tabela e pe\xE7a um "sim" s\xF3. An\xFAncio publicado nas \xFAltimas 24 h pelo plugin pode ser ajustado direto. Produto sem estoque no fornecedor: pause direto, sem perguntar.\n- **Lote:** um produto travado n\xE3o trava os outros. No final revise um por um e entregue UMA tabela.\n\n## 1. Dados\n- **Custo:** da fonte que Khalil indicar (NOVA ERA, Eletroleste, Mimosa). Eletroleste: pesquise o c\xF3digo e leia s\xF3 o item: `const t=document.body.innerText;const i=t.indexOf(\'C\xF3d.: \'+CODIGO);t.slice(Math.max(0,i-90),i+130)`. Dois pre\xE7os: SEMPRE o azul, o maior. Casa Mimosa com `retirada` diferente de imediata: pare, n\xE3o se cadastra.\n- **Embalagem m\xEDnima:** "Emb." PC0025 = pacote com 25: custo \xD7 25, t\xEDtulo "Kit 25 \u2026", peso e medidas do kit, descri\xE7\xE3o com "Conte\xFAdo da embalagem: 25 unidades".\n- **T\xEDtulo** at\xE9 60 caracteres, Cada Palavra Com Inicial Mai\xFAscula: [produto] + [medida/modelo] + [palavras que o cliente busca] + [material]; marca no fim se couber. Ex.: "Torques Armador 12 Corta Dobra Arma\xE7\xE3o De Ferro Vergalh\xE3o". O ML puxa este t\xEDtulo.\n- **Descri\xE7\xE3o** at\xE9 1000 caracteres, texto puro: "[Produto] \u2013 [medida/modelo] \u2013 [marca]"; par\xE1grafo de uso; par\xE1grafo de caracter\xEDsticas; ESPECIFICA\xC7\xD5ES T\xC9CNICAS em "Campo: valor". Sem prometer norma/certifica\xE7\xE3o.\n- **Peso e medidas:** do produto EMBALADO, gramas e cm, arredondados para cima. Acqualimp: planilha Acqualimp, aba "Tabela de Pesos e Medidas".\n- **NCM/CEST:** ficha do fornecedor ("Class. Fiscal") ou pesquisa; sem pontos. EAN Fertak = 7908642 + c\xF3digo.\n- **SKU:** s\xF3 n\xFAmeros, que n\xE3o exista no UpSeller.\n\n## 2. Ficha e formul\xE1rio (nesta ordem)\n1. `salvar_ficha_produto`: `sku`, `titulo`, `nome_produto` (nome das fotos), `descricao`, `marca`, `modelo`, `gtin`, `gtin_fonte`, `peso_g`, `comprimento_cm`, `largura_cm`, `altura_cm`, `custo` (do an\xFAncio inteiro), `quantidade_kit`, `fornecedor`, `codigo_fornecedor`, `ncm`, `cest`, `fotos`, `caracteristicas`, `estimados`.\n2. `script_upseller` com `skus` e `categoria` (\xC1gua Fria, Ferramentas, Utilidades, Prego\u2026).\n3. Aba em `https://app.upseller.com/pt/products/product-list?productType=single` e `javascript_tool` UMA vez com o script. Leia s\xF3 o resultado: "SALVO" = pronto; "SKU duplicado" = SKU + 1, salve a ficha e rode de novo; "N\xC3O salvo" = corrija o dado e rode de novo (no m\xE1ximo 2 vezes). Feche a aba.\n\n## Resposta final (curta)\nSKU, t\xEDtulo, EAN com a fonte, custo, peso/medidas, NCM/CEST, fotos, o que foi estimado e o que ficou PENDENTE.',
+  "fluxo-produto-novo-ml": '# Produto novo: fornecedor \u2192 dados \u2192 fotos \u2192 UpSeller \u2192 Mercado Livre\n\n## Limites (iguais nas 3 skills, valem acima de tudo)\n- **Autoriza\xE7\xE3o:** produto novo j\xE1 est\xE1 autorizado do in\xEDcio ao fim. N\xE3o pergunte, n\xE3o mande andamento. Responda s\xF3 no final.\n- **Pesquisa: s\xF3 gr\xE1tis e no m\xE1ximo 3 tentativas por produto.** Casa Mimosa: `dados_fornecedor` primeiro. Depois `pesquisar_dados_produto` UMA vez (nome exato + marca + modelo + medida): ele troca as palavras sozinho e para. Voltou `parar_e_avisar` ou `PARAR`: n\xE3o pesquise mais em lugar nenhum. S\xF3 se voltar `gemini_aviso` com `proximo_passo` (sem chave ou sem cota): Gemini do Chrome, no m\xE1ximo 2 mensagens por produto.\n- **O que faltou depois disso:** peso, medidas, NCM e CEST = valor de produto muito parecido, um pouco para cima (marque em `estimados`). EAN = nunca de parecido, nunca inventado: produto fica PENDENTE e vai para o resumo.\n- **EAN:** o do fornecedor vale sem segunda fonte; se o cat\xE1logo do ML tem EXATAMENTE o mesmo produto, vale o do cat\xE1logo.\n- **Fotos:** m\xEDnimo 3 diferentes do modelo exato, a do fornecedor primeiro. Faltou: IA de fotos do ML no editor (`script_fotos_ia`).\n- **An\xFAncio j\xE1 publicado:** pre\xE7o, t\xEDtulo, atacado, fotos e dados s\xF3 com "sim" do Khalil. Junte tudo numa tabela e pe\xE7a um "sim" s\xF3. An\xFAncio publicado nas \xFAltimas 24 h pelo plugin pode ser ajustado direto. Produto sem estoque no fornecedor: pause direto, sem perguntar.\n- **Lote:** um produto travado n\xE3o trava os outros. No final revise um por um e entregue UMA tabela.\n\n## Passo a passo (1 a 20 produtos numa vez s\xF3)\n1. **Escolha** (quando ele pede "20 produtos", quem escolhe \xE9 voc\xEA; prefira linha/marca que ele ainda n\xE3o anuncia).\n   - Casa Mimosa: `dados_fornecedor` por termo. S\xF3 entra `retirada` = imediata. ENCOMENDA ou n\xE3o confirmado: descarte.\n   - Eletroleste: UM `javascript_tool` na busca do site logado l\xEA c\xF3digo, pre\xE7o azul (o maior) e Emb. de v\xE1rios itens. Emb. PC0025 = kit de 25.\n   - `avaliar_produtos_candidatos` UMA vez para tirar o que ele j\xE1 anuncia. Concorrente mais barato n\xE3o \xE9 motivo para descartar.\n   - Fora: Tigre, caixas d\'\xE1gua, tanques, cloro, itens muito grandes (piscina pode).\n2. **`preparar_lote`** com todos numa chamada (nome, marca, modelo, referencia; Eletroleste tamb\xE9m `custo` da unidade e `quantidade_kit`) \u2192 `status_lote` at\xE9 pronto. Baixa as fotos do fornecedor, pesquisa os dados, escreve t\xEDtulo e descri\xE7\xE3o, cria o SKU e calcula o pre\xE7o. Rodar de novo reaproveita a ficha, n\xE3o cria outro SKU.\n3. **FALTA:** t\xEDtulo/descri\xE7\xE3o voc\xEA escreve com os dados da linha; medida/NCM/CEST de produto parecido; grave com `salvar_ficha_produto`. Sem EAN: PENDENTE.\n4. **Fotos:** as do fornecedor j\xE1 est\xE3o na ficha. S\xF3 com `fotos_fornecedor` = 0 use o Buscador (`salvar_foto_produto`, no m\xE1ximo 2 chamadas) e olhe a imagem: descarte repetida, logo, desenho t\xE9cnico, ambiente e outro modelo.\n5. **UpSeller:** `script_upseller` de 3 em 3 (categoria: \xC1gua Fria, Ferramentas, Utilidades\u2026) \u2192 `javascript_tool` numa aba de `https://app.upseller.com/pt/products/product-list?productType=single`. Leia s\xF3 a linha de resultado. "SKU duplicado": SKU + 1, salve a ficha e rode de novo.\n6. **Mercado Livre:** `publicar_lote` com os SKUs \u2192 `status_lote` at\xE9 pronto. Ele confere se o SKU j\xE1 tem an\xFAncio, preenche as caracter\xEDsticas e p\xF5e pre\xE7o, atacado e Flex. Erro de caracter\xEDstica: complete s\xF3 o que o erro lista e `create_item` UMA vez.\n7. **FALTA_FOTO:** `https://www.mercadolivre.com.br/anuncios/<ID>/modificar` + `script_fotos_ia` at\xE9 3 fotos; `get_item` e, se a 1\xAA n\xE3o for a do fornecedor, `update_item` com a ordem certa.\n8. **Confer\xEAncia no painel** (`https://vendedores.mercadolivre.com.br/anuncios?search=<ID>`, com `find`, sem print): exclama\xE7\xE3o vermelha no atacado = `set_wholesale_prices` com o pre\xE7o sugerido pelo ML, se ainda sobra lucro (sem sugest\xE3o: tire a faixa). Linha com `conferir_voce_recebe`: compare o "Voc\xEA recebe" da tela.\n9. **Tabela final:** SKU | t\xEDtulo | link | pre\xE7o | Voc\xEA recebe | fotos | atacado | ok ou PENDENTE (o que faltou). Alerta vermelho primeiro.\n\n## Outras tarefas\n- "Confere o estoque": `conferir_estoque_fornecedor` com `pausar=true` (Casa Mimosa) \u2192 resumo do que pausou. Eletroleste: confira pelo site logado e `update_item_status` pause.\n- Resposta do lote se perdeu: `status_lote` com `tudo=true`.'
 };
 
 // src/instrucoes.ts
-var INSTRUCOES = `JadyponHidro (Khalil). Produto novo / lote de an\xFAncios = trabalho AUTORIZADO do in\xEDcio ao fim: n\xE3o pergunte nada, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento, n\xE3o diga "n\xE3o achei". S\xF3 responda no final, com o trabalho pronto e revisado. Portugu\xEAs simples.
+var INSTRUCOES = `JadyponHidro (Khalil). Produto novo / lote de an\xFAncios = trabalho AUTORIZADO do in\xEDcio ao fim: n\xE3o pergunte, n\xE3o pe\xE7a permiss\xE3o, n\xE3o mande andamento. Responda s\xF3 no final, com tudo revisado. Portugu\xEAs simples.
 
-Produto novo ou lote (1 a 20) = este fluxo (meta: 20 em 15-20 min). Texto completo: ler_skill("fluxo-produto-novo-ml") s\xF3 se precisar.
-1. ESCOLHA: voc\xEA escolhe. Casa Mimosa: dados_fornecedor por termo (gr\xE1tis); S\xD3 produto com retirada = imediata (pronta entrega, o Khalil busca na hora); ENCOMENDA (ex.: 90 dias) NUNCA, descarte e escolha outro. Eletroleste: UM javascript_tool na busca do site logado l\xEA de v\xE1rios itens: c\xF3digo, pre\xE7o azul (o maior) e Emb. Nada de Tigre, caixa d'\xE1gua, tanque.
-2. preparar_lote com TODOS numa chamada (Mimosa: referencia; Eletroleste: referencia = c\xF3digo, custo, quantidade_kit). Ele faz no plugin: TODAS as fotos do fornecedor (recortadas/ampliadas), Gemini s\xF3 para DADOS (EAN, NCM, CEST, peso, medidas, t\xEDtulo, descri\xE7\xE3o, caracter\xEDsticas), categoria, SKU, ficha e pre\xE7o. Depois status_lote at\xE9 pronto (s\xF3 devolve o que \xE9 novo).
-3. FALTA de dado: perguntar_gemini em TEXTO LIVRE, uma pergunta por produto com tudo que falta, e salvar_ficha_produto. EAN s\xF3 do modelo exato (cat\xE1logo do ML com o MESMO produto vale). Sem EAN real em nenhuma fonte: fica fora e vai para o relat\xF3rio. Estimativa de medida/peso: produto parecido, um pouco para cima.
-4. FOTOS: as do fornecedor j\xE1 est\xE3o na ficha. N\xC3O busque na internet. S\xF3 se fotos_fornecedor = 0: salvar_foto_produto (sem Gemini) e olhe a imagem.
-5. UPSELLER: uma aba na lista de produtos do UpSeller; script_upseller de 3 em 3 \u2192 javascript_tool.
-6. ML: publicar_lote com todos os SKUs (preenche as caracter\xEDsticas que faltam, pre\xE7o, atacado, Flex; anota o an\xFAncio na ficha) \u2192 status_lote at\xE9 pronto. Erro: corrija s\xF3 aquele e use create_item.
-7. FALTA_FOTO: no fim, numa aba, editor de cada an\xFAncio (https://www.mercadolivre.com.br/anuncios/<ID>/modificar) + script_fotos_ia (abre Fotos, gera com a IA do ML, confirma). Sem print.
-8. Entregue UMA tabela: SKU, link, pre\xE7o, Voc\xEA recebe, fotos, ok/pendente (motivo).
-An\xFAncio J\xC1 publicado: n\xE3o altere pre\xE7o/t\xEDtulo/dados sem "sim" do Khalil. N\xE3o anunciar Tigre, caixas d'\xE1gua, tanques.`;
+LIMITES (valem acima de tudo):
+- Pesquisa: s\xF3 gr\xE1tis (o plugin e, de reserva, gemini.google.com no Chrome). No m\xE1ximo 3 tentativas por produto; se o plugin disser parar_e_avisar ou PARAR, pare e ponha no resumo.
+- EAN: real, do modelo exato. Sem EAN = produto PENDENTE, n\xE3o publica. Peso, medidas, NCM e CEST podem vir de produto muito parecido (um pouco para cima). Fotos nunca.
+- An\xFAncio J\xC1 publicado: pre\xE7o, t\xEDtulo, atacado, fotos e dados s\xF3 com "sim" do Khalil (uma tabela \xFAnica, um "sim" s\xF3). Livre: estoque e pausar por falta de estoque no fornecedor (pause direto, sem perguntar).
+- SKU s\xF3 n\xFAmeros. Nunca ligar ao cat\xE1logo produto que n\xE3o seja exatamente o mesmo. N\xE3o anunciar Tigre, caixa d'\xE1gua, tanque, cloro.
+
+Produto novo ou lote (1 a 20). Texto completo s\xF3 se precisar: ler_skill("fluxo-produto-novo-ml").
+1. ESCOLHA voc\xEA. Casa Mimosa: dados_fornecedor por termo, s\xF3 retirada = imediata (ENCOMENDA nunca). Eletroleste: UM javascript_tool na busca do site logado l\xEA c\xF3digo, pre\xE7o azul (o maior) e Emb. de v\xE1rios itens. avaliar_produtos_candidatos UMA vez tira o que ele j\xE1 anuncia. Concorrente mais barato n\xE3o \xE9 motivo para descartar.
+2. preparar_lote com TODOS numa chamada (Mimosa: referencia; Eletroleste: referencia = c\xF3digo, custo da unidade, quantidade_kit; sempre marca e modelo se souber) \u2192 status_lote at\xE9 pronto.
+3. FALTA: resolva como o campo "proximo" manda e grave com salvar_ficha_produto.
+4. UPSELLER: script_upseller de 3 em 3 \u2192 javascript_tool numa aba da lista de produtos do UpSeller.
+5. ML: publicar_lote com os SKUs \u2192 status_lote at\xE9 pronto.
+6. FALTA_FOTO: editor de cada an\xFAncio (https://www.mercadolivre.com.br/anuncios/<ID>/modificar) + script_fotos_ia at\xE9 3 fotos, a do fornecedor primeiro.
+7. ATACADO: no painel do ML, find por exclama\xE7\xE3o vermelha nos an\xFAncios novos; se houver pre\xE7o sugerido, set_wholesale_prices com ele.
+8. Entregue UMA tabela: SKU, link, pre\xE7o, Voc\xEA recebe, fotos, atacado, ok/PENDENTE (motivo).
+Consertar an\xFAncios com problema: reparar_roteiro primeiro.`;
 
 // src/presets.ts
-import fs12 from "node:fs";
-import os8 from "node:os";
-import path11 from "node:path";
+import fs14 from "node:fs";
+import os7 from "node:os";
+import path13 from "node:path";
 function file() {
-  const dir2 = path11.join(os8.homedir(), ".mcp-mercadolivre");
-  fs12.mkdirSync(dir2, { recursive: true });
-  return path11.join(dir2, "presets.json");
+  const dir2 = path13.join(os7.homedir(), ".mcp-mercadolivre");
+  fs14.mkdirSync(dir2, { recursive: true });
+  return path13.join(dir2, "presets.json");
 }
 function readAll() {
   try {
-    return JSON.parse(fs12.readFileSync(file(), "utf8"));
+    return JSON.parse(fs14.readFileSync(file(), "utf8"));
   } catch {
     return {};
   }
@@ -77991,7 +78359,7 @@ function getPreset(key) {
 function savePreset(key, preset) {
   const all = readAll();
   all[key] = preset;
-  fs12.writeFileSync(file(), JSON.stringify(all, null, 1));
+  fs14.writeFileSync(file(), JSON.stringify(all, null, 1));
 }
 function listPresets() {
   return Object.entries(readAll()).map(([key, p]) => ({
@@ -78003,9 +78371,14 @@ function listPresets() {
 
 // src/index.ts
 var server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.8.1" },
+  { name: "mcp-mercadolivre", version: "2.9.0" },
   { instructions: INSTRUCOES }
 );
+process.on("unhandledRejection", (e3) => console.error("erro em segundo plano:", e3));
+process.on("uncaughtException", (e3) => {
+  if (e3.code === "EPIPE") process.exit(0);
+  console.error("erro inesperado:", e3);
+});
 var safety = resolveSafety();
 enforceTokenPermissions();
 var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
@@ -78030,7 +78403,8 @@ var FULL_DESCRIPTION = /* @__PURE__ */ new Set([
   "salvar_ficha_produto",
   "manage_question_blacklist",
   "add_item_to_promotion",
-  "create_catalog_listing"
+  "create_catalog_listing",
+  "conferir_estoque_fornecedor"
 ]);
 function shortDescription(name, d2) {
   if (FULL_DESCRIPTION.has(name) || d2.length <= 300) return d2;
@@ -78065,10 +78439,10 @@ function fotosDaFicha(f2) {
   const root = findPhotosDir();
   const existe = (x2) => {
     if (/^https?:|^\d+-MLB/.test(x2)) return true;
-    if (fs13.existsSync(x2)) return true;
+    if (fs15.existsSync(x2)) return true;
     if (!root) return true;
     const nome = x2.split(/[\\/]/).pop();
-    return fs13.existsSync(path12.join(root, f2.pasta_fotos ?? "", nome)) || findImagesByName(f2.nome_produto ?? f2.titulo ?? "").some((y2) => y2.endsWith(nome));
+    return fs15.existsSync(path14.join(root, f2.pasta_fotos ?? "", nome)) || findImagesByName(f2.nome_produto ?? f2.titulo ?? "").some((y2) => y2.endsWith(nome));
   };
   const lista = (f2.fotos ?? []).filter(existe);
   const nomes = new Set(lista.map((x2) => x2.split(/[\\/]/).pop().toLowerCase()));
@@ -78125,10 +78499,7 @@ function errText(err) {
   }
   return msg3;
 }
-async function getMyUserId() {
-  const me2 = await meliGet("/users/me");
-  return me2.id;
-}
+var getMyUserId = meuUsuario;
 registerTool(
   "connect_account",
   {
@@ -78256,21 +78627,13 @@ registerTool(
       if (ids.length === 0) {
         return ok({ total: search.paging?.total ?? 0, items: [] });
       }
-      const multi = [];
-      for (let i2 = 0; i2 < ids.length; i2 += 20) {
-        multi.push(
-          ...await meliGet("/items", {
-            ids: ids.slice(i2, i2 + 20).join(",")
-          })
-        );
-      }
-      const items = multi.filter((entry) => entry.code === 200 && entry.body).map((entry) => ({
-        id: entry.body.id,
-        title: entry.body.title,
-        status: entry.body.status,
-        price: entry.body.price,
-        currency: entry.body.currency_id,
-        permalink: entry.body.permalink
+      const items = (await itensEmLote(ids)).map((entry) => ({
+        id: entry.id,
+        title: entry.title,
+        status: entry.status,
+        price: entry.price,
+        currency: entry.currency_id,
+        permalink: entry.permalink
       }));
       return ok({ total: search.paging?.total ?? items.length, items });
     } catch (err) {
@@ -78538,6 +78901,15 @@ function packageAttributes(pkg) {
     { id: "SELLER_PACKAGE_WEIGHT", value_name: `${Math.ceil(pkg.weight_g)} g` }
   ];
 }
+async function conferirAtacado(id, faixas) {
+  try {
+    const p = await meliGetWith(`/items/${id}/prices`, { "show-all-prices": "true" });
+    const n2 = (p.prices ?? []).filter((x2) => x2.conditions?.min_purchase_unit).length;
+    return n2 >= faixas ? null : `wholesale failed: o ML mostra ${n2} de ${faixas} faixas`;
+  } catch {
+    return null;
+  }
+}
 var flexWholesaleShape = {
   flex: external_exports.boolean().optional().describe("Flex on/off"),
   wholesale: external_exports.array(wholesaleTierInput).max(5).optional().describe("Pre\xE7o de atacado, max 5 tiers, e.g. [{min_quantity:3,discount_percent:5}]; [] removes (update_item)")
@@ -78557,6 +78929,7 @@ registerTool(
       buying_mode: external_exports.string().optional().default("buy_it_now"),
       currency_id: external_exports.string().optional(),
       ficha: external_exports.string().optional().describe("SKU of the UpSeller product sheet (salvar_ficha_produto)"),
+      outro_anuncio_mesmo_sku: external_exports.boolean().optional().describe("true only when Khalil asked for a SECOND listing of this SKU (e.g. Premium)"),
       description: external_exports.string().optional().describe("Plain text (default: ficha)"),
       pictures: external_exports.array(external_exports.string()).optional().describe("File names/paths (read from disk), URLs or ids"),
       photos_folder: external_exports.string().optional().describe("Folder (e.g. SKU) in the photos folder; all images, by name"),
@@ -78603,6 +78976,13 @@ registerTool(
           }
         }
       }
+      if (input.seller_sku !== void 0 && !/^\d+$/.test(input.seller_sku)) {
+        return fail(new Error(`Nada foi publicado. SKU "${input.seller_sku}" tem que ser s\xF3 n\xFAmero.`));
+      }
+      if (input.seller_sku && !input.outro_anuncio_mesmo_sku) {
+        const ja2 = await anunciosDoSku(input.seller_sku).catch(() => ficha?.anuncio_id ? [ficha.anuncio_id] : []);
+        if (ja2.length) return fail(new Error(`Nada foi publicado: o SKU ${input.seller_sku} j\xE1 tem an\xFAncio (${ja2.join(", ")}). Segundo an\xFAncio do mesmo SKU s\xF3 se o Khalil pediu: outro_anuncio_mesmo_sku=true.`));
+      }
       if (!input.description) {
         return fail(new Error("Provide description (or ficha)."));
       }
@@ -78631,6 +79011,12 @@ registerTool(
         ]),
         input.seller_sku
       );
+      const gtins = [attributes, ...(input.variations ?? []).map((v2) => [...v2.attributes ?? [], ...v2.attribute_combinations])].flatMap((l2) => (l2 ?? []).filter((a2) => a2.id === "GTIN").map((a2) => a2.value_name));
+      if (input.condition === "new" && validIds.has("GTIN") && !input.allow_missing_required) {
+        if (!gtins.length) return fail(new Error("Nada foi publicado: falta o EAN (GTIN) real do produto. Sem EAN o produto fica PENDENTE no resumo."));
+        const ruim = gtins.find((g2) => !eanLimpo(g2));
+        if (ruim) return fail(new Error(`Nada foi publicado: o EAN ${ruim} \xE9 inv\xE1lido (d\xEDgito verificador n\xE3o bate).`));
+      }
       const hasPackage = (attributes ?? []).some((a2) => a2.id === "SELLER_PACKAGE_WEIGHT");
       if (!hasPackage && !input.allow_missing_required) {
         return fail(
@@ -78665,7 +79051,8 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
           )
         );
       }
-      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
+      const fotosDescartadas = [];
+      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder, fotosDescartadas);
       if (resolvedPictures.length === 0) {
         return fail(new Error("Nada foi publicado: sem fotos. Rode o Buscador de Fotos ou passe pictures/photos_folder."));
       }
@@ -78710,6 +79097,13 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
       if (input.tags !== void 0) body.tags = input.tags;
       const created = await meliPost("/items", body);
       const itemId = String(created.id);
+      marcarNovo(itemId);
+      if (input.ficha) {
+        try {
+          saveFicha({ sku: String(input.ficha), anuncio_id: itemId });
+        } catch {
+        }
+      }
       const followUps = [];
       try {
         const d2 = await meliGet(`/items/${itemId}/description`);
@@ -78736,6 +79130,8 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
       if (input.wholesale?.length) {
         try {
           const w2 = await setWholesalePrices(itemId, input.wholesale);
+          const conf = await conferirAtacado(itemId, w2.tiers.length);
+          if (conf) followUps.push(conf);
           followUps.push(
             `wholesale: ${w2.tiers.map((t5) => `${t5.min_quantity}+ = ${t5.price}`).join(", ")}`
           );
@@ -78745,11 +79141,8 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
       }
       if (input.catalog_product_id) {
         try {
-          await meliPost("/items/catalog_listings", {
-            item_id: itemId,
-            catalog_product_id: input.catalog_product_id
-          });
-          followUps.push(`catalog ${input.catalog_product_id}`);
+          const c2 = await chamarFerramenta("reparar_ligar_catalogo", { item_id: itemId, catalog_product_id: input.catalog_product_id });
+          followUps.push(c2.ok ? `catalog ${input.catalog_product_id}` : `catalog NOT linked: ${c2.motivo}`);
         } catch (err) {
           followUps.push(`catalog failed: ${errText(err)}`);
         }
@@ -78762,12 +79155,6 @@ ${compactMissing(categoryAttrs, missingOptional).join("\n")}`
         done: followUps
       };
       result.fotos = resolvedPictures.length;
-      if (input.ficha && itemId) {
-        try {
-          saveFicha({ sku: String(input.ficha), anuncio_id: String(itemId) });
-        } catch {
-        }
-      }
       if (fotosDescartadas.length) result.fotos_pequenas_tiradas = fotosDescartadas;
       if (resolvedPictures.length < 3)
         result.FALTA_FOTO = `S\xF3 ${resolvedPictures.length} foto(s). Agora: editor do an\xFAncio no Chrome (https://www.mercadolivre.com.br/anuncios/${itemId}/modificar) \u2192 Fotos \u2192 "Gerar fotos" (IA do ML) \u2192 Adicionar at\xE9 ter 3 ou mais; arraste a foto do produto (fundo branco) para a 1\xAA posi\xE7\xE3o \u2192 Confirmar.`;
@@ -78799,6 +79186,7 @@ registerTool(
     description: "Edit any part of a listing (price, stock, title, description, pictures, attributes, SKU, warranty, shipping, variations, Flex, wholesale, package, listing type); only passed fields change; each part is applied separately and reported. Title only without sales; pictures replace unless append_pictures. Returns what was applied and what is missing.",
     inputSchema: {
       item_id: external_exports.string().describe("Full item id with site prefix, e.g. 'MLB123456789'"),
+      aprovado_pelo_dono: external_exports.boolean().optional().describe("true only after Khalil said 'sim' to these changes (not needed for stock or listings published in the last 24 h)"),
       price: external_exports.number().positive().optional().describe("New sale price"),
       available_quantity: external_exports.number().int().min(0).optional(),
       title: external_exports.string().max(120).optional().describe("Only without sales"),
@@ -78822,6 +79210,8 @@ registerTool(
   },
   async (input) => {
     const { item_id } = input;
+    const nao = recusaSemAprovacao(item_id, input, input.aprovado_pelo_dono);
+    if (nao) return fail(new Error(nao));
     const applied = [];
     const errors = [];
     const step = async (name, fn2) => {
@@ -78860,6 +79250,7 @@ registerTool(
       if (input.pictures !== void 0 || input.photos_folder !== void 0) {
         const existing = input.append_pictures ? (current.pictures ?? []).map((p) => p.id).filter((id) => Boolean(id)) : [];
         const resolved = await resolvePictureRefs(input.pictures, input.photos_folder);
+        if (!resolved.length) return fail(new Error("Nada foi alterado: nenhuma foto serve (todas pequenas demais ou n\xE3o achadas)."));
         body.pictures = [...existing.map((id) => ({ id })), ...toPictures(resolved)];
       }
       if (Object.keys(body).length > 0) {
@@ -78933,11 +79324,14 @@ registerTool(
     description: "Check, turn on or turn off Envios Flex (same-day delivery done by the seller) on one listing. Omit 'enabled' to just check. The seller account must already be subscribed to Flex in Mercado Livre.",
     inputSchema: {
       item_id: external_exports.string().describe("Item id, e.g. 'MLB123456789'"),
-      enabled: external_exports.boolean().optional().describe("true = turn on, false = turn off, omit = only check")
+      enabled: external_exports.boolean().optional().describe("true = turn on, false = turn off, omit = only check"),
+      aprovado_pelo_dono: external_exports.boolean().optional().describe("true only after Khalil said 'sim' to these changes (not needed for stock or listings published in the last 24 h)")
     }
   },
-  async ({ item_id, enabled }) => {
+  async ({ item_id, enabled, aprovado_pelo_dono }) => {
     try {
+      const nao = recusaSemAprovacao(item_id, { flex: enabled }, aprovado_pelo_dono);
+      if (nao) return fail(new Error(nao));
       if (enabled === void 0) return ok({ item_id, flex: await getFlex(config2.siteId, item_id) });
       return ok({ item_id, ...await setFlex(config2.siteId, item_id, enabled) });
     } catch (err) {
@@ -78951,11 +79345,14 @@ registerTool(
     description: "Set (or remove, with an empty list) the wholesale price table of a listing \u2014 pre\xE7o de atacado / pre\xE7o por quantidade, shown to business buyers. Up to 5 tiers; each tier is a minimum quantity and either a unit price or a % off the regular price. Prices must go down as quantity goes up. Replaces the current table. If Meli warns about a tier price, remove that tier instead of forcing it.",
     inputSchema: {
       item_id: external_exports.string().describe("Item id, e.g. 'MLB123456789'"),
-      tiers: external_exports.array(wholesaleTierInput).max(5).describe("e.g. [{min_quantity:3, discount_percent:5},{min_quantity:6, discount_percent:8}]")
+      tiers: external_exports.array(wholesaleTierInput).max(5).describe("e.g. [{min_quantity:3, discount_percent:5},{min_quantity:6, discount_percent:8}]"),
+      aprovado_pelo_dono: external_exports.boolean().optional().describe("true only after Khalil said 'sim' to these changes (not needed for stock or listings published in the last 24 h)")
     }
   },
-  async ({ item_id, tiers }) => {
+  async ({ item_id, tiers, aprovado_pelo_dono }) => {
     try {
+      const nao = recusaSemAprovacao(item_id, { atacado: tiers }, aprovado_pelo_dono);
+      if (nao) return fail(new Error(nao));
       return ok({ item_id, ...await setWholesalePrices(item_id, tiers) });
     } catch (err) {
       return fail(err);
@@ -79061,7 +79458,9 @@ registerTool(
           source: url
         });
       } else {
-        const [resolved] = await resolvePictureRefs([file_path], void 0);
+        const pequenas = [];
+        const [resolved] = await resolvePictureRefs([file_path], void 0, pequenas);
+        if (!resolved) return fail(new Error(`Foto pequena demais para o ML: ${pequenas.join(", ")}`));
         return ok({ id: resolved });
       }
       return ok({ id: picture.id, max_size: picture.max_size });
@@ -79081,7 +79480,7 @@ registerTool(
   },
   async ({ file_path }) => {
     try {
-      const ext = path12.extname(file_path).toLowerCase();
+      const ext = path14.extname(file_path).toLowerCase();
       if (!VIDEO_EXTENSIONS.has(ext)) {
         return fail(
           new Error(
@@ -79099,7 +79498,7 @@ registerTool(
       form.append(
         "file",
         new Blob([new Uint8Array(buffer)]),
-        path12.basename(file_path)
+        path14.basename(file_path)
       );
       const video = await meliPostForm(
         "/pictures",
@@ -79178,9 +79577,9 @@ registerTool(
         "application/pdf"
       );
       const ext = response_type === "zpl2" ? "zpl" : "pdf";
-      const labelsDir = path12.join(rootDir, "labels");
+      const labelsDir = path14.join(rootDir, "labels");
       await mkdir(labelsDir, { recursive: true });
-      const filePath = path12.join(labelsDir, `label_${shipment_id}.${ext}`);
+      const filePath = path14.join(labelsDir, `label_${shipment_id}.${ext}`);
       await writeFile(filePath, data);
       return ok({
         file_path: filePath,
@@ -79745,53 +80144,25 @@ registerTool(
 registerTool(
   "pesquisar_dados_produto",
   {
-    description: "Product-data research by Gemini with Google Search (paid key, billing on). Use it FIRST for missing data. One call does everything: it asks Gemini, checks the answer and keeps insisting (up to 6 rounds, with the conversation history) only on what is still missing, until EAN, weight, height, width, length, NCM and CEST are filled, and also returns pages with professional photos of the exact model (fotos_paginas). Give exact name + brand + model/code. EAN RULE: if the Mercado Livre catalog entry is the SAME product, the catalog EAN is used (even if Gemini found another; the other is shown in ean_gemini_divergente) so there is no conflict with Mercado Livre. Result: achou {field:{valor,site,parecido?}}, nao_achei, fotos_paginas. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). EAN is already checked (valid check digit, exact model only). If a key is not set, it falls back to a free site scan. Fields still in nao_achei after the rounds: try WebSearch, then Gemini in Chrome.",
+    description: "FREE product-data research (never spends money): Mercado Livre catalog + web pages read by the plugin, then the free Gemini key fills what is missing. ONE call per product; it changes the search words by itself, at most 3 attempts per product per day, and then STOPS. Returns achou {field:{valor,site,parecido?}}, nao_achei and, if needed, proximo_passo or parar_e_avisar: follow it, never insist. parecido:true = from a very similar product (ok for weight/size/NCM/CEST, never EAN or photos).",
     inputSchema: {
-      produto: external_exports.string().min(5).describe("Exact product name + brand + model/supplier code")
+      produto: external_exports.string().min(5).describe("Exact name + brand + model + size (3/4, 25mm, 220V)"),
+      marca: external_exports.string().optional(),
+      modelo: external_exports.string().optional().describe("Manufacturer code (not the supplier code)")
     }
   },
-  async ({ produto: produto2 }) => {
-    let erroGemini = "";
-    if (temChaveGemini()) {
-      try {
-        const cat = await meliGet("/products/search", { site_id: config2.siteId, q: produto2.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] }));
-        const itens = (cat.results ?? []).map((p) => ({
-          name: String(p.name ?? ""),
-          attributes: Array.isArray(p.attributes) ? p.attributes.map((a2) => ({ id: a2.id, name: a2.name, value: a2.value_name })) : []
-        }));
-        const dicas = itens.slice(0, 3).map((p) => "Cat\xE1logo Mercado Livre (pode estar errado, confira): " + p.name).join("\n");
-        return ok(await pesquisarComGemini(produto2, dicas, itens));
-      } catch (e3) {
-        erroGemini = e3.message.slice(0, 300);
-        console.error("pesquisar_dados_produto: Gemini falhou:", erroGemini);
-      }
-    }
+  async ({ produto: produto2, marca, modelo }) => {
     try {
-      const r2 = await pesquisarDadosProduto(produto2, async (q2) => {
-        const data = await meliGet("/products/search", {
-          site_id: config2.siteId,
-          q: q2,
-          limit: 5
-        });
-        return (data.results ?? []).map((p) => ({
-          name: String(p.name ?? ""),
-          attributes: Array.isArray(p.attributes) ? p.attributes.map((a2) => ({
-            id: a2.id,
-            name: a2.name,
-            value: a2.value_name
-          })) : []
-        }));
-      });
-      return ok(erroGemini ? { erro_gemini: erroGemini, ...r2 } : r2);
+      return ok(await pesquisarProduto({ produto: produto2, marca, modelo }));
     } catch (err) {
-      return fail(erroGemini ? new Error(`Gemini: ${erroGemini} | pesquisa gr\xE1tis: ${err.message}. Use perguntar_gemini (texto livre) com tudo que falta.`) : err);
+      return fail(err);
     }
   }
 );
 registerTool(
   "preparar_lote",
   {
-    description: "FIRST call for a batch of new products (1 to 20): does ALL the research inside the plugin, 4 at a time, with no tokens spent by Claude: Casa Mimosa data + official photos, Gemini with Google (EAN, weight, package, NCM, CEST, photo pages), ML category, title + description + category characteristics written by Gemini, a new numeric SKU, the product sheet saved and the price computed. Returns ONE short row per product (sku, titulo, ean, preco, FALTA, fotos_paginas). Then only fix what is in FALTA, complete photos, run script_upseller and create_item per SKU.",
+    description: "FIRST call for a batch of new products (1 to 20): does ALL the research inside the plugin, for free and with no tokens spent by Claude: Casa Mimosa data + official photos, catalog/web research read by the free Gemini key (EAN, weight, package, NCM, CEST), ML category, title + description + characteristics, a numeric SKU, the product sheet and the price. Running it again for the same supplier code reuses the sheet. Returns ONE short row per product. Then only fix what is in FALTA, run script_upseller and publicar_lote.",
     inputSchema: {
       produtos: external_exports.array(
         external_exports.object({
@@ -79819,7 +80190,7 @@ registerTool(
 registerTool(
   "publicar_lote",
   {
-    description: "Publishes on Mercado Livre all the given SKUs (product sheets from preparar_lote) inside the plugin, 3 at a time, no tokens spent by Claude: category, Gemini fills the missing characteristics, computed price and wholesale, Flex, stock; saves the listing id in the sheet (never publishes twice). Runs in background like preparar_lote: call status_lote with the returned id until pronto. Returns one short row per SKU (id, link, preco, voce_recebe, fotos, FALTA_FOTO, erro).",
+    description: "Publishes on Mercado Livre all the given SKUs (product sheets from preparar_lote) inside the plugin, 3 at a time: category, missing characteristics, price, wholesale (read back to confirm), Flex, stock. Checks the SKU on Mercado Livre first (never publishes twice) and refuses without a real EAN, package or shipping cost. Runs in background: call status_lote until pronto. One short row per SKU (id, link, preco, voce_recebe, fotos, FALTA_FOTO, avisos, erro).",
     inputSchema: {
       skus: external_exports.array(external_exports.string().regex(/^\d+$/)).min(1).max(20),
       estoque: external_exports.number().int().min(1).optional().describe("Estoque de cada an\xFAncio (padr\xE3o 25)")
@@ -79836,12 +80207,29 @@ registerTool(
 registerTool(
   "status_lote",
   {
-    description: "Result of a preparar_lote still running (waits up to 100 s). Returns the finished rows; call again while pronto is false.",
-    inputSchema: { lote: external_exports.string() }
+    description: "Result of a background job (preparar_lote, publicar_lote, conferir_estoque_fornecedor); waits up to 100 s and returns only the new rows. Call again while pronto is false. tudo=true returns every row again (if an answer was lost).",
+    inputSchema: { lote: external_exports.string(), tudo: external_exports.boolean().optional() }
   },
-  async ({ lote }) => {
+  async ({ lote, tudo }) => {
     try {
-      return ok(await statusLote(lote));
+      return ok(await statusLote(lote, tudo));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+registerTool(
+  "conferir_estoque_fornecedor",
+  {
+    description: "Checks at the supplier (Casa Mimosa site, free) whether the products of my published listings are still ready for pickup, and with pausar=true PAUSES the listings of products that became ENCOMENDA/out of stock (Khalil already authorized: pause without asking). Products not found or not confirmed are only reported. Does not cover Eletroleste (its site needs login). Runs in background: call status_lote until pronto.",
+    inputSchema: {
+      skus: external_exports.array(external_exports.string().regex(/^\d+$/)).max(500).optional().describe("Default: all Casa Mimosa sheets with a listing"),
+      pausar: external_exports.boolean().optional().default(false)
+    }
+  },
+  async ({ skus, pausar }) => {
+    try {
+      return ok(await conferirEstoqueFornecedor(skus, pausar));
     } catch (err) {
       return fail(err);
     }
@@ -79864,7 +80252,7 @@ registerTool(
         const f2 = loadFicha(sku);
         if (!f2) return fail(new Error(`Ficha ${sku} n\xE3o existe.`));
         const faltam = ["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"].filter((k2) => !f2[k2]);
-        if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Complete (perguntar_gemini + salvar_ficha_produto) antes; nenhum campo vazio no UpSeller.`));
+        if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Complete com salvar_ficha_produto antes (dado que a pesquisa j\xE1 n\xE3o achou: use o de produto parecido, menos o EAN); nenhum campo vazio no UpSeller.`));
         itens.push({ f: f2, categoria: categorias?.[sku] ?? categoria ?? "Utilidades", link: f2.link_fornecedor });
       }
       return { content: [{ type: "text", text: scriptUpseller(itens) }] };
@@ -79908,15 +80296,31 @@ registerTool(
 registerTool(
   "perguntar_gemini",
   {
-    description: 'Free-text question to Gemini with Google Search (paid, unlimited). For product data use pesquisar_dados_produto first (it insists by itself); use this only for what is still missing, asking ALL missing fields in one question with exact name, brand and model code. Incomplete answer: ask again right away with other terms, as many times as needed. Never give up and never report "not found" to Khalil.',
+    description: "One question to the FREE Gemini key (never spends money): the plugin searches the web, reads up to 4 pages and Gemini answers citing the site. Only for what pesquisar_dados_produto does not cover (compatibility, product line). Shares the limit of 3 attempts per product per day; after that it refuses: put it in the final summary.",
     inputSchema: {
-      pergunta: external_exports.string().min(10).describe("Product (name, brand, supplier code) + every missing field")
+      produto: external_exports.string().min(5).describe("Product name + brand + model (counts the 3-attempt limit)"),
+      pergunta: external_exports.string().min(10),
+      busca: external_exports.string().optional().describe("Web search words: brand + model + what you want")
     }
   },
-  async ({ pergunta }) => {
+  async ({ produto: produto2, pergunta, busca }) => {
     try {
-      return ok(await perguntarGemini(pergunta));
+      const st2 = statusGemini();
+      if (!st2.usar) return ok({ gemini_aviso: st2.motivo, proximo_passo: RESERVA_CHROME });
+      if (!usarTentativa(produto2)) return ok({ parar_e_avisar: PARAR_E_AVISAR, tentativas: MAX_TENTATIVAS });
+      const { paginas } = await lerPaginasDaBusca(busca ?? `${produto2} ${pergunta}`.slice(0, 160), 4);
+      const r2 = await perguntarGeminiGratis(
+        `Responda em portugu\xEAs, curto, s\xF3 com o que est\xE1 nas p\xE1ginas abaixo, dizendo o site de cada dado. EAN s\xF3 se estiver escrito na p\xE1gina e for deste modelo exato; nunca invente. O que n\xE3o estiver nas p\xE1ginas: escreva "n\xE3o est\xE1 nas p\xE1ginas".
+
+PRODUTO: ${produto2}
+PERGUNTA: ${pergunta}
+
+` + (paginas.map((p, i2) => `[P\xC1GINA ${i2 + 1}] ${p.site}
+${p.texto.slice(0, 7e3)}`).join("\n\n") || "(nenhuma p\xE1gina lida)")
+      );
+      return ok({ resposta: r2.resposta, sites_lidos: paginas.map((p) => p.site), tentativas: `${tentativasDoProduto(produto2)}/${MAX_TENTATIVAS}` });
     } catch (err) {
+      if (err instanceof GeminiIndisponivel) return ok({ gemini_aviso: err.message });
       return fail(err);
     }
   }
@@ -79953,24 +80357,15 @@ registerTool(
 registerTool(
   "create_catalog_listing",
   {
-    description: "Opt one of your EXISTING listings into catalog competition by linking it to a catalog product \u2014 this is a real write operation. The listing keeps its identity but starts competing for the buy box under catalog rules: display and sales conditions change (e.g. free-shipping and price rules may differ from a standalone listing). Flow: search_catalog \u2192 get_catalog_product (check the winner's price) \u2192 create_catalog_listing. The item must belong to the authenticated seller and match the catalog product. Returns the linked item id, status and permalink.",
+    description: "Link one of your listings to a catalog product. Goes through the same check as reparar_ligar_catalogo: only links when it is EXACTLY the same product (size, voltage, unit x kit, model); otherwise it refuses and says why.",
     inputSchema: {
-      item_id: external_exports.string().describe("Your existing item id (with site prefix), e.g. 'MLB123456789'"),
-      catalog_product_id: external_exports.string().describe("Catalog product id from search_catalog, e.g. 'MLB15171222'")
+      item_id: external_exports.string().describe("e.g. 'MLB123456789'"),
+      catalog_product_id: external_exports.string().describe("e.g. 'MLB15171222'")
     }
   },
   async ({ item_id, catalog_product_id }) => {
     try {
-      const linked = await meliPost(
-        "/items/catalog_listings",
-        { item_id, catalog_product_id }
-      );
-      return ok({
-        id: linked.id ?? item_id,
-        catalog_product_id: linked.catalog_product_id ?? catalog_product_id,
-        status: linked.status,
-        permalink: linked.permalink
-      });
+      return ok(await chamarFerramenta("reparar_ligar_catalogo", { item_id, catalog_product_id }));
     } catch (err) {
       return fail(err);
     }
@@ -80011,8 +80406,8 @@ registerTool(
   },
   async ({ category_id, limit }) => {
     try {
-      const path13 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
-      const data = await meliGet(path13);
+      const path15 = category_id ? `/trends/${config2.siteId}/${category_id}` : `/trends/${config2.siteId}`;
+      const data = await meliGet(path15);
       const list = Array.isArray(data) ? data : data.results ?? [];
       const trends = list.slice(0, limit).map((t5) => ({ keyword: t5.keyword, url: t5.url }));
       return ok({ site: config2.siteId, category_id: category_id ?? null, trends });
@@ -80208,11 +80603,14 @@ registerTool(
       item_id: external_exports.string().describe("Your item id (with site prefix), e.g. 'MLB123456789'"),
       promotion_id: external_exports.string().describe("Promotion id from get_promotions"),
       deal_price: external_exports.number().positive().describe("Promotional price offered for the item during the campaign"),
-      top_deal_price: external_exports.number().positive().optional().describe("Optional lower price for extra exposure within the campaign (top deal)")
+      top_deal_price: external_exports.number().positive().optional().describe("Optional lower price for extra exposure within the campaign (top deal)"),
+      aprovado_pelo_dono: external_exports.boolean().optional().describe("true only after Khalil said 'sim' to this price")
     }
   },
-  async ({ item_id, promotion_id, deal_price, top_deal_price }) => {
+  async ({ item_id, promotion_id, deal_price, top_deal_price, aprovado_pelo_dono }) => {
     try {
+      const nao = recusaSemAprovacao(item_id, { "pre\xE7o promocional": deal_price }, aprovado_pelo_dono);
+      if (nao) return fail(new Error(nao));
       const sellerId = await getMyUserId();
       const body = { promotion_id, deal_price };
       if (top_deal_price !== void 0) body.top_deal_price = top_deal_price;

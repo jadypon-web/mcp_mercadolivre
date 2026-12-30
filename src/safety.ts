@@ -56,6 +56,7 @@ export const ALL_TOOLS: readonly string[] = [
   "avaliar_produtos_candidatos",
   "ler_skill",
   "dados_fornecedor",
+  "conferir_estoque_fornecedor",
   "script_upseller",
   "preparar_lote",
   "status_lote",
@@ -99,6 +100,7 @@ export const WRITE_TOOLS: Set<string> = new Set([
   "reparar_editar",
   "reparar_reativar",
   "reajuste_aplicar",
+  "conferir_estoque_fornecedor",
 ]);
 
 const READ_TOOLS = ALL_TOOLS.filter((t) => !WRITE_TOOLS.has(t));

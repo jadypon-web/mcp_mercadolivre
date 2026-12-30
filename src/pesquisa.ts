@@ -3,6 +3,8 @@
 // melhores páginas e devolve só um resumo curto. Gasta pouquíssimo token porque
 // o Claude não precisa abrir navegador nem ler página.
 
+import { mesmoProdutoExato, medidasBatem } from "./exato.js";
+
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
@@ -326,14 +328,15 @@ export interface ItemCatalogo {
 // quando existir, peso e medidas. Só vale se o nome do catálogo combina com o produto.
 export function dadosDoCatalogo(produto: string, itens: ItemCatalogo[]): { campos: Campos; exato: boolean; nome: string } | null {
   const tk = tokens(produto).filter((t) => t !== "pvc"); // "PVC" quase nunca está no nome do catálogo
-  let melhor: { it: ItemCatalogo; casou: number } | null = null;
+  let melhor: { it: ItemCatalogo; casou: number; ok: boolean } | null = null;
   for (const it of itens) {
     const alvo = semAcento(it.name ?? "");
     const casou = tk.filter((t) => alvo.includes(t)).length / Math.max(tk.length, 1);
-    if (!melhor || casou > melhor.casou) melhor = { it, casou };
+    const ok = mesmoProdutoExato({ nome: produto }, it);
+    if (!melhor || (ok && !melhor.ok) || (ok === melhor.ok && casou > melhor.casou)) melhor = { it, casou, ok };
   }
   if (!melhor || melhor.casou < 0.6) return null;
-  const exato = melhor.casou >= 0.85;
+  const exato = melhor.casou >= 0.85 && mesmoProdutoExato({ nome: produto }, melhor.it);
   const c: Campos = {};
   for (const a of melhor.it.attributes ?? []) {
     const rot = semAcento(`${a.id ?? ""} ${a.name ?? ""}`);
@@ -364,7 +367,45 @@ export function dadosDoCatalogo(produto: string, itens: ItemCatalogo[]): { campo
   return Object.keys(c).length ? { campos: c, exato, nome: melhor.it.name } : null;
 }
 
-export async function pesquisarDadosProduto(produto: string, catalogo?: (q: string) => Promise<ItemCatalogo[]>): Promise<Resultado> {
+// Página lida, para o Gemini grátis ler o texto (ele não pesquisa sozinho).
+export interface PaginaLida {
+  site: string;
+  url: string;
+  pdf: boolean;
+  texto: string;
+}
+
+// Busca grátis + abre as melhores páginas (para perguntar_gemini).
+export async function lerPaginasDaBusca(consulta: string, max = 4): Promise<{ paginas: PaginaLida[]; notas: string[] }> {
+  const notas: string[] = [];
+  const lista = await links(consulta.slice(0, 160), notas);
+  const vistos = new Set<string>();
+  const urls: string[] = [];
+  for (const r of lista) {
+    const h = host(r.url);
+    if (PULAR.test(r.url) || vistos.has(h)) continue;
+    vistos.add(h);
+    urls.push(r.url);
+    if (urls.length >= max) break;
+  }
+  const paginas = await Promise.all(
+    urls.map(async (u): Promise<PaginaLida | null> => {
+      try {
+        if (/\.pdf(\?|$)/i.test(u)) return { site: host(u), url: u, pdf: true, texto: await buscarPdf(u) };
+        return { site: host(u), url: u, pdf: false, texto: paraTexto(await buscar(u, {}, 8000)) };
+      } catch {
+        return null;
+      }
+    })
+  );
+  return { paginas: paginas.filter((p): p is PaginaLida => p !== null && p.texto.length > 300), notas };
+}
+
+export async function pesquisarDadosProduto(
+  produto: string,
+  catalogo?: (q: string) => Promise<ItemCatalogo[]>,
+  opts: { textos?: boolean } = {}
+): Promise<Resultado & { _paginas?: PaginaLida[] }> {
   const doCatalogo = catalogo ? catalogo(produto).catch(() => [] as ItemCatalogo[]) : Promise.resolve([] as ItemCatalogo[]);
   // código do fornecedor (ex.: 450890) não existe na internet: fora da busca e da comparação
   const limpo = produto.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim() || produto;
@@ -464,7 +505,7 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
   const lojas = lidas
     .filter((x) => !x.pdf && x.rel >= 0.4)
     .sort((a, b) => b.rel - a.rel)
-    .map((p) => ({ p, exato: p.rel >= 0.7, campos: extrairDeTexto(p.texto, p.html) }));
+    .map((p) => ({ p, exato: p.rel >= 0.7 && medidasBatem(limpo, p.texto.slice(0, 6000)), campos: extrairDeTexto(p.texto, p.html) }));
   const melhorDims = [...lojas]
     .filter((l) => DIMS.some((d) => d in l.campos) && !DIMS.some((d) => ROTULO[d] in achou))
     .sort((a, b) => DIMS.filter((d) => d in b.campos).length - DIMS.filter((d) => d in a.campos).length || Number(b.exato) - Number(a.exato))[0];
@@ -482,7 +523,8 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
   const eanCat = cat?.campos.ean;
   let eanNaoConf: string | undefined;
   if (eanCat) {
-    const fonte = lidas.find((p) => p.texto.replace(/\D/g, " ").includes(eanCat) || p.texto.includes(eanCat));
+    // a página que confirma também tem que ser deste produto, e a medida do catálogo tem que bater
+    const fonte = medidasBatem(limpo, cat!.nome) ? lidas.find((p) => (p.pdf || p.rel >= 0.7) && medidasBatem(limpo, p.texto) && p.texto.includes(eanCat)) : undefined;
     if (fonte && !("EAN" in achou)) poe("ean", eanCat, `catálogo Mercado Livre + ${host(fonte.u)}`, false);
     else if (!("EAN" in achou)) eanNaoConf = eanCat;
   }
@@ -498,5 +540,6 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
     paginas_lidas: lidas.length,
     ...(eanNaoConf ? { ean_catalogo_nao_confirmado: eanNaoConf, aviso: "EAN do catálogo do Mercado Livre NÃO está confirmado em outra fonte (o catálogo traz EAN errado com frequência): não use sem confirmar." } : {}),
     ...(!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
+    ...(opts.textos ? { _paginas: lidas.map((p) => ({ site: host(p.u), url: p.u, pdf: p.pdf, texto: p.texto })) } : {}),
   };
 }

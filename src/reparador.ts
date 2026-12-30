@@ -6,7 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { config } from "./config.js";
-import { meliGet, meliPost, meliPut, MeliApiError } from "./meli-client.js";
+import { recusaSemAprovacao } from "./trava.js";
+import { meliGet, meliPost, meliPut, itensEmLote, MeliApiError } from "./meli-client.js";
 import { comparar, attrMap, quantidade, type Comparacao } from "./reparador-comparar.js";
 import { miniatura } from "./imagens.js";
 
@@ -51,17 +52,11 @@ function slim(it: Item) {
   };
 }
 
-// /items?ids= foi desativado (out/2026): usar /items/bulk.
 async function bulk(ids: string[]): Promise<Item[]> {
-  const res: Item[] = [];
-  for (let i = 0; i < ids.length; i += 20) {
-    const chunk = ids.slice(i, i + 20).join(",");
-    let r = await tenta(() => meliGet<Item[]>("/items/bulk", { ids: chunk }));
-    if (!r.ok) r = await tenta(() => meliGet<Item[]>("/items", { ids: chunk }));
-    if (!r.ok) { anotar("erros", { acao: "ler anúncios em lote", erro: r.e }); continue; }
-    for (const e of r.v) res.push(e.body || e);
-  }
-  return res;
+  const r = await tenta(() => itensEmLote(ids));
+  if (r.ok) return r.v;
+  anotar("erros", { acao: "ler anúncios em lote", erro: r.e });
+  return [];
 }
 
 async function buscarIds(q: Record<string, string>): Promise<string[]> {
@@ -91,7 +86,8 @@ function classificar(it: Item, motivo?: string): string {
 
 // ---------- infrações (fonte da lista de pendentes) ----------
 type Infracao = { item: string; data?: string; motivo?: string; como_corrigir?: string; secao?: string };
-async function infracoesTodas(desde?: string, max = 200): Promise<Infracao[]> {
+// max era 200: com ~500 infrações na conta, mais da metade nem aparecia na lista
+async function infracoesTodas(desde?: string, max = 2000): Promise<Infracao[]> {
   const u = await userId();
   const d = desde || new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
   const res: Infracao[] = [];
@@ -284,14 +280,16 @@ Regras do dono:
   as duas fotos (os dois links) e o motivo em UMA linha (use o campo "resumo" de reparar_duvidas). Espere ele dizer o que fazer.
   Só ligue um caso "diferente", ou "incerto" que ainda tenha dúvida, depois do "sim" dele para aquele par.
   Caso que as fotos e os dados confirmam que é o mesmo produto você resolve sozinho (passo 3) e NÃO leva ao dono.
-- Preço: nunca mude sem o "sim" do dono para aquele anúncio.
+- Preço, título, fotos, atacado e dados de anúncio publicado: só com o "sim" do dono. Não pergunte um por um: junte tudo numa
+  tabela só (anúncio | como está | como fica), peça UM "sim" e aplique com aprovado_pelo_dono=true.
+- Pesquisa de dado que falta: no máximo 3 tentativas por produto; depois vai para o relatório.
 - Não trate "Próximos a serem pausados".
 - O que não der pela API vai para o relatório; o dono faz pelo navegador.
 
 Passos:
 0. reparar_testar_api (primeira vez ou se der erro).
 1. reparar_listar (todos).
-2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) → corrija só o que foi apontado (fotos, ficha técnica, título) com reparar_editar → reparar_reativar se continuar pausado. Se a API não aceitar, reparar_anotar.
+2. PENDENTES PARA CORRIGIR: reparar_infracoes(item_ids) → prepare só o que foi apontado (fotos, ficha técnica, título), ponha todos na tabela única, e depois do "sim" aplique com reparar_editar → reparar_reativar se continuar pausado. Se a API não aceitar, reparar_anotar.
 3. PARA VENDER NOVAMENTE e ELEGÍVEL PARA CONCORRÊNCIA: reparar_comparar_catalogo em lotes de até 20 →
    - "mesmo" com prova pelo código de barras: reparar_ligar_catalogo.
    - "mesmo" com conferir_fotos=true (sem código de barras): reparar_fotos → VOCÊ compara as imagens que vêm na resposta.
@@ -487,10 +485,11 @@ export function registrarReparador(registerTool: Reg): void {
   });
 
   registerTool("reparar_editar", {
-    description: "ESCREVE: corrige campos do anúncio apontados na infração (title, pictures, attributes...). Mudar preço exige aprovado_pelo_dono=true.",
+    description: "ESCREVE: corrige campos do anúncio apontados na infração (title, pictures, attributes...). Só com aprovado_pelo_dono=true, depois de UM sim do dono para a tabela com todas as correções.",
     inputSchema: { item_id: z.string(), campos: z.record(z.any()), aprovado_pelo_dono: z.boolean().default(false) },
   }, async ({ item_id, campos, aprovado_pelo_dono }) => {
-    if (("price" in campos || "base_price" in campos) && !aprovado_pelo_dono) return out({ recusado: true, motivo: "Mudança de preço só com o 'sim' do dono." });
+    const nao = recusaSemAprovacao(item_id, campos, aprovado_pelo_dono);
+    if (nao) return out({ recusado: true, motivo: nao });
     try {
       const r = await meliPut<Item>(`/items/${item_id}`, campos);
       anotar("feitos", { item: item_id, titulo: r.title, acao: `editado: ${Object.keys(campos).join(", ")}` });

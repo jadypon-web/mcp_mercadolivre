@@ -47,6 +47,7 @@ async function requestToken(
       Accept: "application/json",
     },
     body: new URLSearchParams(body),
+    signal: AbortSignal.timeout(30_000),
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {

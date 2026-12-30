@@ -236,12 +236,13 @@ export function fotoPequena(file: string): string | null {
   return null;
 }
 
-// Fotos tiradas na última chamada por serem pequenas demais (o anúncio avisa).
-export let fotosDescartadas: string[] = [];
+// descartadas: recebe as fotos tiradas por serem pequenas demais. Era uma lista
+// única do plugin e, com 3 anúncios publicando juntos, um pegava o aviso do outro.
 
 export async function resolvePictureRefs(
   refs: string[] | undefined,
-  folder: string | undefined
+  folder: string | undefined,
+  descartadas: string[] = []
 ): Promise<string[]> {
   const out: string[] = [];
   const files: string[] = [];
@@ -272,12 +273,11 @@ export async function resolvePictureRefs(
     order.push({ file });
   }
 
-  fotosDescartadas = [];
   for (let k = order.length - 1; k >= 0; k--) {
     const item = order[k];
     if (typeof item === "string") continue;
     const p = fotoPequena(item.file);
-    if (p) { fotosDescartadas.unshift(p); order.splice(k, 1); }
+    if (p) { descartadas.unshift(p); order.splice(k, 1); }
   }
   for (const item of order) if (typeof item !== "string") files.push(item.file);
   const ids = await Promise.all(files.map(uploadFile));

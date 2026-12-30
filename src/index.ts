@@ -12,9 +12,13 @@ import {
   meliDelete,
   meliGet,
   meliGetRaw,
+  meliGetWith,
   meliPost,
   meliPostForm,
   meliPut,
+  itensEmLote,
+  meuUsuario,
+  anunciosDoSku,
 } from "./meli-client.js";
 import {
   ALL_TOOLS,
@@ -27,18 +31,21 @@ import {
 } from "./safety.js";
 import { enforceTokenPermissions, loadTokens } from "./token-store.js";
 import { runAuthFlow } from "./auth-flow.js";
-import { resolvePictureRefs, findPhotosDir, findImagesByName, fotosDescartadas } from "./photos.js";
+import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
 import { scriptUpseller, scriptFotosIA } from "./upseller.js";
 import { prepararLote, statusLote, nomeArquivo } from "./lote.js";
-import { HANDLERS } from "./handlers.js";
+import { HANDLERS, chamarFerramenta } from "./handlers.js";
+import { marcarNovo, recusaSemAprovacao } from "./trava.js";
+import { eanLimpo } from "./exato.js";
+import { conferirEstoqueFornecedor } from "./estoque.js";
 import { publicarLote } from "./publicar.js";
 import { registrarReparador } from "./reparador.js";
 import { registrarReajuste } from "./reajuste.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
-import { perguntarGemini, temChaveGemini } from "./gemini.js";
-import { pesquisarComGemini } from "./pesquisa-gemini.js";
-import { pesquisarDadosProduto } from "./pesquisa.js";
+import { GeminiIndisponivel, MAX_TENTATIVAS, PARAR_E_AVISAR, RESERVA_CHROME, perguntarGeminiGratis, statusGemini, tentativasDoProduto, usarTentativa } from "./gemini.js";
+import { pesquisarProduto } from "./pesquisa-produto.js";
+import { lerPaginasDaBusca } from "./pesquisa.js";
 import { avaliarProdutos } from "./candidatos.js";
 import { SKILLS } from "./skills-embutidas.js";
 import { INSTRUCOES } from "./instrucoes.js";
@@ -72,9 +79,16 @@ import {
 } from "./listing.js";
 
 const server = new McpServer(
-  { name: "mcp-mercadolivre", version: "2.8.1" },
+  { name: "mcp-mercadolivre", version: "2.9.0" },
   { instructions: INSTRUCOES }
 );
+
+// Um erro solto em segundo plano derrubava o plugin inteiro (e o lote junto).
+process.on("unhandledRejection", (e) => console.error("erro em segundo plano:", e));
+process.on("uncaughtException", (e) => {
+  if ((e as NodeJS.ErrnoException).code === "EPIPE") process.exit(0); // o Claude fechou
+  console.error("erro inesperado:", e);
+});
 
 const safety = resolveSafety();
 enforceTokenPermissions();
@@ -112,6 +126,7 @@ const FULL_DESCRIPTION = new Set([
   "manage_question_blacklist",
   "add_item_to_promotion",
   "create_catalog_listing",
+  "conferir_estoque_fornecedor",
 ]);
 function shortDescription(name: string, d: string): string {
   if (FULL_DESCRIPTION.has(name) || d.length <= 300) return d;
@@ -230,10 +245,7 @@ function errText(err: unknown): string {
   return msg;
 }
 
-async function getMyUserId(): Promise<number> {
-  const me = await meliGet<{ id: number }>("/users/me");
-  return me.id;
-}
+const getMyUserId = meuUsuario;
 
 // ---------------------------------------------------------------------------
 // Conexão da conta
@@ -431,24 +443,14 @@ registerTool(
       if (ids.length === 0) {
         return ok({ total: search.paging?.total ?? 0, items: [] });
       }
-      const multi: Array<{ code: number; body?: Record<string, unknown> }> = [];
-      for (let i = 0; i < ids.length; i += 20) {
-        // a API só aceita 20 ids por chamada
-        multi.push(
-          ...(await meliGet<Array<{ code: number; body?: Record<string, unknown> }>>("/items", {
-            ids: ids.slice(i, i + 20).join(","),
-          }))
-        );
-      }
-      const items = multi
-        .filter((entry) => entry.code === 200 && entry.body)
+      const items = (await itensEmLote(ids))
         .map((entry) => ({
-          id: entry.body!.id,
-          title: entry.body!.title,
-          status: entry.body!.status,
-          price: entry.body!.price,
-          currency: entry.body!.currency_id,
-          permalink: entry.body!.permalink,
+          id: entry.id,
+          title: entry.title,
+          status: entry.status,
+          price: entry.price,
+          currency: entry.currency_id,
+          permalink: entry.permalink,
         }));
       return ok({ total: search.paging?.total ?? items.length, items });
     } catch (err) {
@@ -866,6 +868,17 @@ function packageAttributes(pkg?: {
   ];
 }
 
+// Confere no próprio ML se o atacado ficou gravado (às vezes aceita e não grava).
+async function conferirAtacado(id: string, faixas: number): Promise<string | null> {
+  try {
+    const p = await meliGetWith<{ prices?: Array<{ conditions?: { min_purchase_unit?: number } }> }>(`/items/${id}/prices`, { "show-all-prices": "true" });
+    const n = (p.prices ?? []).filter((x) => x.conditions?.min_purchase_unit).length;
+    return n >= faixas ? null : `wholesale failed: o ML mostra ${n} de ${faixas} faixas`;
+  } catch {
+    return null;
+  }
+}
+
 const flexWholesaleShape = {
   flex: z
     .boolean()
@@ -925,6 +938,10 @@ registerTool(
         .string()
         .optional()
         .describe("SKU of the UpSeller product sheet (salvar_ficha_produto)"),
+      outro_anuncio_mesmo_sku: z
+        .boolean()
+        .optional()
+        .describe("true only when Khalil asked for a SECOND listing of this SKU (e.g. Premium)"),
       description: z
         .string()
         .optional()
@@ -1019,6 +1036,14 @@ registerTool(
           }
         }
       }
+      if (input.seller_sku !== undefined && !/^\d+$/.test(input.seller_sku)) {
+        return fail(new Error(`Nada foi publicado. SKU "${input.seller_sku}" tem que ser só número.`));
+      }
+      // Nunca publicar o mesmo SKU duas vezes (chamada repetida, resposta perdida, lote refeito).
+      if (input.seller_sku && !input.outro_anuncio_mesmo_sku) {
+        const ja = await anunciosDoSku(input.seller_sku).catch(() => (ficha?.anuncio_id ? [ficha.anuncio_id] : []));
+        if (ja.length) return fail(new Error(`Nada foi publicado: o SKU ${input.seller_sku} já tem anúncio (${ja.join(", ")}). Segundo anúncio do mesmo SKU só se o Khalil pediu: outro_anuncio_mesmo_sku=true.`));
+      }
       if (!input.description) {
         return fail(new Error("Provide description (or ficha)."));
       }
@@ -1050,6 +1075,14 @@ registerTool(
         ]),
         input.seller_sku
       );
+      // EAN real é obrigatório em produto novo: sem ele, ou com dígito errado, nada é publicado.
+      const gtins = [attributes, ...(input.variations ?? []).map((v) => [...(v.attributes ?? []), ...v.attribute_combinations])]
+        .flatMap((l) => (l ?? []).filter((a) => a.id === "GTIN").map((a) => a.value_name));
+      if (input.condition === "new" && validIds.has("GTIN") && !input.allow_missing_required) {
+        if (!gtins.length) return fail(new Error("Nada foi publicado: falta o EAN (GTIN) real do produto. Sem EAN o produto fica PENDENTE no resumo."));
+        const ruim = gtins.find((g) => !eanLimpo(g));
+        if (ruim) return fail(new Error(`Nada foi publicado: o EAN ${ruim} é inválido (dígito verificador não bate).`));
+      }
       const hasPackage = (attributes ?? []).some((a) => a.id === "SELLER_PACKAGE_WEIGHT");
       if (!hasPackage && !input.allow_missing_required) {
         return fail(
@@ -1086,7 +1119,8 @@ registerTool(
       }
 
       // Fotos só sobem depois de tudo conferido (recusa não gasta upload).
-      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder);
+      const fotosDescartadas: string[] = [];
+      const resolvedPictures = await resolvePictureRefs(input.pictures, input.photos_folder, fotosDescartadas);
       if (resolvedPictures.length === 0) {
         return fail(new Error("Nada foi publicado: sem fotos. Rode o Buscador de Fotos ou passe pictures/photos_folder."));
       }
@@ -1135,6 +1169,9 @@ registerTool(
 
       const created = await meliPost<Record<string, unknown>>("/items", body);
       const itemId = String(created.id);
+      // Anota logo: se algo falhar daqui para a frente, o anúncio não é criado de novo.
+      marcarNovo(itemId);
+      if (input.ficha) { try { saveFicha({ sku: String(input.ficha), anuncio_id: itemId }); } catch { /* ficha é opcional */ } }
 
       // Some accounts ignore the inline description; make sure it is there.
       const followUps: string[] = [];
@@ -1165,6 +1202,8 @@ registerTool(
       if (input.wholesale?.length) {
         try {
           const w = await setWholesalePrices(itemId, input.wholesale);
+          const conf = await conferirAtacado(itemId, w.tiers.length);
+          if (conf) followUps.push(conf);
           followUps.push(
             `wholesale: ${w.tiers.map((t) => `${t.min_quantity}+ = ${t.price}`).join(", ")}`
           );
@@ -1175,11 +1214,9 @@ registerTool(
 
       if (input.catalog_product_id) {
         try {
-          await meliPost("/items/catalog_listings", {
-            item_id: itemId,
-            catalog_product_id: input.catalog_product_id,
-          });
-          followUps.push(`catalog ${input.catalog_product_id}`);
+          // passa pela comparação: só liga se for exatamente o mesmo produto
+          const c = await chamarFerramenta("reparar_ligar_catalogo", { item_id: itemId, catalog_product_id: input.catalog_product_id });
+          followUps.push(c.ok ? `catalog ${input.catalog_product_id}` : `catalog NOT linked: ${c.motivo}`);
         } catch (err) {
           followUps.push(`catalog failed: ${errText(err)}`);
         }
@@ -1192,7 +1229,6 @@ registerTool(
         done: followUps,
       };
       result.fotos = resolvedPictures.length;
-      if (input.ficha && itemId) { try { saveFicha({ sku: String(input.ficha), anuncio_id: String(itemId) }); } catch { /* ficha é opcional */ } }
       if (fotosDescartadas.length) result.fotos_pequenas_tiradas = fotosDescartadas;
       if (resolvedPictures.length < 3)
         result.FALTA_FOTO = `Só ${resolvedPictures.length} foto(s). Agora: editor do anúncio no Chrome (https://www.mercadolivre.com.br/anuncios/${itemId}/modificar) → Fotos → "Gerar fotos" (IA do ML) → Adicionar até ter 3 ou mais; arraste a foto do produto (fundo branco) para a 1ª posição → Confirmar.`;
@@ -1228,6 +1264,10 @@ registerTool(
       item_id: z
         .string()
         .describe("Full item id with site prefix, e.g. 'MLB123456789'"),
+      aprovado_pelo_dono: z
+        .boolean()
+        .optional()
+        .describe("true only after Khalil said 'sim' to these changes (not needed for stock or listings published in the last 24 h)"),
       price: z.number().positive().optional().describe("New sale price"),
       available_quantity: z
         .number()
@@ -1296,6 +1336,8 @@ registerTool(
   },
   async (input) => {
     const { item_id } = input;
+    const nao = recusaSemAprovacao(item_id, input, input.aprovado_pelo_dono);
+    if (nao) return fail(new Error(nao));
     const applied: string[] = [];
     const errors: string[] = [];
     const step = async (name: string, fn: () => Promise<unknown>) => {
@@ -1344,6 +1386,8 @@ registerTool(
               .filter((id): id is string => Boolean(id))
           : [];
         const resolved = await resolvePictureRefs(input.pictures, input.photos_folder);
+        // lista vazia apagaria todas as fotos do anúncio
+        if (!resolved.length) return fail(new Error("Nada foi alterado: nenhuma foto serve (todas pequenas demais ou não achadas)."));
         body.pictures = [...existing.map((id) => ({ id })), ...toPictures(resolved)];
       }
 
@@ -1431,10 +1475,16 @@ registerTool(
     inputSchema: {
       item_id: z.string().describe("Item id, e.g. 'MLB123456789'"),
       enabled: z.boolean().optional().describe("true = turn on, false = turn off, omit = only check"),
+      aprovado_pelo_dono: z
+        .boolean()
+        .optional()
+        .describe("true only after Khalil said 'sim' to these changes (not needed for stock or listings published in the last 24 h)"),
     },
   },
-  async ({ item_id, enabled }) => {
+  async ({ item_id, enabled, aprovado_pelo_dono }) => {
     try {
+      const nao = recusaSemAprovacao(item_id, { flex: enabled }, aprovado_pelo_dono);
+      if (nao) return fail(new Error(nao));
       if (enabled === undefined) return ok({ item_id, flex: await getFlex(config.siteId, item_id) });
       return ok({ item_id, ...(await setFlex(config.siteId, item_id, enabled)) });
     } catch (err) {
@@ -1451,10 +1501,16 @@ registerTool(
     inputSchema: {
       item_id: z.string().describe("Item id, e.g. 'MLB123456789'"),
       tiers: z.array(wholesaleTierInput).max(5).describe("e.g. [{min_quantity:3, discount_percent:5},{min_quantity:6, discount_percent:8}]"),
+      aprovado_pelo_dono: z
+        .boolean()
+        .optional()
+        .describe("true only after Khalil said 'sim' to these changes (not needed for stock or listings published in the last 24 h)"),
     },
   },
-  async ({ item_id, tiers }) => {
+  async ({ item_id, tiers, aprovado_pelo_dono }) => {
     try {
+      const nao = recusaSemAprovacao(item_id, { atacado: tiers }, aprovado_pelo_dono);
+      if (nao) return fail(new Error(nao));
       return ok({ item_id, ...(await setWholesalePrices(item_id, tiers)) });
     } catch (err) {
       return fail(err);
@@ -1592,7 +1648,9 @@ registerTool(
           source: url,
         });
       } else {
-        const [resolved] = await resolvePictureRefs([file_path!], undefined);
+        const pequenas: string[] = [];
+        const [resolved] = await resolvePictureRefs([file_path!], undefined, pequenas);
+        if (!resolved) return fail(new Error(`Foto pequena demais para o ML: ${pequenas.join(", ")}`));
         return ok({ id: resolved });
       }
       // Only the id matters for create_item; the 17 size variations were
@@ -2489,51 +2547,18 @@ registerTool(
   "pesquisar_dados_produto",
   {
     description:
-      "Product-data research by Gemini with Google Search (paid key, billing on). Use it FIRST for missing data. One call does everything: it asks Gemini, checks the answer and keeps insisting (up to 6 rounds, with the conversation history) only on what is still missing, until EAN, weight, height, width, length, NCM and CEST are filled, and also returns pages with professional photos of the exact model (fotos_paginas). Give exact name + brand + model/code. EAN RULE: if the Mercado Livre catalog entry is the SAME product, the catalog EAN is used (even if Gemini found another; the other is shown in ean_gemini_divergente) so there is no conflict with Mercado Livre. Result: achou {field:{valor,site,parecido?}}, nao_achei, fotos_paginas. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). EAN is already checked (valid check digit, exact model only). If a key is not set, it falls back to a free site scan. Fields still in nao_achei after the rounds: try WebSearch, then Gemini in Chrome.",
+      "FREE product-data research (never spends money): Mercado Livre catalog + web pages read by the plugin, then the free Gemini key fills what is missing. ONE call per product; it changes the search words by itself, at most 3 attempts per product per day, and then STOPS. Returns achou {field:{valor,site,parecido?}}, nao_achei and, if needed, proximo_passo or parar_e_avisar: follow it, never insist. parecido:true = from a very similar product (ok for weight/size/NCM/CEST, never EAN or photos).",
     inputSchema: {
-      produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
+      produto: z.string().min(5).describe("Exact name + brand + model + size (3/4, 25mm, 220V)"),
+      marca: z.string().optional(),
+      modelo: z.string().optional().describe("Manufacturer code (not the supplier code)"),
     },
   },
-  async ({ produto }) => {
-    let erroGemini = "";
-    if (temChaveGemini()) {
-      try {
-        const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
-        const itens = (cat.results ?? []).map((p) => ({
-          name: String(p.name ?? ""),
-          attributes: Array.isArray(p.attributes)
-            ? (p.attributes as Array<Record<string, unknown>>).map((a) => ({ id: a.id as string | undefined, name: a.name as string | undefined, value: a.value_name as string | undefined }))
-            : [],
-        }));
-        const dicas = itens.slice(0, 3).map((p) => "Catálogo Mercado Livre (pode estar errado, confira): " + p.name).join("\n");
-        return ok(await pesquisarComGemini(produto, dicas, itens));
-      } catch (e) {
-        // sem saldo/chave recusada: cai na pesquisa grátis abaixo e avisa
-        erroGemini = (e as Error).message.slice(0, 300);
-        console.error("pesquisar_dados_produto: Gemini falhou:", erroGemini);
-      }
-    }
+  async ({ produto, marca, modelo }) => {
     try {
-      const r = await pesquisarDadosProduto(produto, async (q) => {
-          const data = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", {
-            site_id: config.siteId,
-            q,
-            limit: 5,
-          });
-          return (data.results ?? []).map((p) => ({
-            name: String(p.name ?? ""),
-            attributes: Array.isArray(p.attributes)
-              ? (p.attributes as Array<Record<string, unknown>>).map((a) => ({
-                  id: a.id as string | undefined,
-                  name: a.name as string | undefined,
-                  value: a.value_name as string | undefined,
-                }))
-              : [],
-          }));
-        });
-      return ok(erroGemini ? { erro_gemini: erroGemini, ...r } : r);
+      return ok(await pesquisarProduto({ produto, marca, modelo }));
     } catch (err) {
-      return fail(erroGemini ? new Error(`Gemini: ${erroGemini} | pesquisa grátis: ${(err as Error).message}. Use perguntar_gemini (texto livre) com tudo que falta.`) : err);
+      return fail(err);
     }
   }
 );
@@ -2542,7 +2567,7 @@ registerTool(
   "preparar_lote",
   {
     description:
-      "FIRST call for a batch of new products (1 to 20): does ALL the research inside the plugin, 4 at a time, with no tokens spent by Claude: Casa Mimosa data + official photos, Gemini with Google (EAN, weight, package, NCM, CEST, photo pages), ML category, title + description + category characteristics written by Gemini, a new numeric SKU, the product sheet saved and the price computed. Returns ONE short row per product (sku, titulo, ean, preco, FALTA, fotos_paginas). Then only fix what is in FALTA, complete photos, run script_upseller and create_item per SKU.",
+      "FIRST call for a batch of new products (1 to 20): does ALL the research inside the plugin, for free and with no tokens spent by Claude: Casa Mimosa data + official photos, catalog/web research read by the free Gemini key (EAN, weight, package, NCM, CEST), ML category, title + description + characteristics, a numeric SKU, the product sheet and the price. Running it again for the same supplier code reuses the sheet. Returns ONE short row per product. Then only fix what is in FALTA, run script_upseller and publicar_lote.",
     inputSchema: {
       produtos: z
         .array(
@@ -2575,7 +2600,7 @@ registerTool(
   "publicar_lote",
   {
     description:
-      "Publishes on Mercado Livre all the given SKUs (product sheets from preparar_lote) inside the plugin, 3 at a time, no tokens spent by Claude: category, Gemini fills the missing characteristics, computed price and wholesale, Flex, stock; saves the listing id in the sheet (never publishes twice). Runs in background like preparar_lote: call status_lote with the returned id until pronto. Returns one short row per SKU (id, link, preco, voce_recebe, fotos, FALTA_FOTO, erro).",
+      "Publishes on Mercado Livre all the given SKUs (product sheets from preparar_lote) inside the plugin, 3 at a time: category, missing characteristics, price, wholesale (read back to confirm), Flex, stock. Checks the SKU on Mercado Livre first (never publishes twice) and refuses without a real EAN, package or shipping cost. Runs in background: call status_lote until pronto. One short row per SKU (id, link, preco, voce_recebe, fotos, FALTA_FOTO, avisos, erro).",
     inputSchema: {
       skus: z.array(z.string().regex(/^\d+$/)).min(1).max(20),
       estoque: z.number().int().min(1).optional().describe("Estoque de cada anúncio (padrão 25)"),
@@ -2593,12 +2618,31 @@ registerTool(
 registerTool(
   "status_lote",
   {
-    description: "Result of a preparar_lote still running (waits up to 100 s). Returns the finished rows; call again while pronto is false.",
-    inputSchema: { lote: z.string() },
+    description: "Result of a background job (preparar_lote, publicar_lote, conferir_estoque_fornecedor); waits up to 100 s and returns only the new rows. Call again while pronto is false. tudo=true returns every row again (if an answer was lost).",
+    inputSchema: { lote: z.string(), tudo: z.boolean().optional() },
   },
-  async ({ lote }) => {
+  async ({ lote, tudo }) => {
     try {
-      return ok(await statusLote(lote));
+      return ok(await statusLote(lote, tudo));
+    } catch (err) {
+      return fail(err);
+    }
+  }
+);
+
+registerTool(
+  "conferir_estoque_fornecedor",
+  {
+    description:
+      "Checks at the supplier (Casa Mimosa site, free) whether the products of my published listings are still ready for pickup, and with pausar=true PAUSES the listings of products that became ENCOMENDA/out of stock (Khalil already authorized: pause without asking). Products not found or not confirmed are only reported. Does not cover Eletroleste (its site needs login). Runs in background: call status_lote until pronto.",
+    inputSchema: {
+      skus: z.array(z.string().regex(/^\d+$/)).max(500).optional().describe("Default: all Casa Mimosa sheets with a listing"),
+      pausar: z.boolean().optional().default(false),
+    },
+  },
+  async ({ skus, pausar }) => {
+    try {
+      return ok(await conferirEstoqueFornecedor(skus, pausar));
     } catch (err) {
       return fail(err);
     }
@@ -2623,7 +2667,7 @@ registerTool(
         const f = loadFicha(sku);
         if (!f) return fail(new Error(`Ficha ${sku} não existe.`));
         const faltam = (["titulo", "custo", "descricao", "marca", "peso_g", "comprimento_cm", "largura_cm", "altura_cm", "gtin", "ncm", "cest"] as const).filter((k) => !f[k]);
-        if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Complete (perguntar_gemini + salvar_ficha_produto) antes; nenhum campo vazio no UpSeller.`));
+        if (faltam.length) return fail(new Error(`Ficha ${sku} sem: ${faltam.join(", ")}. Complete com salvar_ficha_produto antes (dado que a pesquisa já não achou: use o de produto parecido, menos o EAN); nenhum campo vazio no UpSeller.`));
         itens.push({ f, categoria: categorias?.[sku] ?? categoria ?? "Utilidades", link: (f as { link_fornecedor?: string }).link_fornecedor });
       }
       return { content: [{ type: "text" as const, text: scriptUpseller(itens) }] };
@@ -2673,15 +2717,28 @@ registerTool(
   "perguntar_gemini",
   {
     description:
-      "Free-text question to Gemini with Google Search (paid, unlimited). For product data use pesquisar_dados_produto first (it insists by itself); use this only for what is still missing, asking ALL missing fields in one question with exact name, brand and model code. Incomplete answer: ask again right away with other terms, as many times as needed. Never give up and never report \"not found\" to Khalil.",
+      "One question to the FREE Gemini key (never spends money): the plugin searches the web, reads up to 4 pages and Gemini answers citing the site. Only for what pesquisar_dados_produto does not cover (compatibility, product line). Shares the limit of 3 attempts per product per day; after that it refuses: put it in the final summary.",
     inputSchema: {
-      pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
+      produto: z.string().min(5).describe("Product name + brand + model (counts the 3-attempt limit)"),
+      pergunta: z.string().min(10),
+      busca: z.string().optional().describe("Web search words: brand + model + what you want"),
     },
   },
-  async ({ pergunta }) => {
+  async ({ produto, pergunta, busca }) => {
     try {
-      return ok(await perguntarGemini(pergunta));
+      const st = statusGemini();
+      if (!st.usar) return ok({ gemini_aviso: st.motivo, proximo_passo: RESERVA_CHROME });
+      if (!usarTentativa(produto)) return ok({ parar_e_avisar: PARAR_E_AVISAR, tentativas: MAX_TENTATIVAS });
+      const { paginas } = await lerPaginasDaBusca(busca ?? `${produto} ${pergunta}`.slice(0, 160), 4);
+      const r = await perguntarGeminiGratis(
+        "Responda em português, curto, só com o que está nas páginas abaixo, dizendo o site de cada dado. " +
+          "EAN só se estiver escrito na página e for deste modelo exato; nunca invente. O que não estiver nas páginas: escreva \"não está nas páginas\".\n\n" +
+          `PRODUTO: ${produto}\nPERGUNTA: ${pergunta}\n\n` +
+          (paginas.map((p, i) => `[PÁGINA ${i + 1}] ${p.site}\n${p.texto.slice(0, 7000)}`).join("\n\n") || "(nenhuma página lida)")
+      );
+      return ok({ resposta: r.resposta, sites_lidos: paginas.map((p) => p.site), tentativas: `${tentativasDoProduto(produto)}/${MAX_TENTATIVAS}` });
     } catch (err) {
+      if (err instanceof GeminiIndisponivel) return ok({ gemini_aviso: err.message });
       return fail(err);
     }
   }
@@ -2722,37 +2779,20 @@ registerTool(
   "create_catalog_listing",
   {
     description:
-      "Opt one of your EXISTING listings into catalog competition by linking it to a catalog product — this is a real write operation. The listing keeps its identity but starts competing for the buy box under catalog rules: display and sales conditions change (e.g. free-shipping and price rules may differ from a standalone listing). Flow: search_catalog → get_catalog_product (check the winner's price) → create_catalog_listing. The item must belong to the authenticated seller and match the catalog product. Returns the linked item id, status and permalink.",
+      "Link one of your listings to a catalog product. Goes through the same check as reparar_ligar_catalogo: only links when it is EXACTLY the same product (size, voltage, unit x kit, model); otherwise it refuses and says why.",
     inputSchema: {
-      item_id: z
-        .string()
-        .describe("Your existing item id (with site prefix), e.g. 'MLB123456789'"),
-      catalog_product_id: z
-        .string()
-        .describe("Catalog product id from search_catalog, e.g. 'MLB15171222'"),
+      item_id: z.string().describe("e.g. 'MLB123456789'"),
+      catalog_product_id: z.string().describe("e.g. 'MLB15171222'"),
     },
   },
   async ({ item_id, catalog_product_id }) => {
     try {
-      const linked = await meliPost<Record<string, unknown>>(
-        "/items/catalog_listings",
-        { item_id, catalog_product_id }
-      );
-      return ok({
-        id: linked.id ?? item_id,
-        catalog_product_id: linked.catalog_product_id ?? catalog_product_id,
-        status: linked.status,
-        permalink: linked.permalink,
-      });
+      return ok(await chamarFerramenta("reparar_ligar_catalogo", { item_id, catalog_product_id }));
     } catch (err) {
       return fail(err);
     }
   }
 );
-
-// ---------------------------------------------------------------------------
-// Preço e mercado
-// ---------------------------------------------------------------------------
 
 registerTool(
   "get_price_suggestion",
@@ -3095,10 +3135,13 @@ registerTool(
         .positive()
         .optional()
         .describe("Optional lower price for extra exposure within the campaign (top deal)"),
+      aprovado_pelo_dono: z.boolean().optional().describe("true only after Khalil said 'sim' to this price"),
     },
   },
-  async ({ item_id, promotion_id, deal_price, top_deal_price }) => {
+  async ({ item_id, promotion_id, deal_price, top_deal_price, aprovado_pelo_dono }) => {
     try {
+      const nao = recusaSemAprovacao(item_id, { "preço promocional": deal_price }, aprovado_pelo_dono);
+      if (nao) return fail(new Error(nao));
       const sellerId = await getMyUserId();
       const body: Record<string, unknown> = { promotion_id, deal_price };
       if (top_deal_price !== undefined) body.top_deal_price = top_deal_price;

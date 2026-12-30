@@ -6,6 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { itensEmLote } from "./meli-client.js";
+import { medidasBatem, temInteiro } from "./exato.js";
+
 type Get = <T>(path: string, params?: Record<string, string | number | undefined>) => Promise<T>;
 
 interface Meu {
@@ -27,7 +30,9 @@ function tokens(t: string): string[] {
 function casou(produto: string, titulo: string): number {
   const tk = tokens(produto);
   const alvo = semAcento(titulo);
-  return tk.length ? tk.filter((t) => alvo.includes(t)).length / tk.length : 0;
+  // "25" não é "250", e outra medida (3/4 x 1/2) é outro produto
+  if (medidasBatem(produto, titulo) === false && medidasBatem(titulo, produto) === false) return 0;
+  return tk.length ? tk.filter((t) => (/\d/.test(t) ? temInteiro(alvo, t) : alvo.includes(t))).length / tk.length : 0;
 }
 
 async function paralelo<T, R>(lista: T[], n: number, fn: (x: T) => Promise<R>): Promise<R[]> {
@@ -89,20 +94,10 @@ export async function meusAnuncios(get: Get, userId: number, forcar = false): Pr
   if (!forcar && cache && Date.now() - cache.em < 10 * 60_000) return cache.itens;
   tentativas.length = 0;
   const ids = await listarIds(get, userId);
-  const blocos: string[][] = [];
-  for (let i = 0; i < ids.length; i += 20) blocos.push(ids.slice(i, i + 20)); // a API só aceita 20 por vez
-  const partes = await paralelo(blocos, 4, async (b) => {
-    for (const attrs of ["id,title,status,price", undefined]) {
-      try {
-        const m = await get<Array<{ code: number; body?: Record<string, unknown> }>>("/items", { ids: b.join(","), attributes: attrs });
-        return m.filter((e) => e.code === 200 && e.body).map((e) => e.body as unknown as Meu);
-      } catch (e) {
-        tentativas.push(`itens: ${(e as Error).message.slice(0, 70)}`);
-      }
-    }
-    return [] as Meu[];
-  });
-  const itens = partes.flat();
+  const itens: Meu[] = (await itensEmLote(ids).catch((e) => {
+    tentativas.push(`itens: ${(e as Error).message.slice(0, 70)}`);
+    return [];
+  })).map((x) => ({ id: String(x.id), title: String(x.title ?? ""), status: String(x.status ?? ""), price: Number(x.price) }));
   if (itens.length) cache = { em: Date.now(), itens };
   return itens;
 }
