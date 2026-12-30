@@ -1,145 +1,191 @@
-// Pergunta ao Gemini (Google) pela API, com pesquisa no Google ligada.
-// Substitui abrir gemini.google.com no Chrome: volta só o texto da resposta e
-// os sites usados, o que gasta muito menos tokens.
-// A chave (grátis no Google AI Studio) é digitada nas configurações da
-// extensão no Claude, nunca no chat.
+// Gemini pela API, SÓ no plano GRÁTIS do Google AI Studio (projeto sem faturamento).
+//
+// Regras (Khalil, 30/12/2026): nada pode gerar cobrança.
+// - A chave vem do campo "Chave GRÁTIS do Gemini" da extensão (nunca do chat,
+//   nunca de arquivo). É um campo NOVO (gemini_chave_gratis): a chave antiga do
+//   projeto com faturamento (campo gemini_api_key / GEMINI_API_KEY) é ignorada.
+// - Só modelos que o Google dá de graça no plano grátis (lista fixa abaixo).
+// - NUNCA manda a ferramenta google_search (a "pesquisa no Google" do Gemini só
+//   funciona com faturamento e é cobrada por pesquisa: foi ela que gastou o
+//   crédito em dez/2026). A pesquisa na internet é feita aqui no plugin, de
+//   graça (DuckDuckGo/Bing + leitura das páginas), e o Gemini só LÊ o texto
+//   dessas páginas e organiza os dados.
+// - Sem insistência em loop: cada pedido tenta cada modelo no máximo 1 vez.
+//   Cota grátis acabou (429) ou o Google recusou: o modelo fica parado até o
+//   dia seguinte e o plugin manda usar o Gemini grátis no Chrome, sem parar o lote.
+// - Teto local de chamadas por dia (GEMINI_LIMITE_DIA, padrão 300).
+
+import fs from "node:fs";
+import path from "node:path";
+import { config } from "./config.js";
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
-// API paga DESLIGADA (21/12/2026): o crédito acabou e Khalil não vai recarregar.
-// Nenhuma chamada paga é feita, mesmo com chave configurada: a pesquisa é pelo
-// Gemini grátis no Chrome, pela pesquisa grátis de sites e pelo WebSearch.
+// Modelos de graça no plano grátis (página de preços do Gemini API, dez/2026).
+const MODELOS_GRATIS = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"];
+
+function envValue(name: string): string {
+  const v = (process.env[name] ?? "").trim();
+  return v.startsWith("${") ? "" : v;
+}
+
 function apiKey(): string {
-  return "";
+  return envValue("GEMINI_CHAVE_GRATIS");
 }
 
-// Modelos tentados em ordem; o primeiro que aceitar a pesquisa no Google no
-// plano da chave responde. GEMINI_MODELS troca a lista (separada por vírgula).
+function limiteDia(): number {
+  const n = Number(envValue("GEMINI_LIMITE_DIA"));
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 300;
+}
+
+// GEMINI_MODELS só pode escolher entre os modelos grátis (nunca um modelo pago).
 function models(): string[] {
-  const env = (process.env.GEMINI_MODELS ?? "").trim();
-  if (env && !env.startsWith("${")) return env.split(",").map((m) => m.trim()).filter(Boolean);
-  return ["gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest", "gemini-flash-lite-latest"];
-}
-
-// Mensagem padrão: o caminho grátis é o site do Gemini no Chrome (sem chave, sem custo).
-const SEM_API =
-  "A API paga do Gemini está DESLIGADA (sem crédito; não vai ser recarregada). NÃO chame de novo: abra o Gemini grátis no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba. No máximo mais 1 mensagem \"Faltou\" por produto. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto).";
-
-export interface GeminiAnswer {
-  aviso?: string;
-  modelo: string;
-  resposta: string;
-  fontes: Array<{ site: string; link?: string }>;
-  pesquisou_no_google: boolean;
-}
-
-export type Turno = { role: "user" | "model"; parts: Array<{ text: string }> };
-
-async function call(model: string, prompt: string | Turno[], search: boolean): Promise<GeminiAnswer> {
-  const body: Record<string, unknown> = {
-    contents: typeof prompt === "string" ? [{ role: "user", parts: [{ text: prompt }] }] : prompt,
-    generationConfig: {
-      temperature: 0.2,
-      maxOutputTokens: 6000,
-      // 2.5: pensamento curto, senão ele gasta a resposta pensando
-      ...(model.startsWith("gemini-2.5") ? { thinkingConfig: { thinkingBudget: 512 } } : {}),
-    },
-  };
-  if (search) body.tools = [{ google_search: {} }];
-  const res = await fetch(`${API}/${model}:generateContent`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey() },
-    body: JSON.stringify(body),
-  });
-  const data = (await res.json().catch(() => ({}))) as Record<string, any>;
-  if (!res.ok) {
-    const msg = data?.error?.message ?? res.statusText;
-    const err = new Error(`HTTP ${res.status}: ${String(msg).slice(0, 200)}`) as Error & { status?: number };
-    err.status = res.status;
-    throw err;
+  const env = envValue("GEMINI_MODELS");
+  if (env) {
+    const pedidos = env.split(",").map((m) => m.trim()).filter((m) => MODELOS_GRATIS.includes(m));
+    if (pedidos.length) return pedidos;
   }
-  const cand = data.candidates?.[0] ?? {};
-  const text = (cand.content?.parts ?? [])
-    .map((p: { text?: string }) => p.text ?? "")
-    .join("")
-    .trim();
-  const chunks = (cand.groundingMetadata?.groundingChunks ?? []) as Array<{
-    web?: { uri?: string; title?: string };
-  }>;
-  const seen = new Set<string>();
-  const fontes = chunks
-    .map((c) => ({ site: c.web?.title ?? "", link: c.web?.uri }))
-    .filter((f) => f.site && !seen.has(f.site) && seen.add(f.site))
-    .slice(0, 8);
-  return { modelo: model, resposta: text, fontes, pesquisou_no_google: Boolean(cand.groundingMetadata) };
+  return MODELOS_GRATIS;
 }
 
-export async function perguntarGemini(pergunta: string): Promise<GeminiAnswer> {
-  if (!apiKey()) {
-    throw new Error(SEM_API);
-  }
-  const prompt =
-    "Responda em português do Brasil, curto e direto, só com dados que você achou na pesquisa. " +
-    "Para cada dado diga o site de onde veio. Se não achar o exato, diga qual produto parecido (mesma marca/linha) usou e o que muda. " +
-    "Nunca invente código de barras (EAN/GTIN).\n\n" +
-    pergunta;
-  const errors: string[] = [];
-  const dead = new Set<string>(); // modelo que não existe para esta chave
-  // Só com pesquisa no Google. Sem pesquisa o Gemini responde "não sei" (não
-  // ajuda e confunde): no plano grátis o Google recusa a pesquisa (429/403) ou
-  // o modelo responde sem pesquisar. Nesses casos manda usar o Gemini pelo Chrome.
-  for (const search of [true]) {
-    for (const m of models()) {
-      if (dead.has(m)) continue;
-      try {
-        const r = await call(m, search ? prompt : prompt + "\n\n(Sem pesquisa na internet: responda só o que você sabe com segurança e diga 'não sei' no resto. Não dê EAN.)", search);
-        if (!r.resposta) throw new Error("resposta vazia");
-        if (!r.pesquisou_no_google) {
-          errors.push(`${m}: respondeu sem pesquisar no Google`);
-          continue;
-        }
-        return r;
-      } catch (err) {
-        const e = err as Error & { status?: number };
-        errors.push(`${m}${search ? "+google" : ""}: ${e.message.slice(0, 90)}`);
-        if (e.status === 404) dead.add(m);
-        // chave errada: não adianta tentar outro modelo
-        if (e.status === 400 && /api key/i.test(e.message)) throw new Error(`Chave do Gemini inválida. ${e.message}`);
-        if (e.status === 401) throw new Error(`Chave do Gemini recusada. ${e.message}`);
-      }
-    }
-  }
-  throw new Error(`${SEM_API} (${errors.join(" | ").slice(0, 300)})`);
+// A cota grátis do Google volta à meia-noite do horário do Pacífico.
+function diaGoogle(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 }
+
+// Estado do dia (chamadas feitas e modelos sem cota), guardado ao lado do token do ML.
+interface Estado {
+  dia: string;
+  chamadas: number;
+  semCota: string[];
+  recusada?: string;
+  chave?: string;
+}
+function arquivoEstado(): string {
+  return path.join(path.dirname(config.tokensFile), "gemini-gratis.json");
+}
+function lerEstado(): Estado {
+  const hoje = diaGoogle();
+  try {
+    const e = JSON.parse(fs.readFileSync(arquivoEstado(), "utf8")) as Estado;
+    // chave trocada: a recusa e a cota da chave antiga não valem para a nova
+    if (e.dia === hoje && e.chave === marcaChave()) return { dia: hoje, chamadas: e.chamadas ?? 0, semCota: e.semCota ?? [], recusada: e.recusada, chave: e.chave };
+  } catch {
+    // primeiro uso do dia
+  }
+  return { dia: hoje, chamadas: 0, semCota: [], chave: marcaChave() };
+}
+
+// Só os 4 últimos caracteres, para saber se a chave mudou (a chave não é gravada).
+function marcaChave(): string {
+  return apiKey().slice(-4);
+}
+function salvarEstado(e: Estado): void {
+  try {
+    fs.mkdirSync(path.dirname(arquivoEstado()), { recursive: true });
+    fs.writeFileSync(arquivoEstado(), JSON.stringify(e), { mode: 0o600 });
+  } catch {
+    // sem disco: segue só na memória deste processo
+  }
+}
+
+export const RESERVA_CHROME =
+  "Abra o Gemini grátis no Chrome (aba nova em https://gemini.google.com/app), mande UMA mensagem com nome, marca, código e TODOS os dados que faltam (peça o site de cada dado), leia só a última resposta e feche a aba no fim do lote. No máximo mais 1 mensagem \"Faltou\" por produto. Se este chat não tem Chrome: WebSearch/WebFetch; se não achar, use o dado de produto muito parecido (nunca para EAN nem foto). NÃO chame a API do Gemini de novo hoje.";
+
+export class GeminiIndisponivel extends Error {}
 
 export function temChaveGemini(): boolean {
   return Boolean(apiKey());
 }
 
-// Conversa com histórico (para insistir: "faltou X, pesquise de novo"). Sempre com pesquisa no Google.
-export async function conversarGemini(turnos: Turno[], modeloPreferido?: string): Promise<GeminiAnswer> {
-  if (!apiKey()) throw new Error(SEM_API);
-  const lista = modeloPreferido ? [modeloPreferido, ...models().filter((m) => m !== modeloPreferido)] : models();
+// Diz se a API grátis ainda pode ser usada hoje (chave posta, cota, teto).
+export function statusGemini(): { usar: boolean; motivo?: string; chamadas_hoje: number; limite_dia: number } {
+  const e = lerEstado();
+  const base = { chamadas_hoje: e.chamadas, limite_dia: limiteDia() };
+  if (!apiKey()) return { usar: false, motivo: "Chave grátis do Gemini não configurada na extensão.", ...base };
+  if (e.recusada) return { usar: false, motivo: e.recusada, ...base };
+  if (e.chamadas >= limiteDia()) return { usar: false, motivo: `Teto de ${limiteDia()} chamadas grátis por dia atingido.`, ...base };
+  if (models().every((m) => e.semCota.includes(m))) return { usar: false, motivo: "Cota grátis do Gemini de hoje acabou em todos os modelos.", ...base };
+  return { usar: true, ...base };
+}
+
+export interface GeminiAnswer {
+  modelo: string;
+  resposta: string;
+}
+
+async function chamar(model: string, prompt: string): Promise<string> {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 45000);
+  try {
+    const res = await fetch(`${API}/${model}:generateContent`, {
+      method: "POST",
+      signal: ctl.signal,
+      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey() },
+      // sem "tools": nunca usa a pesquisa no Google (paga)
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.1, maxOutputTokens: 4000 },
+      }),
+    });
+    const data = (await res.json().catch(() => ({}))) as Record<string, any>;
+    if (!res.ok) {
+      const msg = String(data?.error?.message ?? res.statusText);
+      const err = new Error(`HTTP ${res.status}: ${msg.slice(0, 200)}`) as Error & { status?: number };
+      err.status = res.status;
+      throw err;
+    }
+    const cand = data.candidates?.[0] ?? {};
+    return (cand.content?.parts ?? [])
+      .map((p: { text?: string }) => p.text ?? "")
+      .join("")
+      .trim();
+  } finally {
+    clearTimeout(t);
+  }
+}
+
+// Uma pergunta ao Gemini grátis. Cada modelo no máximo 1 vez; sem esperar e tentar de novo.
+export async function perguntarGeminiGratis(prompt: string): Promise<GeminiAnswer> {
+  const st = statusGemini();
+  if (!st.usar) throw new GeminiIndisponivel(`${st.motivo} ${RESERVA_CHROME}`);
   const erros: string[] = [];
-  for (const m of lista) {
-    for (let t = 0; t < 2; t++) {
-      try {
-        const r = await call(m, turnos, true);
-        if (!r.resposta) throw new Error("resposta vazia");
-        if (!r.pesquisou_no_google) {
-          erros.push(`${m}: respondeu sem pesquisar`);
-          break;
-        }
-        return r;
-      } catch (err) {
-        const e = err as Error & { status?: number };
-        erros.push(`${m}: ${e.message.slice(0, 90)}`);
-        if (e.status === 400 && /api key/i.test(e.message)) throw new Error(`Chave do Gemini inválida. ${e.message}`);
-        if (e.status === 401 || e.status === 403) throw new Error(`Chave do Gemini recusada ou sem faturamento. ${e.message}`);
-        if (e.status === 404) break; // modelo não existe: próximo
-        if (e.status === 429 || (e.status ?? 0) >= 500) await new Promise((r) => setTimeout(r, 1500 * (t + 1)));
+  for (const m of models()) {
+    const e = lerEstado();
+    if (e.semCota.includes(m)) continue;
+    if (e.chamadas >= limiteDia()) break;
+    e.chamadas++;
+    salvarEstado(e);
+    try {
+      const resposta = await chamar(m, prompt);
+      if (!resposta) {
+        erros.push(`${m}: resposta vazia`);
+        continue;
       }
+      return { modelo: m, resposta };
+    } catch (err) {
+      const x = err as Error & { status?: number };
+      const msg = x.message;
+      erros.push(`${m}: ${msg.slice(0, 90)}`);
+      const s = lerEstado();
+      if (x.status === 429) {
+        // cota grátis do modelo acabou: parado até amanhã
+        if (!s.semCota.includes(m)) s.semCota.push(m);
+        salvarEstado(s);
+        continue;
+      }
+      if (x.status === 404) {
+        if (!s.semCota.includes(m)) s.semCota.push(m);
+        salvarEstado(s);
+        continue;
+      }
+      if ((x.status === 400 && /api key/i.test(msg)) || x.status === 401 || x.status === 402 || x.status === 403 || /billing|faturamento|FAILED_PRECONDITION|not available in your country|location/i.test(msg)) {
+        s.recusada = `O Google recusou a chave grátis (${msg.slice(0, 120)}).`;
+        salvarEstado(s);
+        throw new GeminiIndisponivel(`${s.recusada} ${RESERVA_CHROME}`);
+      }
+      // erro do servidor/tempo esgotado: tenta o próximo modelo, sem repetir este
     }
   }
-  throw new Error(`Gemini não respondeu (${erros.join(" | ").slice(0, 300)})`);
+  throw new GeminiIndisponivel(`Gemini grátis não respondeu (${erros.join(" | ").slice(0, 240)}). ${RESERVA_CHROME}`);
 }
