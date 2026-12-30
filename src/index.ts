@@ -29,9 +29,9 @@ import { runAuthFlow } from "./auth-flow.js";
 import { resolvePictureRefs, findPhotosDir, findImagesByName } from "./photos.js";
 import { fichaInput, loadFicha, saveFicha, listFichas, fichaPackage, fichaAttributes, type Ficha } from "./ficha.js";
 import { calcularPreco } from "./pricing.js";
-import { perguntarGemini, temChaveGemini } from "./gemini.js";
-import { pesquisarComGemini } from "./pesquisa-gemini.js";
-import { pesquisarDadosProduto } from "./pesquisa.js";
+import { GeminiIndisponivel, RESERVA_CHROME, perguntarGeminiGratis, statusGemini } from "./gemini.js";
+import { completarComGemini } from "./pesquisa-gemini.js";
+import { lerPaginasDaBusca, pesquisarDadosProduto } from "./pesquisa.js";
 import { avaliarProdutos } from "./candidatos.js";
 import { SKILLS } from "./skills-embutidas.js";
 import { getPreset, savePreset, listPresets } from "./presets.js";
@@ -64,7 +64,7 @@ import {
 
 const server = new McpServer({
   name: "mcp-mercadolivre",
-  version: "2.1.0",
+  version: "2.2.0",
 });
 
 const safety = resolveSafety();
@@ -2439,50 +2439,50 @@ registerTool(
   "pesquisar_dados_produto",
   {
     description:
-      "FREE product-data research (the paid Gemini API is OFF: no credit, it will not be recharged; this tool never spends money). It scans the Mercado Livre catalog and free search results for EAN, weight, height, width, length, NCM and CEST. Give exact name + brand + model/code. Result: achou {field:{valor,site,parecido?}} and nao_achei. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). For fields in nao_achei: free Gemini in Chrome (gemini.google.com, max 2 messages per product), then WebSearch/WebFetch.",
+      "FREE product-data research, never spends money. The plugin searches the web for free (DuckDuckGo/Bing), reads the best pages and the Mercado Livre catalog, then the FREE Gemini API key (no billing, set in the extension) reads those pages and fills what is missing, in ONE call per product. Give exact name + brand + model/code. Result: achou {field:{valor,site,parecido?}}, nao_achei, and proximo_passo when something is still missing or the free Gemini quota is over. parecido:true = from a very similar product (fine for weight/size/NCM/CEST, NEVER for EAN or photos). Call it ONCE per product; for fields still in nao_achei follow proximo_passo (free Gemini in Chrome, max 2 messages per product, then WebSearch/WebFetch). Do not stop the batch when the free quota ends.",
     inputSchema: {
       produto: z.string().min(5).describe("Exact product name + brand + model/supplier code"),
     },
   },
   async ({ produto }) => {
-    if (temChaveGemini()) {
-      try {
-        const cat = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", { site_id: config.siteId, q: produto.replace(/\b\d{6,}\b/g, " "), limit: 5 }).catch(() => ({ results: [] as Array<Record<string, unknown>> }));
-        const itens = (cat.results ?? []).map((p) => ({
-          name: String(p.name ?? ""),
-          attributes: Array.isArray(p.attributes)
-            ? (p.attributes as Array<Record<string, unknown>>).map((a) => ({ id: a.id as string | undefined, name: a.name as string | undefined, value: a.value_name as string | undefined }))
-            : [],
-        }));
-        const dicas = itens.slice(0, 3).map((p) => "Catálogo Mercado Livre (pode estar errado, confira): " + p.name).join("\n");
-        return ok(await pesquisarComGemini(produto, dicas, itens));
-      } catch (e) {
-        // sem saldo/chave recusada: cai na pesquisa grátis abaixo e avisa
-        console.error("pesquisar_dados_produto: Gemini falhou:", (e as Error).message);
-      }
+    const catalogo = async (q: string) => {
+      const data = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", {
+        site_id: config.siteId,
+        q,
+        limit: 5,
+      });
+      return (data.results ?? []).map((p) => ({
+        name: String(p.name ?? ""),
+        attributes: Array.isArray(p.attributes)
+          ? (p.attributes as Array<Record<string, unknown>>).map((a) => ({
+              id: a.id as string | undefined,
+              name: a.name as string | undefined,
+              value: a.value_name as string | undefined,
+            }))
+          : [],
+      }));
+    };
+    const usarGemini = statusGemini();
+    let base;
+    try {
+      base = await pesquisarDadosProduto(produto, catalogo, { textos: usarGemini.usar });
+    } catch (err) {
+      // a busca grátis não achou página: o Gemini grátis ainda tenta peso/medidas/NCM/CEST (nunca EAN)
+      if (!usarGemini.usar) return fail(err);
+      base = { achou: {}, nao_achei: ["EAN", "peso (gramas)", "altura (cm)", "largura (cm)", "comprimento (cm)", "NCM", "CEST"], paginas_lidas: 0, aviso: (err as Error).message.slice(0, 200), _paginas: [] };
+    }
+    const { _paginas, ...semPaginas } = base;
+    if (!usarGemini.usar) {
+      const falta = semPaginas.nao_achei.length > 0;
+      return ok({
+        ...semPaginas,
+        ...(falta ? { gemini_aviso: usarGemini.motivo, proximo_passo: `Para o que está em nao_achei: ${RESERVA_CHROME}` } : {}),
+      });
     }
     try {
-      return ok(
-        await pesquisarDadosProduto(produto, async (q) => {
-          const data = await meliGet<{ results?: Array<Record<string, unknown>> }>("/products/search", {
-            site_id: config.siteId,
-            q,
-            limit: 5,
-          });
-          return (data.results ?? []).map((p) => ({
-            name: String(p.name ?? ""),
-            attributes: Array.isArray(p.attributes)
-              ? (p.attributes as Array<Record<string, unknown>>).map((a) => ({
-                  id: a.id as string | undefined,
-                  name: a.name as string | undefined,
-                  value: a.value_name as string | undefined,
-                }))
-              : [],
-          }));
-        })
-      );
+      return ok(await completarComGemini(produto, semPaginas, _paginas ?? []));
     } catch (err) {
-      return fail(err);
+      return ok({ ...semPaginas, gemini_aviso: (err as Error).message.slice(0, 200), proximo_passo: `Para o que está em nao_achei: ${RESERVA_CHROME}` });
     }
   }
 );
@@ -2491,15 +2491,26 @@ registerTool(
   "perguntar_gemini",
   {
     description:
-      "DISABLED: the paid Gemini API is off (no credit, it will not be recharged). Do NOT call this; it only returns how to use the free Gemini in Chrome (gemini.google.com, max 2 messages per product).",
+      "Ask the FREE Gemini API (no billing, never spends money) a question about a product. The plugin searches the web for free, reads up to 4 pages and Gemini answers from them, citing the site. Use only for a question pesquisar_dados_produto does not cover (e.g. which product line, compatibility). If the free quota is over or the key is missing, it says so: then use the free Gemini in Chrome (gemini.google.com) and keep going.",
     inputSchema: {
-      pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + every missing field"),
+      pergunta: z.string().min(10).describe("Product (name, brand, supplier code) + the question"),
+      busca: z.string().optional().describe("Optional web search terms (default: first 160 characters of the question)"),
     },
   },
-  async ({ pergunta }) => {
+  async ({ pergunta, busca }) => {
     try {
-      return ok(await perguntarGemini(pergunta));
+      const st = statusGemini();
+      if (!st.usar) return ok({ aviso: st.motivo, proximo_passo: RESERVA_CHROME });
+      const { paginas } = await lerPaginasDaBusca(busca ?? pergunta, 4).catch(() => ({ paginas: [], notas: [] }));
+      const textos = paginas.map((p, i) => `[PÁGINA ${i + 1}] ${p.site}\n${p.texto.slice(0, 7000)}`).join("\n\n");
+      const r = await perguntarGeminiGratis(
+        "Responda em português do Brasil, curto e direto. Use os trechos de páginas abaixo e diga de qual site veio cada dado. " +
+          "Se as páginas não têm a resposta, diga o que você sabe com segurança e avise que não tem fonte. Nunca invente código de barras (EAN/GTIN).\n\n" +
+          `Pergunta: ${pergunta}\n\n${textos || "(nenhuma página foi lida)"}`
+      );
+      return ok({ modelo: r.modelo, resposta: r.resposta, sites_lidos: paginas.map((p) => p.site) });
     } catch (err) {
+      if (err instanceof GeminiIndisponivel) return ok({ aviso: err.message, proximo_passo: RESERVA_CHROME });
       return fail(err);
     }
   }

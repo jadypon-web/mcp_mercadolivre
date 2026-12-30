@@ -1,13 +1,15 @@
-// Pesquisa de dados de produto pelo Gemini (API paga, com pesquisa no Google).
-// Pergunta, confere o que veio e INSISTE (até 6 rodadas, com histórico da
-// conversa) só no que faltou, até trazer tudo. Devolve o mesmo formato da
-// pesquisa antiga, mais as páginas com fotos do produto exato.
+// Completa a pesquisa grátis de dados de produto com o Gemini GRÁTIS (API, plano
+// sem faturamento). O plugin já pesquisou na internet de graça e abriu as
+// páginas; aqui o Gemini só LÊ trechos dessas páginas e devolve os dados que
+// faltam, cada um com a página de onde veio. Uma chamada por produto.
+// EAN só vale se os 13 dígitos aparecem de verdade na página citada.
 
-import { conversarGemini, type Turno } from "./gemini.js";
-import { dadosDoCatalogo, eanValido, numero, type Achado, type ItemCatalogo, type Resultado } from "./pesquisa.js";
+import { GeminiIndisponivel, RESERVA_CHROME, perguntarGeminiGratis } from "./gemini.js";
+import { eanValido, numero, type Achado, type PaginaLida, type Resultado } from "./pesquisa.js";
 
 type Campo = "ean" | "peso_g" | "altura_cm" | "largura_cm" | "comprimento_cm" | "diametro_cm" | "ncm" | "cest" | "material" | "cor";
 
+// Mesmos rótulos da pesquisa grátis (pesquisa.ts), para juntar os resultados.
 const ROT: Record<Campo, string> = {
   ean: "EAN",
   peso_g: "peso (gramas)",
@@ -21,42 +23,28 @@ const ROT: Record<Campo, string> = {
   cor: "cor",
 };
 const OBRIGATORIOS: Campo[] = ["ean", "peso_g", "altura_cm", "largura_cm", "comprimento_cm", "ncm", "cest"];
-const MAX_RODADAS = 6;
 
-const FORMATO =
-  'Responda SÓ com um bloco JSON, sem texto fora dele, neste formato (use null no que não achar; "exato" = true só se o dado é DESTE produto/modelo, false se é de produto parecido da mesma marca/linha):\n' +
-  '{"ean":{"valor":"13 dígitos","fonte":"site","exato":true},"peso_g":{"valor":0,"fonte":"","exato":true},"altura_cm":{...},"largura_cm":{...},"comprimento_cm":{...},"diametro_cm":{...},"ncm":{"valor":"8 dígitos","fonte":"","exato":true},"cest":{"valor":"7 dígitos","fonte":"","exato":true},"material":{...},"cor":{...},' +
-  '"fotos":[{"pagina":"endereço de página com foto profissional DESTE modelo exato","obs":"o que mostra"}]}\n' +
-  "Medidas e peso são da EMBALAGEM/produto embalado, em cm e gramas (converta kg para g). EAN é o código de barras da unidade (não da caixa master).";
+const CHAVES = /(ean|gtin|c[oó]digo de barras|peso|kg\b|gramas|dimens|medidas|altura|largura|comprimento|profundidade|di[aâ]metro|bitola|ncm|cest|material|cor\b|embalagem|ficha t[eé]cnica|especifica)/i;
 
-function primeiraPergunta(produto: string, dicas: string): string {
-  return (
-    `Pesquise na internet (Brasil) os dados do produto: ${produto}.\n` +
-    (dicas ? dicas + "\n" : "") +
-    "Preciso de: EAN/GTIN, peso, altura, largura, comprimento (e diâmetro/bitola se houver), NCM, CEST, material, cor e páginas com fotos profissionais do modelo exato. " +
-    "Procure no site do fabricante, fichas técnicas em PDF e lojas grandes. Nunca invente EAN: se não achar o exato, use null.\n" +
-    FORMATO
-  );
-}
-
-function perguntaDeInsistencia(faltam: Campo[], rodada: number, invalidos: string[]): string {
-  const nomes = faltam.map((c) => ROT[c]).join(", ");
-  let t = `Faltou: ${nomes}. `;
-  if (invalidos.length) t += invalidos.join(" ") + " ";
-  t +=
-    "Pesquise DE NOVO só isso, com outros termos (nome do fabricante + código do modelo, site oficial, ficha técnica em PDF, Mercado Livre, Leroy Merlin, Amazon, lojas de material). ";
-  if (rodada >= 3) {
-    t +=
-      "Se o modelo exato realmente não tem esse dado publicado, use o de um produto MUITO parecido (mesma marca e linha, mesmo tamanho) e marque exato=false; para EAN NUNCA use produto parecido. ";
+// Trechos que interessam de cada página (em volta das palavras de ficha técnica).
+function trechos(texto: string, max: number): string {
+  if (texto.length <= max) return texto;
+  const partes: Array<[number, number]> = [];
+  const re = new RegExp(CHAVES.source, "gi");
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(texto)) && partes.length < 60) {
+    const i = Math.max(0, m.index - 180);
+    const j = Math.min(texto.length, m.index + 320);
+    const ult = partes[partes.length - 1];
+    if (ult && i <= ult[1]) ult[1] = j;
+    else partes.push([i, j]);
   }
-  t += "Mantenha os campos que já achou e devolva o JSON completo.";
-  return t;
-}
-
-interface Dado {
-  valor: string | number;
-  fonte: string;
-  exato: boolean;
+  let out = texto.slice(0, 600);
+  for (const [i, j] of partes) {
+    if (out.length >= max) break;
+    out += " … " + texto.slice(i, j);
+  }
+  return out.slice(0, max);
 }
 
 function lerJson(texto: string): Record<string, unknown> | null {
@@ -68,129 +56,106 @@ function lerJson(texto: string): Record<string, unknown> | null {
   } catch {
     const i = bruto.indexOf("{");
     const j = bruto.lastIndexOf("}");
-    if (i >= 0 && j > i) {
-      try {
-        return JSON.parse(bruto.slice(i, j + 1)) as Record<string, unknown>;
-      } catch {
-        return null;
-      }
+    if (i < 0 || j <= i) return null;
+    try {
+      return JSON.parse(bruto.slice(i, j + 1)) as Record<string, unknown>;
+    } catch {
+      return null;
     }
-    return null;
   }
 }
 
-function lerDado(c: Campo, bruto: unknown, invalidos: string[]): Dado | null {
+function soDigitos(t: string): string {
+  return t.replace(/\D/g, "");
+}
+
+function lerDado(c: Campo, bruto: unknown, paginas: PaginaLida[]): Achado | null {
   if (!bruto || typeof bruto !== "object") return null;
-  const o = bruto as { valor?: unknown; fonte?: unknown; exato?: unknown };
+  const o = bruto as { valor?: unknown; pagina?: unknown; exato?: unknown };
   if (o.valor === null || o.valor === undefined || o.valor === "") return null;
-  const fonte = String(o.fonte ?? "Gemini").slice(0, 80) || "Gemini";
-  const exato = o.exato !== false;
+  const n = Number(o.pagina);
+  const pag = Number.isInteger(n) && n >= 1 && n <= paginas.length ? paginas[n - 1] : undefined;
+  const exato = o.exato !== false && Boolean(pag);
+  const site = pag ? `${pag.site} (lido pelo Gemini grátis)` : "Gemini grátis, sem página (confira)";
   const texto = String(o.valor).trim();
   if (c === "ean") {
-    const d = texto.replace(/\D/g, "");
-    if (!eanValido(d) || ((d.length === 12) && /^(789|790)/.test(d))) {
-      invalidos.push(`O EAN ${texto} é inválido (dígito verificador não bate): ache o EAN correto.`);
-      return null;
-    }
-    if (!exato) {
-      invalidos.push("O EAN que você deu é de produto parecido: ache o EAN do modelo exato.");
-      return null;
-    }
-    return { valor: d, fonte, exato: true };
+    const d = soDigitos(texto);
+    // EAN só com página e só se os dígitos estão mesmo na página (Gemini não inventa)
+    if (!pag || o.exato === false || !eanValido(d) || d.length < 12) return null;
+    const junto = pag.texto.replace(/(\d)[\s.\-](?=\d)/g, "$1");
+    if (!new RegExp(`(^|\\D)${d}(\\D|$)`).test(junto)) return null;
+    return { valor: d, site: `${pag.site} (lido pelo Gemini grátis)` };
   }
   if (c === "ncm" || c === "cest") {
-    const d = texto.replace(/\D/g, "");
+    const d = soDigitos(texto);
     if (c === "ncm" ? d.length !== 8 : d.length !== 7) return null;
-    return { valor: d, fonte, exato };
+    return { valor: d, site, ...(exato ? {} : { parecido: true }) };
   }
-  if (c === "material" || c === "cor") return { valor: texto, fonte, exato };
-  let n = typeof o.valor === "number" ? o.valor : numero(texto);
-  if (!Number.isFinite(n) || n <= 0) return null;
-  if (c === "peso_g" && /kg/i.test(texto) && n < 100) n = n * 1000;
-  return { valor: Math.round(n * 100) / 100, fonte, exato };
+  if (c === "material" || c === "cor") return { valor: texto.slice(0, 60), site, ...(exato ? {} : { parecido: true }) };
+  let v = typeof o.valor === "number" ? o.valor : numero(texto);
+  if (!Number.isFinite(v) || v <= 0) return null;
+  if (c === "peso_g" && /kg/i.test(texto) && v < 100) v = v * 1000;
+  return { valor: Math.round(v * 100) / 100, site, ...(exato ? {} : { parecido: true }) };
 }
 
-export async function pesquisarComGemini(produto: string, dicas = "", catalogo: ItemCatalogo[] = []): Promise<Resultado & { ean_gemini_divergente?: string; rodadas: number; fotos_paginas: Array<{ pagina: string; obs?: string }>; fontes: string[] }> {
-  const turnos: Turno[] = [{ role: "user", parts: [{ text: primeiraPergunta(produto, dicas) }] }];
-  const achados = new Map<Campo, Dado>();
-  const fotos = new Map<string, string>();
-  const fontes = new Set<string>();
-  let modelo: string | undefined;
-  let rodada = 0;
-  let falhas = 0;
-  let ultimoErro = "";
+export interface ResultadoGemini extends Resultado {
+  gemini?: { modelo: string; achou_campos: string[] };
+  gemini_aviso?: string;
+  proximo_passo?: string;
+}
 
-  while (rodada < MAX_RODADAS) {
-    rodada++;
-    let resp;
-    try {
-      resp = await conversarGemini(turnos, modelo);
-    } catch (e) {
-      ultimoErro = (e as Error).message;
-      if (++falhas >= 2 || achados.size === 0) {
-        if (achados.size === 0) throw e;
-        break;
-      }
-      rodada--;
-      continue;
-    }
-    modelo = resp.modelo;
-    resp.fontes.forEach((f) => f.site && fontes.add(f.site));
-    turnos.push({ role: "model", parts: [{ text: resp.resposta }] });
-    const j = lerJson(resp.resposta);
-    const invalidos: string[] = [];
-    if (j) {
-      for (const c of Object.keys(ROT) as Campo[]) {
-        const d = lerDado(c, j[c], invalidos);
-        if (!d) continue;
-        const atual = achados.get(c);
-        // dado exato vale mais que parecido; senão mantém o primeiro
-        if (!atual || (!atual.exato && d.exato)) achados.set(c, d);
-      }
-      const fl = j.fotos;
-      if (Array.isArray(fl)) {
-        for (const f of fl as Array<{ pagina?: string; obs?: string }>) {
-          if (f?.pagina && /^https?:\/\//.test(f.pagina) && fotos.size < 8) fotos.set(f.pagina, String(f.obs ?? ""));
-        }
-      }
-    } else {
-      invalidos.push("Sua última resposta não veio em JSON: responda SÓ com o bloco JSON no formato pedido.");
-    }
-    const faltam = OBRIGATORIOS.filter((c) => !achados.has(c));
-    if (!faltam.length && (!invalidos.length || j)) break;
-    if (!faltam.length) break;
-    turnos.push({ role: "user", parts: [{ text: perguntaDeInsistencia(faltam, rodada + 1, invalidos) }] });
-  }
+// Completa `base` (resultado da pesquisa grátis) com o Gemini grátis lendo `paginas`.
+export async function completarComGemini(produto: string, base: Resultado, paginas: PaginaLida[]): Promise<ResultadoGemini> {
+  const achou: Record<string, Achado> = { ...base.achou };
+  const faltam = (Object.keys(ROT) as Campo[]).filter((c) => !(ROT[c] in achou) && c !== "diametro_cm");
+  const faltamObrig = OBRIGATORIOS.filter((c) => !(ROT[c] in achou));
+  if (!faltamObrig.length) return { ...base, achou, nao_achei: [] };
 
-  // Regra do Khalil: se o catálogo do Mercado Livre é do MESMO produto, o EAN dele vale
-  // (mesmo que o Gemini tenha achado outro) para não dar conflito com o ML. O resto do
-  // catálogo só preenche o que o Gemini não achou.
-  let eanDivergente: string | undefined;
-  const cat = catalogo.length ? dadosDoCatalogo(produto, catalogo) : null;
-  if (cat?.exato) {
-    const eanCat = cat.campos.ean;
-    if (eanCat) {
-      const g = achados.get("ean");
-      if (g && String(g.valor) !== eanCat) eanDivergente = String(g.valor);
-      achados.set("ean", { valor: eanCat, fonte: "catálogo Mercado Livre (mesmo produto)", exato: true });
-    }
-    const mapa: Array<[Campo, number | string | undefined]> = [
-      ["peso_g", cat.campos.peso_g], ["altura_cm", cat.campos.altura_cm], ["largura_cm", cat.campos.largura_cm],
-      ["comprimento_cm", cat.campos.comprimento_cm], ["diametro_cm", cat.campos.diametro_cm], ["ncm", cat.campos.ncm],
-    ];
-    for (const [c, v] of mapa) if (v !== undefined && !achados.has(c)) achados.set(c, { valor: typeof v === "number" ? Math.round(v * 100) / 100 : v, fonte: "catálogo Mercado Livre", exato: true });
+  const usadas = paginas.slice(0, 6);
+  const porPagina = Math.max(2500, Math.floor(28000 / Math.max(usadas.length, 1)));
+  const textoPaginas = usadas.length
+    ? usadas.map((p, i) => `[PÁGINA ${i + 1}] ${p.site}${p.pdf ? " (ficha técnica PDF)" : ""}\n${trechos(p.texto, porPagina)}`).join("\n\n")
+    : "(nenhuma página foi lida)";
+  const prompt =
+    `Produto: ${produto}\n\n` +
+    "Abaixo estão trechos de páginas da internet sobre este produto (lojas, fabricante, fichas técnicas). " +
+    `Ache nestes trechos: ${faltam.map((c) => ROT[c]).join(", ")}.\n` +
+    "Regras:\n" +
+    "- Use o que está escrito nas páginas e diga o número da página (\"pagina\": 1, 2…). exato=true só se o dado é DESTE modelo exato.\n" +
+    "- EAN/GTIN: só se o número aparece escrito numa página e é deste modelo exato (unidade, não caixa master). Nunca invente, nunca de produto parecido; se não tiver, null.\n" +
+    "- Peso e medidas: da embalagem/produto embalado, em gramas e cm (converta kg para g, mm para cm).\n" +
+    "- Se as páginas não trazem peso, medidas, NCM, CEST, material ou cor, você pode dar o valor de um produto MUITO parecido (mesma marca/linha/tamanho) ou o NCM/CEST mais usado para este tipo de produto: use \"pagina\": null e exato=false.\n" +
+    'Responda SÓ com um bloco JSON, sem texto fora dele: {"ean":{"valor":"","pagina":1,"exato":true},"peso_g":{"valor":0,"pagina":1,"exato":true},"altura_cm":{...},"largura_cm":{...},"comprimento_cm":{...},"diametro_cm":{...},"ncm":{...},"cest":{...},"material":{...},"cor":{...}} (null no que não achar).\n\n' +
+    textoPaginas;
+
+  let modelo = "";
+  let resposta = "";
+  try {
+    const r = await perguntarGeminiGratis(prompt);
+    modelo = r.modelo;
+    resposta = r.resposta;
+  } catch (e) {
+    const msg = e instanceof GeminiIndisponivel ? e.message : `${(e as Error).message} ${RESERVA_CHROME}`;
+    return { ...base, achou, nao_achei: faltamObrig.map((c) => ROT[c]), gemini_aviso: msg.slice(0, 400), proximo_passo: `Para o que está em nao_achei: ${RESERVA_CHROME}` };
   }
-  const achou: Record<string, Achado> = {};
-  for (const [c, d] of achados) achou[ROT[c]] = { valor: d.valor, site: d.fonte, ...(d.exato ? {} : { parecido: true }) };
-  const nao_achei = OBRIGATORIOS.filter((c) => !achados.has(c)).map((c) => ROT[c]);
+  const j = lerJson(resposta);
+  const novos: string[] = [];
+  if (j) {
+    for (const c of Object.keys(ROT) as Campo[]) {
+      if (ROT[c] in achou) continue;
+      const d = lerDado(c, j[c], usadas);
+      if (!d) continue;
+      achou[ROT[c]] = d;
+      novos.push(ROT[c]);
+    }
+  }
+  const nao_achei = OBRIGATORIOS.filter((c) => !(ROT[c] in achou)).map((c) => ROT[c]);
   return {
+    ...base,
     achou,
     nao_achei,
-    paginas_lidas: 0,
-    rodadas: rodada,
-    fotos_paginas: [...fotos].map(([pagina, obs]) => ({ pagina, ...(obs ? { obs } : {}) })),
-    fontes: [...fontes].slice(0, 8),
-    ...(eanDivergente ? { ean_gemini_divergente: eanDivergente } : {}),
-    ...(nao_achei.length ? { aviso: `Depois de ${rodada} rodadas o Gemini não achou: ${nao_achei.join(", ")}.${ultimoErro ? " Último erro: " + ultimoErro.slice(0, 120) : ""}` } : {}),
+    gemini: { modelo, achou_campos: novos },
+    ...(j ? {} : { gemini_aviso: "O Gemini grátis respondeu fora do formato." }),
+    ...(nao_achei.length ? { proximo_passo: `Para o que está em nao_achei: ${RESERVA_CHROME}` } : {}),
   };
 }

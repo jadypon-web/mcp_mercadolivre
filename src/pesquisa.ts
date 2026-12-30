@@ -364,7 +364,45 @@ export function dadosDoCatalogo(produto: string, itens: ItemCatalogo[]): { campo
   return Object.keys(c).length ? { campos: c, exato, nome: melhor.it.name } : null;
 }
 
-export async function pesquisarDadosProduto(produto: string, catalogo?: (q: string) => Promise<ItemCatalogo[]>): Promise<Resultado> {
+// Página lida, para o Gemini grátis ler o texto (ele não pesquisa sozinho).
+export interface PaginaLida {
+  site: string;
+  url: string;
+  pdf: boolean;
+  texto: string;
+}
+
+// Busca grátis + abre as melhores páginas (para perguntar_gemini).
+export async function lerPaginasDaBusca(consulta: string, max = 4): Promise<{ paginas: PaginaLida[]; notas: string[] }> {
+  const notas: string[] = [];
+  const lista = await links(consulta.slice(0, 160), notas);
+  const vistos = new Set<string>();
+  const urls: string[] = [];
+  for (const r of lista) {
+    const h = host(r.url);
+    if (PULAR.test(r.url) || vistos.has(h)) continue;
+    vistos.add(h);
+    urls.push(r.url);
+    if (urls.length >= max) break;
+  }
+  const paginas = await Promise.all(
+    urls.map(async (u): Promise<PaginaLida | null> => {
+      try {
+        if (/\.pdf(\?|$)/i.test(u)) return { site: host(u), url: u, pdf: true, texto: await buscarPdf(u) };
+        return { site: host(u), url: u, pdf: false, texto: paraTexto(await buscar(u, {}, 8000)) };
+      } catch {
+        return null;
+      }
+    })
+  );
+  return { paginas: paginas.filter((p): p is PaginaLida => p !== null && p.texto.length > 300), notas };
+}
+
+export async function pesquisarDadosProduto(
+  produto: string,
+  catalogo?: (q: string) => Promise<ItemCatalogo[]>,
+  opts: { textos?: boolean } = {}
+): Promise<Resultado & { _paginas?: PaginaLida[] }> {
   const doCatalogo = catalogo ? catalogo(produto).catch(() => [] as ItemCatalogo[]) : Promise.resolve([] as ItemCatalogo[]);
   // código do fornecedor (ex.: 450890) não existe na internet: fora da busca e da comparação
   const limpo = produto.replace(/\b\d{6,}\b/g, " ").replace(/\s+/g, " ").trim() || produto;
@@ -498,5 +536,6 @@ export async function pesquisarDadosProduto(produto: string, catalogo?: (q: stri
     paginas_lidas: lidas.length,
     ...(eanNaoConf ? { ean_catalogo_nao_confirmado: eanNaoConf, aviso: "EAN do catálogo do Mercado Livre NÃO está confirmado em outra fonte (o catálogo traz EAN errado com frequência): não use sem confirmar." } : {}),
     ...(!eanNaoConf && lidas.length === 0 && Object.keys(achou).length === 0 ? { aviso: "Abriu a busca mas nenhuma página respondeu (sites podem estar bloqueando)." } : {}),
+    ...(opts.textos ? { _paginas: lidas.map((p) => ({ site: host(p.u), url: p.u, pdf: p.pdf, texto: p.texto })) } : {}),
   };
 }

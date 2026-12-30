@@ -33,7 +33,7 @@ Fotos (Buscador de Fotos) → cadastro no UpSeller (skill `cadastrar-produto-ups
 | `preparar_anuncio` | Uma chamada antes de publicar: categoria, o que já está preenchido, o que falta, fotos e preço |
 | `calcular_preco` | Preço pela API: tarifa da logística real, frete acima de R$ 79, 6% NF, R$ 3 Flex, "Você recebe" e atacado |
 | `pesquisar_dados_produto` | Pesquisa grátis feita pelo plugin: peso, medidas, NCM, CEST e EAN com o site de cada dado (poucas linhas, quase sem token) |
-| `perguntar_gemini` | Pergunta ao Gemini com pesquisa no Google (chave nas configurações da extensão) |
+| `perguntar_gemini` | Pergunta ao Gemini GRÁTIS (chave de projeto sem faturamento, nas configurações da extensão); o plugin pesquisa de graça e o Gemini lê as páginas. Nunca usa a pesquisa paga do Google |
 
 `create_item` recusa publicar com característica vazia (mesmo opcional) e mostra quais faltam; `'-1'` marca "não se aplica". As chamadas ao ML tentam de novo sozinhas em 429/5xx.
 
